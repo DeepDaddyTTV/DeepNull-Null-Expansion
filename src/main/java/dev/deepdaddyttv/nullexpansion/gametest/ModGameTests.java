@@ -31,6 +31,7 @@ public final class ModGameTests {
     static {
         test("setup/deepnull_is_loaded", SetupGameTests::deepNullIsLoaded);
         test("shared/every_recipe_crafts", SharedGameTests::everyRecipeCrafts);
+        test("shared/every_null_can_be_styled", SharedGameTests::everyNullCanBeStyled);
         test("shared/two_players_share_a_docked_null", SharedGameTests::twoPlayersShareADockedNull);
         test("drip_null/saving_keeps_gear_on_and_taking_off_stores_it", DripNullGameTests::savingKeepsGearOnAndTakingOffStoresIt);
         test("drip_null/new_loadout_while_another_is_worn_keeps_both", DripNullGameTests::newLoadoutWhileAnotherIsWornKeepsBoth);

@@ -1,6 +1,7 @@
 package dev.deepdaddyttv.nullexpansion.diy;
 
 import dev.deepdaddyttv.deepnullreforged.api.DockableNull;
+import dev.deepdaddyttv.deepnullreforged.api.StyleableNull;
 import dev.deepdaddyttv.deepnullreforged.block.entity.DeepNullDockBlockEntity;
 import dev.deepdaddyttv.deepnullreforged.inventory.DeepNullTier;
 import dev.deepdaddyttv.nullexpansion.menu.NullPlace;
@@ -28,7 +29,7 @@ import java.util.List;
 import java.util.function.Consumer;
 
 /** Holds tools and turns into them. */
-public class DiyNullItem extends Item implements DockableNull {
+public class DiyNullItem extends Item implements DockableNull, StyleableNull {
     private final DeepNullTier tier;
 
     public DiyNullItem(DeepNullTier tier, Properties properties) {
@@ -37,6 +38,11 @@ public class DiyNullItem extends Item implements DockableNull {
     }
 
     public DeepNullTier tier() {
+        return tier;
+    }
+
+    @Override
+    public DeepNullTier styleTier(ItemStack stack) {
         return tier;
     }
 

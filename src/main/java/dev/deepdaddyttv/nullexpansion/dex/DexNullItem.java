@@ -1,6 +1,7 @@
 package dev.deepdaddyttv.nullexpansion.dex;
 
 import dev.deepdaddyttv.deepnullreforged.api.DockableNull;
+import dev.deepdaddyttv.deepnullreforged.api.StyleableNull;
 import dev.deepdaddyttv.deepnullreforged.block.entity.DeepNullDockBlockEntity;
 import dev.deepdaddyttv.deepnullreforged.inventory.DeepNullTier;
 import dev.deepdaddyttv.nullexpansion.menu.NullPlace;
@@ -31,7 +32,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.function.Consumer;
 
 /** Catches mobs and lets them out again. */
-public class DexNullItem extends Item implements DockableNull {
+public class DexNullItem extends Item implements DockableNull, StyleableNull {
     private final DeepNullTier tier;
 
     public DexNullItem(DeepNullTier tier, Properties properties) {
@@ -40,6 +41,11 @@ public class DexNullItem extends Item implements DockableNull {
     }
 
     public DeepNullTier tier() {
+        return tier;
+    }
+
+    @Override
+    public DeepNullTier styleTier(ItemStack stack) {
         return tier;
     }
 

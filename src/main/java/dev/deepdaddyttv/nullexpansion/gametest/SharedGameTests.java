@@ -3,18 +3,25 @@ package dev.deepdaddyttv.nullexpansion.gametest;
 import com.mojang.authlib.GameProfile;
 import dev.deepdaddyttv.deepnullreforged.api.DockableNull;
 import dev.deepdaddyttv.deepnullreforged.block.entity.DeepNullDockBlockEntity;
+import dev.deepdaddyttv.deepnullreforged.block.entity.NullWorkbenchBlockEntity;
+import dev.deepdaddyttv.deepnullreforged.inventory.DeepNullInventory;
 import dev.deepdaddyttv.deepnullreforged.inventory.DeepNullTier;
+import dev.deepdaddyttv.deepnullreforged.inventory.NullTrimPattern;
 import dev.deepdaddyttv.deepnullreforged.registry.ModBlocks;
 import dev.deepdaddyttv.nullexpansion.NullExpansion;
+import dev.deepdaddyttv.nullexpansion.diy.DiyForms;
+import dev.deepdaddyttv.nullexpansion.diy.DiyVaults;
 import dev.deepdaddyttv.nullexpansion.recipe.NullUpgradeRecipe;
 import dev.deepdaddyttv.nullexpansion.registry.ModItems;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.MenuProvider;
@@ -104,6 +111,40 @@ final class SharedGameTests {
 
     private static ItemStack first(Ingredient ingredient) {
         return new ItemStack(ingredient.items().findFirst().orElseThrow().value());
+    }
+
+    /** The Workbench colours and trims these Nulls like a DeepNull, and the style stays through tier upgrades and transforming. */
+    static void everyNullCanBeStyled(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(2, 1, 2);
+        var player = player(helper, "Stylist");
+        helper.setBlock(pos, ModBlocks.NULL_WORKBENCH.get());
+        var workbench = (NullWorkbenchBlockEntity) helper.getLevel().getBlockEntity(helper.absolutePos(pos));
+        var slots = workbench.getItemHandler();
+        for (var nulls : List.of(ModItems.DRIP_NULLS, ModItems.DEX_NULLS, ModItems.DIY_NULLS)) {
+            ItemStack stack = new ItemStack(nulls.get(DeepNullTier.REDSTONE).get());
+            String name = stack.getHoverName().getString();
+            slots.setStackInSlot(NullWorkbenchBlockEntity.NULL_SLOT, stack);
+            slots.setStackInSlot(NullWorkbenchBlockEntity.STYLE_TEMPLATE_SLOT, new ItemStack(Items.SENTRY_ARMOR_TRIM_SMITHING_TEMPLATE));
+            helper.assertTrue(workbench.applyStyleColors(0x112233, 0x445566, 0xCB2B18, player), "The Workbench styles " + name);
+            ItemStack styled = workbench.getStackInSlot(NullWorkbenchBlockEntity.NULL_SLOT);
+            var style = DeepNullInventory.readStyleRenderData(styled);
+            helper.assertTrue(style.frameColor() == 0x112233 && style.glassColor() == 0x445566 && style.trimPattern() == NullTrimPattern.SENTRY, "Colours and trim are on " + name);
+            var recipe = (NullUpgradeRecipe) helper.getLevel().getServer().getRecipeManager().byKey(ResourceKey.create(Registries.RECIPE,
+                    nulls.get(DeepNullTier.LAPIS).getId())).orElseThrow().value();
+            List<ItemStack> grid = new ArrayList<>(recipe.getIngredients().stream()
+                    .map(ingredient -> ingredient.map(SharedGameTests::first).orElse(ItemStack.EMPTY)).toList());
+            grid.set(4, styled);
+            ItemStack upgraded = recipe.assemble(CraftingInput.of(3, 3, grid));
+            helper.assertTrue(upgraded.is(nulls.get(DeepNullTier.LAPIS).get()) && DeepNullInventory.readStyleRenderData(upgraded).equals(style), "The next tier keeps the style of " + name);
+            if (nulls == ModItems.DIY_NULLS) {
+                var server = helper.getLevel().getServer();
+                DiyVaults.open(server, styled).setTool(0, new ItemStack(Items.IRON_AXE));
+                ItemStack back = DiyForms.toNull(server, DiyForms.toTool(server, styled, 0));
+                helper.assertTrue(DeepNullInventory.readStyleRenderData(back).equals(style), "Turning into a tool and back keeps the style");
+            }
+            slots.setStackInSlot(NullWorkbenchBlockEntity.NULL_SLOT, ItemStack.EMPTY);
+        }
+        helper.succeed();
     }
 
     /** Two players with the screen of one docked Null open see the same things, and only one of them gets an item. */

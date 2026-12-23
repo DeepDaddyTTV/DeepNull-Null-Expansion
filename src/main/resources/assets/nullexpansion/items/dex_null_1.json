@@ -1,6 +1,7 @@
 {
   "model": {
-    "type": "minecraft:model",
-    "model": "nullexpansion:item/dex_null_1"
+    "type": "deepnullreforged:styleable_null",
+    "model": "nullexpansion:item/dex_null_1",
+    "styled": "nullexpansion:item/dex_null_styled"
   }
 }

@@ -1,6 +1,7 @@
 package dev.deepdaddyttv.nullexpansion.drip;
 
 import dev.deepdaddyttv.deepnullreforged.api.DockableNull;
+import dev.deepdaddyttv.deepnullreforged.api.StyleableNull;
 import dev.deepdaddyttv.deepnullreforged.block.entity.DeepNullDockBlockEntity;
 import dev.deepdaddyttv.deepnullreforged.inventory.DeepNullTier;
 import dev.deepdaddyttv.nullexpansion.menu.NullPlace;
@@ -25,7 +26,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.function.Consumer;
 
 /** Holds sets of gear. Hold use to put the selected one on or take it off; sneak and use to open it. */
-public class DripNullItem extends Item implements DockableNull {
+public class DripNullItem extends Item implements DockableNull, StyleableNull {
     private final DeepNullTier tier;
 
     public DripNullItem(DeepNullTier tier, Properties properties) {
@@ -34,6 +35,11 @@ public class DripNullItem extends Item implements DockableNull {
     }
 
     public DeepNullTier tier() {
+        return tier;
+    }
+
+    @Override
+    public DeepNullTier styleTier(ItemStack stack) {
         return tier;
     }
 

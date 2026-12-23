@@ -1,0 +1,6 @@
+{
+  "parent": "deepnullreforged:item/deep_null_styled_display",
+  "textures": {
+    "1": "nullexpansion:item/drip_glass_greyscale"
+  }
+}

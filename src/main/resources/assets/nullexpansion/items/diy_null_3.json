@@ -1,6 +1,7 @@
 {
   "model": {
-    "type": "minecraft:model",
-    "model": "nullexpansion:item/diy_null_3"
+    "type": "deepnullreforged:styleable_null",
+    "model": "nullexpansion:item/diy_null_3",
+    "styled": "nullexpansion:item/diy_null_styled"
   }
 }
