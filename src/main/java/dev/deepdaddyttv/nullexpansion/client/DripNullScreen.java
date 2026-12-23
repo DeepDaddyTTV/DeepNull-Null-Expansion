@@ -163,12 +163,12 @@ public class DripNullScreen extends AbstractContainerScreen<DripMenu> {
 
     private void drawPanel(GuiGraphicsExtractor graphics) {
         if (theme.isLegacy()) {
-            legacyBand(graphics, topPos, 0, 17);
+            legacyBand(graphics, legacySheet(), topPos, 0, 17);
             int bodyEnd = topPos + imageHeight - 7;
             for (int y = topPos + 17; y < bodyEnd; y += 6) {
-                legacyBand(graphics, y, 81, Math.min(6, bodyEnd - y));
+                legacyBand(graphics, LEGACY_PANEL, y, 81, Math.min(6, bodyEnd - y));
             }
-            legacyBand(graphics, bodyEnd, 176, 7);
+            legacyBand(graphics, LEGACY_PANEL, bodyEnd, 176, 7);
         } else {
             theme.panel(graphics, leftPos, topPos, imageWidth, imageHeight);
             if (menu.view() != DripMenu.View.RETURNED) {
@@ -180,15 +180,46 @@ public class DripNullScreen extends AbstractContainerScreen<DripMenu> {
         }
         for (Slot slot : menu.slots) {
             if (theme.isLegacy()) {
-                graphics.blit(RenderPipelines.GUI_TEXTURED, LEGACY_PANEL, leftPos + slot.x - 2, topPos + slot.y - 2, 7, 17, 21, 21, 256, 256);
+                graphics.blit(RenderPipelines.GUI_TEXTURED, legacySheet(), leftPos + slot.x - 2, topPos + slot.y - 2, 7, 17, 21, 21, 256, 256);
             } else {
                 theme.slot(graphics, leftPos + slot.x, topPos + slot.y);
             }
         }
     }
 
-    private void legacyBand(GuiGraphicsExtractor graphics, int y, int v, int bandHeight) {
-        graphics.blit(RenderPipelines.GUI_TEXTURED, LEGACY_PANEL, leftPos, y, 0, v, imageWidth, bandHeight, 256, 256);
+    /** This tier's own Legacy screen: its header traces and slots are in the tier's colour. */
+    private Identifier legacySheet() {
+        return DeepNullReforged.id("textures/gui/deepnullscreen" + menu.tier().ordinal() + ".png");
+    }
+
+    /** The outline of the slots on {@link #legacySheet()}. */
+    private int legacyOutline() {
+        return switch (menu.tier()) {
+            case REDSTONE -> 0xFFA40303;
+            case LAPIS -> 0xFF034FA4;
+            case IRON -> 0xFF8A8989;
+            case GOLD -> 0xFFB2A802;
+            case DIAMOND -> 0xFF09EDF0;
+            case EMERALD -> 0xFF09F086;
+            case CREATIVE -> 0xFFB409F0;
+        };
+    }
+
+    /** The inside of the slots on {@link #legacySheet()}. */
+    private int legacyFill() {
+        return switch (menu.tier()) {
+            case REDSTONE -> 0xFF4A0101;
+            case LAPIS -> 0xFF01104A;
+            case IRON -> 0xFF252525;
+            case GOLD -> 0xFF3A3B01;
+            case DIAMOND -> 0xFF013B37;
+            case EMERALD -> 0xFF013B23;
+            case CREATIVE -> 0xFF250931;
+        };
+    }
+
+    private void legacyBand(GuiGraphicsExtractor graphics, Identifier sheet, int y, int v, int bandHeight) {
+        graphics.blit(RenderPipelines.GUI_TEXTURED, sheet, leftPos, y, 0, v, imageWidth, bandHeight, 256, 256);
     }
 
     private void drawRail(GuiGraphicsExtractor graphics, Tab tab) {
@@ -223,7 +254,7 @@ public class DripNullScreen extends AbstractContainerScreen<DripMenu> {
             case VANILLA_DARK -> 0xFFAAAAAA;
             case VANILLA_EXTRA_DARK -> 0xFF969696;
             case MODERN -> 0xFF2BD6E4;
-            case LEGACY -> 0xFFFFFFFF;
+            case LEGACY -> legacyOutline();
             case REIMAGINED -> switch (menu.tier()) {
                 case REDSTONE -> 0xFFB76868;
                 case LAPIS -> 0xFF688DB7;
@@ -326,11 +357,11 @@ public class DripNullScreen extends AbstractContainerScreen<DripMenu> {
                 legacyLayout ? 32 : 28, 0.0625F, mouseX, mouseY, doll);
     }
 
-    /** A sunken box; Legacy's is a dark box with a white outline, like its slots. */
+    /** A sunken box; Legacy's is drawn in the colours of its slots. */
     private void well(GuiGraphicsExtractor graphics, Box box) {
         if (theme.isLegacy()) {
-            graphics.fill(box.x, box.y, box.x + box.width, box.y + box.height, 0xFF262626);
-            graphics.outline(box.x, box.y, box.width, box.height, 0xFFFFFFFF);
+            graphics.fill(box.x, box.y, box.x + box.width, box.y + box.height, legacyFill());
+            graphics.outline(box.x, box.y, box.width, box.height, legacyOutline());
         } else {
             theme.well(graphics, box.x, box.y, box.width, box.height);
         }
