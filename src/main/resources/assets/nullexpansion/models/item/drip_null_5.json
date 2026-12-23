@@ -1,8 +1,6 @@
 {
-  "parent": "minecraft:item/generated",
+  "parent": "deepnullreforged:item/deep_null_base_5",
   "textures": {
-    "layer0": "deepnullreforged:item/deepnull/glass_emerald",
-    "layer1": "deepnullreforged:item/deepnull/frame",
-    "layer2": "nullexpansion:item/shirt_emerald"
+    "1": "nullexpansion:item/drip_glass_emerald"
   }
 }

@@ -1,8 +1,6 @@
 {
-  "parent": "minecraft:item/generated",
+  "parent": "deepnullreforged:item/deep_null_base_6",
   "textures": {
-    "layer0": "deepnullreforged:item/deepnull/glass_creative",
-    "layer1": "deepnullreforged:item/deepnull/frame",
-    "layer2": "nullexpansion:item/paw_creative"
+    "1": "nullexpansion:item/dex_glass_creative"
   }
 }
