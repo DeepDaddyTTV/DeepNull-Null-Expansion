@@ -1,0 +1,64 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.gradle.userdev' version '7.1.21'
+}
+
+version = mod_version
+group = mod_group_id
+
+repositories {
+    mavenCentral()
+}
+
+base {
+    archivesName = artifact_name
+}
+
+// File names: deepnull-null-expansion-<mod version>-<loader>-<Minecraft version>.jar
+tasks.withType(AbstractArchiveTask).configureEach {
+    archiveVersion = "${mod_version}-neoforge-${minecraft_version}"
+}
+
+// Minecraft 26.1 ships Java 25.
+java.toolchain.languageVersion = JavaLanguageVersion.of(25)
+
+runs {
+    configureEach {
+        systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+        modSource project.sourceSets.main
+    }
+    client {}
+    server {
+        argument '--nogui'
+    }
+    gameTestServer {}
+}
+
+def deepNullJar = file("libs/deepnull-reforged-${deepnull_version}-neoforge-${minecraft_version}.jar")
+
+dependencies {
+    implementation "net.neoforged:neoforge:${neo_version}"
+    // Built from source by scripts/get-deepnull.sh until this DeepNull version is released.
+    implementation files(deepNullJar)
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+tasks.withType(ProcessResources).configureEach {
+    var replaceProperties = [
+            minecraft_version_range: minecraft_version_range,
+            neo_version            : neo_version,
+            loader_version_range   : loader_version_range,
+            deepnull_version       : deepnull_version,
+            mod_id                 : mod_id,
+            mod_name               : mod_name,
+            mod_license            : mod_license,
+            mod_version            : mod_version,
+    ]
+    inputs.properties replaceProperties
+    filesMatching('META-INF/neoforge.mods.toml') {
+        expand replaceProperties
+    }
+}

@@ -1,0 +1,20 @@
+# IDE
+.idea
+*.iml
+.settings
+.classpath
+.project
+bin
+out
+
+# Gradle and game
+.gradle
+build
+run
+runs
+logs
+
+# DeepNull JAR built by scripts/get-deepnull.sh
+libs
+
+.DS_Store
