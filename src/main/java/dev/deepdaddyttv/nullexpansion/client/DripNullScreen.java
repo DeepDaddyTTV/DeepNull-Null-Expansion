@@ -6,6 +6,7 @@ import dev.deepdaddyttv.nullexpansion.drip.DripLink;
 import dev.deepdaddyttv.nullexpansion.drip.DripMenu;
 import dev.deepdaddyttv.nullexpansion.drip.Loadout;
 import dev.deepdaddyttv.nullexpansion.network.ModPayloads;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
@@ -14,11 +15,13 @@ import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.player.RemotePlayer;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.TriState;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.client.event.RenderNameTagEvent;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
@@ -178,6 +181,13 @@ public class DripNullScreen extends NullScreen<DripMenu> {
     /** With nothing worn, wearing an empty loadout keeps the player's gear on and makes it the loadout's. */
     private boolean savesWornGear() {
         return menu.worn() < 0 && menu.selectedIsEmpty();
+    }
+
+    /** The figure stands in for the player, so it needs no name above it; the world would show one for any other player nearby. */
+    static void onNameTag(RenderNameTagEvent.CanRender event) {
+        if (Minecraft.getInstance().screen instanceof DripNullScreen screen && event.getEntity() == screen.doll) {
+            event.setCanRender(TriState.FALSE);
+        }
     }
 
     private void drawFigure(GuiGraphicsExtractor graphics, Box box, int mouseX, int mouseY) {

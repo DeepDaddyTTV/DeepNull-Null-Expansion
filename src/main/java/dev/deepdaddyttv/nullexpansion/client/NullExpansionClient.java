@@ -29,6 +29,7 @@ public final class NullExpansionClient {
         DiyNullClient.register(modEventBus);
         // Before DeepNull's own Shift+Scroll, which would otherwise also act on a DeepNull in the offhand.
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, NullExpansionClient::onScroll);
+        NeoForge.EVENT_BUS.addListener(DripNullScreen::onNameTag);
     }
 
     private static void onScroll(InputEvent.MouseScrollingEvent event) {
