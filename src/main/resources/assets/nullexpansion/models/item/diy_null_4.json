@@ -3,6 +3,6 @@
   "textures": {
     "layer0": "deepnullreforged:item/deepnull/glass_diamond",
     "layer1": "deepnullreforged:item/deepnull/frame",
-    "layer2": "nullexpansion:item/wrench_diamond"
+    "layer2": "nullexpansion:item/toolbox_diamond"
   }
 }

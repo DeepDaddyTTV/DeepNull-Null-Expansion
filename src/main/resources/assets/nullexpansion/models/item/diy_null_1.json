@@ -3,6 +3,6 @@
   "textures": {
     "layer0": "deepnullreforged:item/deepnull/glass_lapis",
     "layer1": "deepnullreforged:item/deepnull/frame",
-    "layer2": "nullexpansion:item/wrench_lapis"
+    "layer2": "nullexpansion:item/toolbox_lapis"
   }
 }
