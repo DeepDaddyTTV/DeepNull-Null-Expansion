@@ -1,0 +1,35 @@
+package dev.deepdaddyttv.nullexpansion.client;
+
+import dev.deepdaddyttv.deepnullreforged.DeepNullConfig;
+import dev.deepdaddyttv.nullexpansion.NullExpansion;
+import dev.deepdaddyttv.nullexpansion.drip.DripNullItem;
+import dev.deepdaddyttv.nullexpansion.network.ModPayloads;
+import dev.deepdaddyttv.nullexpansion.registry.ModMenus;
+import net.minecraft.client.Minecraft;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.neoforge.client.event.InputEvent;
+import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
+import net.neoforged.neoforge.common.NeoForge;
+
+@Mod(value = NullExpansion.MODID, dist = Dist.CLIENT)
+public final class NullExpansionClient {
+    public NullExpansionClient(IEventBus modEventBus) {
+        modEventBus.addListener((RegisterMenuScreensEvent event) -> event.register(ModMenus.DRIP_NULL.get(), DripNullScreen::new));
+        // Before DeepNull's own Shift+Scroll, which would otherwise also act on a DeepNull in the offhand.
+        NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, NullExpansionClient::onScroll);
+    }
+
+    private static void onScroll(InputEvent.MouseScrollingEvent event) {
+        Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft.player == null || minecraft.screen != null || !minecraft.player.isShiftKeyDown() || event.getScrollDeltaY() == 0.0D
+                || !DeepNullConfig.isShiftScrollSelectionEnabled() || !(minecraft.player.getMainHandItem().getItem() instanceof DripNullItem)) {
+            return;
+        }
+        ClientPacketDistributor.sendToServer(new ModPayloads.CycleLoadout(event.getScrollDeltaY() < 0.0D));
+        event.setCanceled(true);
+    }
+}

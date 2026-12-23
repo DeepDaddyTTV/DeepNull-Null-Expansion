@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "deepnullreforged:item/deepnull/glass_lapis",
+    "layer1": "deepnullreforged:item/deepnull/frame",
+    "layer2": "nullexpansion:item/shirt_lapis"
+  }
+}

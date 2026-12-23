@@ -27,6 +27,22 @@ public final class ModGameTests {
 
     static {
         test("setup/deepnull_is_loaded", SetupGameTests::deepNullIsLoaded);
+        test("drip_null/saving_keeps_gear_on_and_taking_off_stores_it", DripNullGameTests::savingKeepsGearOnAndTakingOffStoresIt);
+        test("drip_null/new_loadout_while_another_is_worn_keeps_both", DripNullGameTests::newLoadoutWhileAnotherIsWornKeepsBoth);
+        test("drip_null/items_in_the_way_are_returned", DripNullGameTests::itemsInTheWayAreReturned);
+        test("drip_null/full_returned_items_stops_the_change", DripNullGameTests::fullReturnedItemsStopsTheChange);
+        test("drip_null/binding_curse_stops_the_change", DripNullGameTests::bindingCurseStopsTheChange);
+        test("drip_null/drip_null_in_the_way_keeps_the_item_inside", DripNullGameTests::dripNullInTheWayKeepsTheItemInside);
+        test("drip_null/another_player_does_not_lose_gear", DripNullGameTests::anotherPlayerDoesNotLoseGear);
+        test("drip_null/menu_edits_worn_and_stored_gear", DripNullGameTests::menuEditsWornAndStoredGear);
+        test("drip_null/worn_hotbar_never_duplicates", DripNullGameTests::wornHotbarNeverDuplicates);
+        test("drip_null/null_cannot_move_while_open", DripNullGameTests::nullCannotMoveWhileOpen);
+        test("drip_null/closing_an_old_screen_leaves_another_null_alone", DripNullGameTests::closingAnOldScreenLeavesAnotherNullAlone);
+        test("drip_null/turning_parts_on_and_off_loses_nothing", DripNullGameTests::turningPartsOnAndOffLosesNothing);
+        test("drip_null/change_waits_and_moving_cancels", DripNullGameTests::changeWaitsAndMovingCancels);
+        test("drip_null/mend_upgrade_repairs_stored_gear", DripNullGameTests::mendUpgradeRepairsStoredGear);
+        test("drip_null/contents_survive_saving_and_unknown_items", DripNullGameTests::contentsSurviveSavingAndUnknownItems);
+        test("drip_null/tier_upgrade_keeps_contents", DripNullGameTests::tierUpgradeKeepsContents);
     }
 
     private ModGameTests() {

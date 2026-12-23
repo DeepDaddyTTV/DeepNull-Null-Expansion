@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "aba",
+    "cdc",
+    "aba"
+  ],
+  "key": {
+    "a": "minecraft:experience_bottle",
+    "b": "minecraft:iron_ingot",
+    "c": "minecraft:anvil",
+    "d": "deepnullreforged:upgrade_core"
+  },
+  "result": {
+    "id": "nullexpansion:drip_mend_upgrade",
+    "count": 1
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "aba",
+    "bcb",
+    "aba"
+  ],
+  "key": {
+    "a": "deepnullreforged:deep_null_panel_0",
+    "b": "minecraft:leather",
+    "c": "minecraft:armor_stand"
+  },
+  "result": {
+    "id": "nullexpansion:drip_null_0",
+    "count": 1
+  }
+}

@@ -1,16 +1,36 @@
 package dev.deepdaddyttv.nullexpansion;
 
+import dev.deepdaddyttv.nullexpansion.drip.DripMending;
+import dev.deepdaddyttv.nullexpansion.drip.DripTimer;
 import dev.deepdaddyttv.nullexpansion.gametest.ModGameTests;
+import dev.deepdaddyttv.nullexpansion.network.ModPayloads;
+import dev.deepdaddyttv.nullexpansion.recipe.NullUpgradeRecipe;
+import dev.deepdaddyttv.nullexpansion.registry.ModComponents;
+import dev.deepdaddyttv.nullexpansion.registry.ModItems;
+import dev.deepdaddyttv.nullexpansion.registry.ModMenus;
 import net.minecraft.resources.Identifier;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.neoforge.common.NeoForge;
 
 @Mod(NullExpansion.MODID)
 public final class NullExpansion {
     public static final String MODID = "nullexpansion";
 
     public NullExpansion(IEventBus modEventBus) {
+        ModComponents.COMPONENTS.register(modEventBus);
+        ModItems.ITEMS.register(modEventBus);
+        ModItems.TABS.register(modEventBus);
+        ModMenus.MENUS.register(modEventBus);
+        NullUpgradeRecipe.SERIALIZERS.register(modEventBus);
         ModGameTests.register(modEventBus);
+        modEventBus.addListener(ModPayloads::register);
+
+        NeoForge.EVENT_BUS.addListener(DripTimer::onPlayerTick);
+        NeoForge.EVENT_BUS.addListener(DripTimer::onLogout);
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, DripMending::onOrbPickup);
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, DripMending::onXpGain);
     }
 
     public static Identifier id(String path) {

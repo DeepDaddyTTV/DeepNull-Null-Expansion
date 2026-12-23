@@ -1,0 +1,44 @@
+package dev.deepdaddyttv.nullexpansion.registry;
+
+import dev.deepdaddyttv.deepnullreforged.inventory.DeepNullTier;
+import dev.deepdaddyttv.nullexpansion.NullExpansion;
+import dev.deepdaddyttv.nullexpansion.drip.DripNullItem;
+import dev.deepdaddyttv.nullexpansion.item.DescribedItem;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.Item;
+import net.neoforged.neoforge.registries.DeferredItem;
+import net.neoforged.neoforge.registries.DeferredRegister;
+
+import java.util.EnumMap;
+import java.util.Map;
+
+public final class ModItems {
+    public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(NullExpansion.MODID);
+    public static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, NullExpansion.MODID);
+
+    public static final Map<DeepNullTier, DeferredItem<DripNullItem>> DRIP_NULLS = new EnumMap<>(DeepNullTier.class);
+
+    static {
+        for (DeepNullTier tier : DeepNullTier.values()) {
+            DRIP_NULLS.put(tier, ITEMS.registerItem("drip_null_" + tier.ordinalId(), properties -> new DripNullItem(tier, properties)));
+        }
+    }
+
+    public static final DeferredItem<Item> DRIP_MEND_UPGRADE = ITEMS.registerItem("drip_mend_upgrade", DescribedItem::new);
+
+    static {
+        TABS.register("main", () -> CreativeModeTab.builder()
+                .title(Component.translatable("itemGroup.nullexpansion"))
+                .icon(() -> DRIP_NULLS.get(DeepNullTier.DIAMOND).get().getDefaultInstance())
+                .displayItems((parameters, output) -> {
+                    DRIP_NULLS.values().forEach(output::accept);
+                    output.accept(DRIP_MEND_UPGRADE);
+                })
+                .build());
+    }
+
+    private ModItems() {
+    }
+}
