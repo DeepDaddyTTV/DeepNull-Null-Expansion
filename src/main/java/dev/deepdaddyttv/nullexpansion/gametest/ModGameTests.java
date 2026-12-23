@@ -30,6 +30,8 @@ public final class ModGameTests {
 
     static {
         test("setup/deepnull_is_loaded", SetupGameTests::deepNullIsLoaded);
+        test("shared/every_recipe_crafts", SharedGameTests::everyRecipeCrafts);
+        test("shared/two_players_share_a_docked_null", SharedGameTests::twoPlayersShareADockedNull);
         test("drip_null/saving_keeps_gear_on_and_taking_off_stores_it", DripNullGameTests::savingKeepsGearOnAndTakingOffStoresIt);
         test("drip_null/new_loadout_while_another_is_worn_keeps_both", DripNullGameTests::newLoadoutWhileAnotherIsWornKeepsBoth);
         test("drip_null/items_in_the_way_are_returned", DripNullGameTests::itemsInTheWayAreReturned);
@@ -57,6 +59,7 @@ public final class ModGameTests {
         test("dex_null/breeding_uses_food_from_carried_deep_nulls", DexNullGameTests::breedingUsesFoodFromCarriedDeepNulls);
         test("dex_null/breeding_uses_touching_and_controller_docks", DexNullGameTests::breedingUsesTouchingAndControllerDocks);
         test("dex_null/milk_goes_into_a_damp_null", DexNullGameTests::milkGoesIntoADampNull);
+        test("dex_null/other_fluids_go_into_a_damp_null_too", DexNullGameTests::otherFluidsGoIntoADampNullToo);
         test("dex_null/wool_goes_into_a_deep_null", DexNullGameTests::woolGoesIntoADeepNull);
         test("dex_null/upgrades_run_on_their_own_in_a_dock", DexNullGameTests::upgradesRunOnTheirOwnInADock);
         test("dex_null/contents_survive_saving_and_missing_mods", DexNullGameTests::contentsSurviveSavingAndMissingMods);
@@ -68,9 +71,14 @@ public final class ModGameTests {
         test("diy_null/without_a_match_pick_block_is_normal", DiyNullGameTests::withoutAMatchPickBlockIsNormal);
         test("diy_null/chosen_blocks_come_first", DiyNullGameTests::chosenBlocksComeFirst);
         test("diy_null/wrenches_match_their_mod", DiyNullGameTests::wrenchesMatchTheirMod);
+        test("diy_null/a_wrench_is_not_a_digging_tool", DiyNullGameTests::aWrenchIsNotADiggingTool);
         test("diy_null/right_click_and_scroll_use_the_selected_tool", DiyNullGameTests::rightClickAndScrollUseTheSelectedTool);
         test("diy_null/a_broken_tool_leaves_the_null", DiyNullGameTests::aBrokenToolLeavesTheNull);
         test("diy_null/away_from_the_player_it_is_the_null", DiyNullGameTests::awayFromThePlayerItIsTheNull);
+        test("diy_null/a_furnace_never_burns_the_null", DiyNullGameTests::aFurnaceNeverBurnsTheNull);
+        test("diy_null/the_tool_is_no_fuel_or_ingredient", DiyNullGameTests::theToolIsNoFuelOrIngredient);
+        test("diy_null/work_stations_never_use_the_tool", DiyNullGameTests::workStationsNeverUseTheTool);
+        test("diy_null/a_block_that_takes_the_tool_holds_the_null", DiyNullGameTests::aBlockThatTakesTheToolHoldsTheNull);
         test("diy_null/copies_never_store_twice", DiyNullGameTests::copiesNeverStoreTwice);
         test("diy_null/only_tools_go_in", DiyNullGameTests::onlyToolsGoIn);
         test("diy_null/menu_stores_selects_and_transforms", DiyNullGameTests::menuStoresSelectsAndTransforms);
@@ -84,6 +92,7 @@ public final class ModGameTests {
     public static void register(IEventBus modEventBus) {
         TEST_FUNCTIONS.register(modEventBus);
         DiyNullGameTests.registerItem(modEventBus);
+        DexNullGameTests.registerMob(modEventBus);
         modEventBus.addListener(ModGameTests::registerGameTests);
     }
 

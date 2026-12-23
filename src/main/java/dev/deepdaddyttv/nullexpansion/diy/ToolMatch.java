@@ -6,10 +6,12 @@ import dev.deepdaddyttv.nullexpansion.registry.ModComponents;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.BucketItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ProjectileItem;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.common.Tags;
 
@@ -72,6 +74,9 @@ public final class ToolMatch {
             if (wrench < 0 && modded && state.hasBlockEntity() && tool.is(Tags.Items.TOOLS_WRENCH)) {
                 wrench = slot;
             }
+            if (!digs(tool)) {
+                continue;
+            }
             float speed = tool.getDestroySpeed(state);
             if (speed > 1.0F && state.requiresCorrectToolForDrops() && tool.isCorrectToolForDrops(state)) {
                 // Getting the drops matters more than speed.
@@ -83,5 +88,18 @@ public final class ToolMatch {
             }
         }
         return own >= 0 ? own : wrench >= 0 ? wrench : digger;
+    }
+
+    /**
+     * Whether a tool is for digging at all. Some wrenches claim a huge speed on every block, to take their machines down at
+     * once, but unlike a real tool for everything they get no drops from stone.
+     */
+    private static boolean digs(ItemStack tool) {
+        if (tool.is(ItemTags.PICKAXES) || tool.is(ItemTags.AXES) || tool.is(ItemTags.SHOVELS) || tool.is(ItemTags.HOES)) {
+            return true;
+        }
+        BlockState stone = Blocks.STONE.defaultBlockState();
+        return !tool.is(Tags.Items.TOOLS_WRENCH) && (tool.has(DataComponents.TOOL)
+                || tool.getDestroySpeed(stone) <= 1.0F || tool.isCorrectToolForDrops(stone));
     }
 }

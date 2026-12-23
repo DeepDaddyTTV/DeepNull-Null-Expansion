@@ -38,6 +38,9 @@ public final class NullExpansion {
 
         NeoForge.EVENT_BUS.addListener(DexNullItem::onEntityInteract);
         NeoForge.EVENT_BUS.addListener(DiyForms::onPlayerTick);
+        NeoForge.EVENT_BUS.addListener(DiyForms::onServerTick);
+        NeoForge.EVENT_BUS.addListener(DiyForms::onRightClickBlock);
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, DiyForms::onBurnTime);
         NeoForge.EVENT_BUS.addListener(DiyForms::onLogout);
         NeoForge.EVENT_BUS.addListener(DiyForms::onItemEntity);
         NeoForge.EVENT_BUS.addListener(DripTimer::onPlayerTick);

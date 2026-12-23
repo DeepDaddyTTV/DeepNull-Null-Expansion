@@ -4,6 +4,8 @@
   "package": "dev.deepdaddyttv.nullexpansion.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
+    "AbstractContainerMenuMixin",
+    "InventoryMixin",
     "ItemStackMixin"
   ],
   "client": [

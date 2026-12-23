@@ -2,37 +2,55 @@ package dev.deepdaddyttv.nullexpansion.diy;
 
 import dev.deepdaddyttv.nullexpansion.registry.ModComponents;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ServerboundPickItemFromBlockPacket;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemStackTemplate;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.neoforged.neoforge.event.furnace.FurnaceFuelBurnTimeEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import net.neoforged.neoforge.server.ServerLifecycleHooks;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.item.ItemResource;
+import net.neoforged.neoforge.transfer.transaction.Transaction;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.WeakHashMap;
 
 /**
  * Turns a DIYNull into its tools and back. A tool form only exists on a player: dropped or put in a container, it is the
- * DIYNull again, so using up the tool in an anvil or a recipe can't take the other tools with it.
+ * DIYNull again, so using up the tool in an anvil or a recipe can't take the other tools with it. That has to happen
+ * before anything in the world ticks: a furnace burns its fuel long before the player's own tick.
  */
 public final class DiyForms {
     /** DIYNulls whose tool just broke. The hand is only cleared after the break, so they come back at the end of the tick. */
     private static final Map<ServerPlayer, List<ItemStack>> BROKEN = new WeakHashMap<>();
+
+    /** Blocks a player just right-clicked with a tool form, which some of them store. */
+    private static final Set<GlobalPos> CLICKED = new HashSet<>();
 
     private DiyForms() {
     }
@@ -133,7 +151,13 @@ public final class DiyForms {
     /** A tool form is about to break: the DIYNull stays, without that tool. */
     public static void onBreak(ItemStack tool, @Nullable LivingEntity holder) {
         ToolForm form = tool.get(ModComponents.TOOL_FORM.get());
-        if (form == null || holder == null || !(holder.level() instanceof ServerLevel level)) {
+        if (form == null) {
+            return;
+        }
+        if (holder == null) {
+            holder = carrier(tool);
+        }
+        if (holder == null || !(holder.level() instanceof ServerLevel level)) {
             return;
         }
         DiyVault vault = DiyVaults.byId(level.getServer(), form.vault());
@@ -150,16 +174,103 @@ public final class DiyForms {
         }
     }
 
+    /** Some mods wear out a tool without saying who holds it. */
+    private static @Nullable ServerPlayer carrier(ItemStack tool) {
+        MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
+        if (server == null || !server.isSameThread()) {
+            return null;
+        }
+        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+            for (int slot = 0; slot < player.getInventory().getContainerSize(); slot++) {
+                if (player.getInventory().getItem(slot) == tool) {
+                    return player;
+                }
+            }
+        }
+        return null;
+    }
+
     public static void onPlayerTick(PlayerTickEvent.Post event) {
-        if (!(event.getEntity() instanceof ServerPlayer player)) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            giveBroken(player);
+            returnFrom(player.containerMenu);
+        }
+    }
+
+    /** Runs after the players' clicks and before any block of the world ticks. */
+    public static void onServerTick(ServerTickEvent.Pre event) {
+        for (ServerPlayer player : event.getServer().getPlayerList().getPlayers()) {
+            returnFrom(player.containerMenu);
+        }
+        if (!CLICKED.isEmpty()) {
+            List<GlobalPos> clicked = List.copyOf(CLICKED);
+            CLICKED.clear();
+            clicked.forEach(pos -> returnFrom(event.getServer(), pos));
+        }
+    }
+
+    /** Turns tool forms in a menu's own slots back. Called whenever the server sends a menu's changes, so also between two clicks. */
+    public static void returnFrom(AbstractContainerMenu menu) {
+        MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
+        if (server == null || !server.isSameThread()) {
             return;
         }
-        giveBroken(player);
-        for (Slot slot : player.containerMenu.slots) {
+        for (Slot slot : menu.slots) {
             // Result slots only show what would be made.
             if (!(slot.container instanceof Inventory) && isForm(slot.getItem()) && slot.mayPlace(slot.getItem())) {
-                slot.set(toNull(player.level().getServer(), slot.getItem()));
+                slot.set(toNull(server, slot.getItem()));
             }
+        }
+    }
+
+    public static void onRightClickBlock(PlayerInteractEvent.RightClickBlock event) {
+        if (event.getLevel() instanceof ServerLevel level && isForm(event.getItemStack())) {
+            CLICKED.add(GlobalPos.of(level.dimension(), event.getPos().immutable()));
+        }
+    }
+
+    /** Turns back a tool form that a block took from a player's hand, such as a decorated pot or a mod's machine. */
+    private static void returnFrom(MinecraftServer server, GlobalPos clicked) {
+        ServerLevel level = server.getLevel(clicked.dimension());
+        BlockPos pos = clicked.pos();
+        if (level == null || !level.isLoaded(pos)) {
+            return;
+        }
+        if (level.getBlockEntity(pos) instanceof Container container) {
+            for (int slot = 0; slot < container.getContainerSize(); slot++) {
+                if (isForm(container.getItem(slot))) {
+                    container.setItem(slot, toNull(server, container.getItem(slot)));
+                }
+            }
+            return;
+        }
+        ResourceHandler<ItemResource> items = level.getCapability(Capabilities.Item.BLOCK, pos, null);
+        for (int slot = 0; items != null && slot < items.size(); slot++) {
+            ItemResource stored = items.getResource(slot);
+            if (stored.isEmpty() || !isForm(stored.toStack())) {
+                continue;
+            }
+            try (Transaction transaction = Transaction.openRoot()) {
+                if (items.extract(slot, stored, 1, transaction) != 1) {
+                    continue;
+                }
+                transaction.commit();
+            }
+            ItemStack diyNull = toNull(server, stored.toStack());
+            try (Transaction transaction = Transaction.openRoot()) {
+                if (items.insert(slot, ItemResource.of(diyNull), 1, transaction) == 1) {
+                    transaction.commit();
+                    continue;
+                }
+            }
+            Block.popResource(level, pos.above(), diyNull);
+        }
+    }
+
+    /** A wooden tool is fuel, but the DIYNull behind it is not. This also covers fuel burners that take it from the hand or a pipe. */
+    public static void onBurnTime(FurnaceFuelBurnTimeEvent event) {
+        if (isForm(event.getItemStack())) {
+            event.setBurnTime(0);
         }
     }
 

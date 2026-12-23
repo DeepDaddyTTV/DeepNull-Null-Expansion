@@ -18,29 +18,45 @@ import dev.deepdaddyttv.nullexpansion.registry.ModComponents;
 import dev.deepdaddyttv.nullexpansion.registry.ModItems;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.TamableAnimal;
+import net.minecraft.world.entity.animal.cow.Cow;
 import net.minecraft.world.entity.animal.equine.Donkey;
 import net.minecraft.world.entity.animal.sheep.Sheep;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemUtils;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.material.Fluid;
+import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.NeoForgeMod;
 import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
+import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.registries.RegisterEvent;
+import net.neoforged.neoforge.server.loading.ServerModLoader;
 
 import java.util.List;
 import java.util.OptionalInt;
@@ -49,6 +65,8 @@ import java.util.function.Consumer;
 
 final class DexNullGameTests {
     private static final BlockPos MOB = new BlockPos(3, 1, 3);
+    /** An animal that gives a fluid other than milk. It exists only on the GameTest server. */
+    private static final Identifier FLUID_COW = Identifier.fromNamespaceAndPath("nullexpansion", "test_fluid_cow");
     private static final BlockPos DOCK = new BlockPos(1, 1, 1);
 
     private DexNullGameTests() {
@@ -147,7 +165,11 @@ final class DexNullGameTests {
     }
 
     private static int milk(DeepNullInventory inventory) {
-        return inventory.drainFluid(new net.neoforged.neoforge.fluids.FluidStack(NeoForgeMod.MILK.get(), Integer.MAX_VALUE), true).getAmount();
+        return fluid(inventory, NeoForgeMod.MILK.get());
+    }
+
+    private static int fluid(DeepNullInventory inventory, Fluid fluid) {
+        return inventory.drainFluid(new FluidStack(fluid, Integer.MAX_VALUE), true).getAmount();
     }
 
     private static DeepNullDockBlockEntity dock(GameTestHelper helper, BlockPos pos, ItemStack docked) {
@@ -426,6 +448,50 @@ final class DexNullGameTests {
         helper.succeed();
     }
 
+    @SuppressWarnings("unchecked")
+    static void registerMob(IEventBus modEventBus) {
+        modEventBus.addListener((RegisterEvent event) -> {
+            if (ServerModLoader.isGameTestServer()) {
+                event.register(Registries.ENTITY_TYPE, FLUID_COW, () -> EntityType.Builder.<Cow>of(FluidCow::new, MobCategory.CREATURE)
+                        .noLootTable().build(ResourceKey.create(Registries.ENTITY_TYPE, FLUID_COW)));
+            }
+        });
+        modEventBus.addListener((EntityAttributeCreationEvent event) -> {
+            if (ServerModLoader.isGameTestServer()) {
+                event.put((EntityType<Cow>) BuiltInRegistries.ENTITY_TYPE.getValue(FLUID_COW), Cow.createAttributes().build());
+            }
+        });
+    }
+
+    /** Fills a bucket with lava, like the cows of fluid cow mods. */
+    private static final class FluidCow extends Cow {
+        private FluidCow(EntityType<? extends Cow> type, Level level) {
+            super(type, level);
+        }
+
+        @Override
+        public InteractionResult mobInteract(Player player, InteractionHand hand) {
+            if (!player.getItemInHand(hand).is(Items.BUCKET)) {
+                return InteractionResult.PASS;
+            }
+            player.setItemInHand(hand, ItemUtils.createFilledResult(player.getItemInHand(hand), player, new ItemStack(Items.LAVA_BUCKET)));
+            return InteractionResult.SUCCESS;
+        }
+    }
+
+    static void otherFluidsGoIntoADampNullToo(GameTestHelper helper) {
+        ItemStack stack = worker(helper, DexUpgrade.MILK, "cow", 1);
+        vault(helper, stack).add(FLUID_COW, new CompoundTag(), 3);
+        var dex = dock(helper, DOCK, stack);
+        var damp = dock(helper, DOCK.east(), dampNull());
+        run(helper, dex, DexUpgrade.MILK);
+        var tanks = damp.createInventory();
+        helper.assertTrue(fluid(tanks, Fluids.LAVA) == 1000 && milk(tanks) == 1000, "One bucket of lava and one of milk");
+        run(helper, dex, DexUpgrade.MILK);
+        helper.assertTrue(fluid(damp.createInventory(), Fluids.LAVA) == 2000, "Another bucket every run");
+        helper.succeed();
+    }
+
     static void woolGoesIntoADeepNull(GameTestHelper helper) {
         CompoundTag lime = new CompoundTag();
         lime.putByte("Color", (byte) DyeColor.LIME.getId());
@@ -488,7 +554,7 @@ final class DexNullGameTests {
     static void everythingCanBeCrafted(GameTestHelper helper) {
         var recipes = helper.getLevel().getServer().getRecipeManager();
         for (String name : List.of("bait", "dex_null_0", "dex_null_5", "dex_net_upgrade", "dex_breeding_upgrade", "dex_milk_upgrade", "dex_shear_upgrade")) {
-            helper.assertTrue(recipes.byKey(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE,
+            helper.assertTrue(recipes.byKey(ResourceKey.create(Registries.RECIPE,
                     dev.deepdaddyttv.nullexpansion.NullExpansion.id(name))).isPresent(), "Recipe loads: " + name);
         }
         helper.succeed();
