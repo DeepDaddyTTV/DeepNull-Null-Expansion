@@ -2,6 +2,8 @@ package dev.deepdaddyttv.nullexpansion.registry;
 
 import dev.deepdaddyttv.deepnullreforged.inventory.DeepNullTier;
 import dev.deepdaddyttv.nullexpansion.NullExpansion;
+import dev.deepdaddyttv.nullexpansion.dex.DexNullItem;
+import dev.deepdaddyttv.nullexpansion.dex.DexUpgrade;
 import dev.deepdaddyttv.nullexpansion.drip.DripNullItem;
 import dev.deepdaddyttv.nullexpansion.item.DescribedItem;
 import net.minecraft.core.registries.Registries;
@@ -28,6 +30,20 @@ public final class ModItems {
 
     public static final DeferredItem<Item> DRIP_MEND_UPGRADE = ITEMS.registerItem("drip_mend_upgrade", DescribedItem::new);
 
+    public static final Map<DeepNullTier, DeferredItem<DexNullItem>> DEX_NULLS = new EnumMap<>(DeepNullTier.class);
+    public static final Map<DexUpgrade, DeferredItem<Item>> DEX_UPGRADES = new EnumMap<>(DexUpgrade.class);
+
+    static {
+        for (DeepNullTier tier : DeepNullTier.values()) {
+            DEX_NULLS.put(tier, ITEMS.registerItem("dex_null_" + tier.ordinalId(), properties -> new DexNullItem(tier, properties)));
+        }
+        for (DexUpgrade upgrade : DexUpgrade.values()) {
+            DEX_UPGRADES.put(upgrade, ITEMS.registerItem(upgrade.id(), DescribedItem::new));
+        }
+    }
+
+    public static final DeferredItem<Item> BAIT = ITEMS.registerSimpleItem("bait");
+
     static {
         TABS.register("main", () -> CreativeModeTab.builder()
                 .title(Component.translatable("itemGroup.nullexpansion"))
@@ -35,6 +51,9 @@ public final class ModItems {
                 .displayItems((parameters, output) -> {
                     DRIP_NULLS.values().forEach(output::accept);
                     output.accept(DRIP_MEND_UPGRADE);
+                    DEX_NULLS.values().forEach(output::accept);
+                    DEX_UPGRADES.values().forEach(output::accept);
+                    output.accept(BAIT);
                 })
                 .build());
     }

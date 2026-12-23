@@ -1,6 +1,7 @@
 package dev.deepdaddyttv.nullexpansion.registry;
 
 import dev.deepdaddyttv.nullexpansion.NullExpansion;
+import dev.deepdaddyttv.nullexpansion.dex.DexMenu;
 import dev.deepdaddyttv.nullexpansion.drip.DripMenu;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.inventory.MenuType;
@@ -13,6 +14,9 @@ public final class ModMenus {
 
     public static final DeferredHolder<MenuType<?>, MenuType<DripMenu>> DRIP_NULL =
             MENUS.register("drip_null", () -> IMenuTypeExtension.create(DripMenu::new));
+
+    public static final DeferredHolder<MenuType<?>, MenuType<DexMenu>> DEX_NULL =
+            MENUS.register("dex_null", () -> IMenuTypeExtension.create(DexMenu::new));
 
     private ModMenus() {
     }

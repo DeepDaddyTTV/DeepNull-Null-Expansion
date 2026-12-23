@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:wheat",
+    "minecraft:carrot"
+  ],
+  "result": {
+    "id": "nullexpansion:bait",
+    "count": 4
+  }
+}

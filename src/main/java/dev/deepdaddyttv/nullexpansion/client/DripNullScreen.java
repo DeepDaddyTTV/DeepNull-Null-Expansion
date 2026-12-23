@@ -1,29 +1,20 @@
 package dev.deepdaddyttv.nullexpansion.client;
 
-import dev.deepdaddyttv.deepnullreforged.DeepNullConfig;
-import dev.deepdaddyttv.deepnullreforged.DeepNullReforged;
 import dev.deepdaddyttv.deepnullreforged.UiTheme;
-import dev.deepdaddyttv.deepnullreforged.client.theme.NullTheme;
 import dev.deepdaddyttv.deepnullreforged.client.theme.ThemeSwitch;
 import dev.deepdaddyttv.deepnullreforged.client.theme.ThemedParts;
-import dev.deepdaddyttv.nullexpansion.NullExpansion;
 import dev.deepdaddyttv.nullexpansion.drip.DripLink;
 import dev.deepdaddyttv.nullexpansion.drip.DripMenu;
 import dev.deepdaddyttv.nullexpansion.drip.Loadout;
 import dev.deepdaddyttv.nullexpansion.network.ModPayloads;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
-import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.player.RemotePlayer;
-import net.minecraft.client.renderer.RenderPipelines;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.player.Inventory;
@@ -36,34 +27,18 @@ import java.util.ArrayList;
 import java.util.List;
 
 /** The DripNull screen: one loadout at a time, its Returned Items and its upgrade, in the player's DeepNull theme. */
-public class DripNullScreen extends AbstractContainerScreen<DripMenu> {
-    private static final Identifier LEGACY_PANEL = DeepNullReforged.id("textures/gui/deepnull_filter.png");
+public class DripNullScreen extends NullScreen<DripMenu> {
     private static final int WORN_COLOR = 0xFF3FBF6A;
     private static final int TAB_HEIGHT = 18;
     private static final int TAB_GAP = 2;
-    private static final int RAIL_STEP = 21;
     private static final EquipmentSlot[] DOLL_SLOTS = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET, EquipmentSlot.OFFHAND};
 
-    private enum Tab { INFO, UPGRADE, RETURNED, THEME }
-
-    private record Box(int x, int y, int width, int height) {
-        private boolean contains(double mouseX, double mouseY) {
-            return mouseX >= x && mouseX < x + width && mouseY >= y && mouseY < y + height;
-        }
-    }
-
-    private final NullTheme theme;
-    private final boolean legacyLayout;
     private @Nullable EditBox nameBox;
     private int namedLoadout = -1;
     private @Nullable RemotePlayer doll;
 
     public DripNullScreen(DripMenu menu, Inventory inventory, Component title) {
-        super(menu, inventory, title, menu.layout().width(false), menu.height());
-        this.theme = ThemeSwitch.themeFor(menu.layout(), menu.tier());
-        this.legacyLayout = menu.layout().isLegacy();
-        this.titleLabelX = 7;
-        this.titleLabelY = 6;
+        super(menu, inventory, title, menu.layout().width(false), menu.height(), RailTab.values());
         this.inventoryLabelX = menu.layout().storageX() - (legacyLayout ? 2 : 0);
         this.inventoryLabelY = menu.inventoryY() - (legacyLayout ? 11 : 10);
     }
@@ -80,7 +55,7 @@ public class DripNullScreen extends AbstractContainerScreen<DripMenu> {
         namedLoadout = -1;
         if (loadoutView()) {
             Box box = nameField();
-            nameBox = addRenderableWidget(new EditBox(font, box.x + 4, box.y + (box.height - 7) / 2, box.width - 8, 10,
+            nameBox = addRenderableWidget(new EditBox(font, box.x() + 4, box.y() + (box.height() - 7) / 2, box.width() - 8, 10,
                     Component.translatable("nullexpansion.drip.name")));
             nameBox.setMaxLength(Loadout.MAX_NAME);
             nameBox.setBordered(false);
@@ -103,11 +78,6 @@ public class DripNullScreen extends AbstractContainerScreen<DripMenu> {
 
     private Box takeAll() {
         return new Box(leftPos + imageWidth - 64, topPos + 2, 59, 13);
-    }
-
-    private Box rail(Tab tab) {
-        int top = topPos + (imageHeight - Tab.values().length * RAIL_STEP) / 2;
-        return new Box(theme.railX(leftPos, imageWidth), top + tab.ordinal() * RAIL_STEP, theme.railWidth(), theme.railHeight());
     }
 
     private Box figure() {
@@ -139,17 +109,8 @@ public class DripNullScreen extends AbstractContainerScreen<DripMenu> {
 
     @Override
     public void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        if (!theme.isLegacy()) {
-            for (Tab tab : Tab.values()) {
-                drawRail(graphics, tab);
-            }
-        }
-        drawPanel(graphics);
-        if (theme.isLegacy()) {
-            for (Tab tab : Tab.values()) {
-                drawRail(graphics, tab);
-            }
-        }
+        drawFrame(graphics, menu.view() != DripMenu.View.RETURNED);
+        menu.slots.forEach(slot -> drawSlot(graphics, slot.x, slot.y));
         if (loadoutView()) {
             drawLoadout(graphics, mouseX, mouseY);
         } else {
@@ -161,122 +122,16 @@ public class DripNullScreen extends AbstractContainerScreen<DripMenu> {
         super.extractContents(graphics, mouseX, mouseY, partialTick);
     }
 
-    private void drawPanel(GuiGraphicsExtractor graphics) {
-        if (theme.isLegacy()) {
-            legacyBand(graphics, legacySheet(), topPos, 0, 17);
-            int bodyEnd = topPos + imageHeight - 7;
-            for (int y = topPos + 17; y < bodyEnd; y += 6) {
-                legacyBand(graphics, LEGACY_PANEL, y, 81, Math.min(6, bodyEnd - y));
-            }
-            legacyBand(graphics, LEGACY_PANEL, bodyEnd, 176, 7);
-        } else {
-            theme.panel(graphics, leftPos, topPos, imageWidth, imageHeight);
-            if (menu.view() != DripMenu.View.RETURNED) {
-                ThemedParts.circuitHeader(graphics, theme, leftPos, topPos, imageWidth, leftPos + titleLabelX + font.width(shownTitle()));
-            } else if (theme.isReimagined()) {
-                // Take all sits where the traces would be, so only the line under the title is drawn.
-                graphics.fill(leftPos + 3, topPos + 16, leftPos + imageWidth - 4, topPos + 17, theme.accentColor());
-            }
-        }
-        for (Slot slot : menu.slots) {
-            if (theme.isLegacy()) {
-                graphics.blit(RenderPipelines.GUI_TEXTURED, legacySheet(), leftPos + slot.x - 2, topPos + slot.y - 2, 7, 17, 21, 21, 256, 256);
-            } else {
-                theme.slot(graphics, leftPos + slot.x, topPos + slot.y);
-            }
-        }
-    }
-
-    /** This tier's own Legacy screen: its header traces and slots are in the tier's colour. */
-    private Identifier legacySheet() {
-        return DeepNullReforged.id("textures/gui/deepnullscreen" + menu.tier().ordinal() + ".png");
-    }
-
-    /** The outline of the slots on {@link #legacySheet()}. */
-    private int legacyOutline() {
-        return switch (menu.tier()) {
-            case REDSTONE -> 0xFFA40303;
-            case LAPIS -> 0xFF034FA4;
-            case IRON -> 0xFF8A8989;
-            case GOLD -> 0xFFB2A802;
-            case DIAMOND -> 0xFF09EDF0;
-            case EMERALD -> 0xFF09F086;
-            case CREATIVE -> 0xFFB409F0;
-        };
-    }
-
-    /** The inside of the slots on {@link #legacySheet()}. */
-    private int legacyFill() {
-        return switch (menu.tier()) {
-            case REDSTONE -> 0xFF4A0101;
-            case LAPIS -> 0xFF01104A;
-            case IRON -> 0xFF252525;
-            case GOLD -> 0xFF3A3B01;
-            case DIAMOND -> 0xFF013B37;
-            case EMERALD -> 0xFF013B23;
-            case CREATIVE -> 0xFF250931;
-        };
-    }
-
-    private void legacyBand(GuiGraphicsExtractor graphics, Identifier sheet, int y, int v, int bandHeight) {
-        graphics.blit(RenderPipelines.GUI_TEXTURED, sheet, leftPos, y, 0, v, imageWidth, bandHeight, 256, 256);
-    }
-
-    private void drawRail(GuiGraphicsExtractor graphics, Tab tab) {
-        Box box = rail(tab);
-        if (tab == Tab.THEME) {
-            ThemeSwitch.renderButton(graphics, theme, box.x, box.y);
-            return;
-        }
-        String name = tab.name().toLowerCase(java.util.Locale.ROOT);
-        if (theme.isLegacy()) {
-            if (tab == Tab.RETURNED) {
-                graphics.blit(RenderPipelines.GUI_TEXTURED, NullExpansion.id("textures/gui/legacy_returned_button.png"),
-                        box.x, box.y, 0, 0, box.width, box.height, box.width, box.height);
-            } else {
-                // DeepNull keeps these two tabs on 256 px sheets.
-                graphics.blit(RenderPipelines.GUI_TEXTURED, DeepNullReforged.id("textures/gui/widgets/deepnull_" + name + "_button.png"),
-                        box.x, box.y, 98, tab == Tab.INFO ? 16 : 37, box.width, box.height, 256, 256);
-            }
-        } else if (tab == Tab.RETURNED) {
-            theme.blit(graphics, "rail_tab", box.x - 4, box.y, 22, box.height);
-            graphics.blitSprite(RenderPipelines.GUI_TEXTURED, NullExpansion.id("returned"), box.x + (box.width - 1 - 9) / 2,
-                    box.y + (box.height - 8) / 2, 9, 8, symbolColor());
-        } else {
-            theme.railTab(graphics, box.x, box.y, tab == Tab.INFO ? NullTheme.RailGlyph.INFO : NullTheme.RailGlyph.UPGRADE);
-        }
-    }
-
-    /** The colour of this theme's rail symbols. */
-    private int symbolColor() {
-        return switch (theme.theme()) {
-            case VANILLA -> 0xFF2B2B2B;
-            case VANILLA_DARK -> 0xFFAAAAAA;
-            case VANILLA_EXTRA_DARK -> 0xFF969696;
-            case MODERN -> 0xFF2BD6E4;
-            case LEGACY -> legacyOutline();
-            case REIMAGINED -> switch (menu.tier()) {
-                case REDSTONE -> 0xFFB76868;
-                case LAPIS -> 0xFF688DB7;
-                case IRON -> 0xFFAAAAAA;
-                case GOLD -> 0xFFBEB968;
-                case DIAMOND -> 0xFF6BDADC;
-                case EMERALD -> 0xFF6BDCA8;
-                case CREATIVE -> 0xFFBE6BDC;
-            };
-        };
-    }
-
     private void drawLoadout(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
         for (int i = 0; i < menu.loadouts(); i++) {
             Box box = tab(i);
             boolean lit = i == menu.selected() || box.contains(mouseX, mouseY);
-            ThemedParts.button(graphics, theme, font, box.x, box.y, box.width, box.height, Integer.toString(i + 1), lit, true);
+            ThemedParts.button(graphics, theme, font, box.x(), box.y(), box.width(), box.height(), Integer.toString(i + 1), lit, true);
             if (i == menu.selected()) {
-                graphics.outline(box.x, box.y, box.width, box.height, 0xFFFFFFFF);
+                graphics.outline(box.x(), box.y(), box.width(), box.height(), 0xFFFFFFFF);
             }
             if (i == menu.worn()) {
-                graphics.fill(box.x + 3, box.y + box.height - 4, box.x + box.width - 3, box.y + box.height - 3, WORN_COLOR);
+                graphics.fill(box.x() + 3, box.y() + box.height() - 4, box.x() + box.width() - 3, box.y() + box.height() - 3, WORN_COLOR);
             }
         }
 
@@ -293,8 +148,8 @@ public class DripNullScreen extends AbstractContainerScreen<DripMenu> {
         }
         Box name = nameField();
         if (vanillaTextField()) {
-            graphics.fill(name.x, name.y, name.x + name.width, name.y + name.height, 0xFFA0A0A0);
-            graphics.fill(name.x + 1, name.y + 1, name.x + name.width - 1, name.y + name.height - 1, 0xFF000000);
+            graphics.fill(name.x(), name.y(), name.x() + name.width(), name.y() + name.height(), 0xFFA0A0A0);
+            graphics.fill(name.x() + 1, name.y() + 1, name.x() + name.width() - 1, name.y() + name.height() - 1, 0xFF000000);
         } else {
             well(graphics, name);
         }
@@ -302,17 +157,13 @@ public class DripNullScreen extends AbstractContainerScreen<DripMenu> {
         for (Loadout.Part part : Loadout.Part.values()) {
             Box box = part(part);
             boolean on = menu.covers(part);
-            well(graphics, new Box(box.x, box.y, 9, 9));
+            well(graphics, new Box(box.x(), box.y(), 9, 9));
             if (on) {
-                graphics.fill(box.x + 3, box.y + 3, box.x + 6, box.y + 6, theme.theme() == UiTheme.VANILLA ? 0xFFFFFFFF : symbolColor());
+                graphics.fill(box.x() + 3, box.y() + 3, box.x() + 6, box.y() + 6, theme.theme() == UiTheme.VANILLA ? 0xFFFFFFFF : symbolColor());
             }
-            graphics.text(font, partName(part), box.x + 13, box.y + 1, on ? theme.textColor() : hintColor(), false);
+            graphics.text(font, partName(part), box.x() + 13, box.y() + 1, on ? theme.textColor() : hintColor(), false);
         }
         button(graphics, wear(), wearLabel(), mouseX, mouseY, true);
-    }
-
-    private int hintColor() {
-        return theme.isDark() ? 0xFFA0A0A0 : 0xFF606060;
     }
 
     private static Component partName(Loadout.Part part) {
@@ -353,30 +204,12 @@ public class DripNullScreen extends AbstractContainerScreen<DripMenu> {
                 doll.setItemSlot(DOLL_SLOTS[i], stack);
             }
         }
-        InventoryScreen.extractEntityInInventoryFollowsMouse(graphics, box.x + 1, box.y + 1, box.x + box.width - 1, box.y + box.height - 1,
+        InventoryScreen.extractEntityInInventoryFollowsMouse(graphics, box.x() + 1, box.y() + 1, box.x() + box.width() - 1, box.y() + box.height() - 1,
                 legacyLayout ? 32 : 28, 0.0625F, mouseX, mouseY, doll);
     }
 
-    /** A sunken box; Legacy's is drawn in the colours of its slots. */
-    private void well(GuiGraphicsExtractor graphics, Box box) {
-        if (theme.isLegacy()) {
-            graphics.fill(box.x, box.y, box.x + box.width, box.y + box.height, legacyFill());
-            graphics.outline(box.x, box.y, box.width, box.height, legacyOutline());
-        } else {
-            theme.well(graphics, box.x, box.y, box.width, box.height);
-        }
-    }
-
-    private void button(GuiGraphicsExtractor graphics, Box box, Component label, int mouseX, int mouseY, boolean active) {
-        ThemedParts.button(graphics, theme, font, box.x, box.y, box.width, box.height, label.getString(), active && box.contains(mouseX, mouseY), active);
-    }
-
-    /** In the vanilla themes a well is too close to the panel to read as a text box, so they get vanilla's own. */
-    private boolean vanillaTextField() {
-        return theme.theme() == UiTheme.VANILLA || theme.theme() == UiTheme.VANILLA_DARK || theme.theme() == UiTheme.VANILLA_EXTRA_DARK;
-    }
-
-    private Component shownTitle() {
+    @Override
+    protected Component shownTitle() {
         return switch (menu.view()) {
             case LOADOUT -> title;
             case RETURNED -> Component.translatable("nullexpansion.drip.returned");
@@ -417,7 +250,7 @@ public class DripNullScreen extends AbstractContainerScreen<DripMenu> {
     }
 
     private List<Component> tooltipAt(int mouseX, int mouseY) {
-        for (Tab tab : Tab.values()) {
+        for (RailTab tab : RailTab.values()) {
             if (rail(tab).contains(mouseX, mouseY)) {
                 return switch (tab) {
                     case INFO -> List.of(
@@ -477,11 +310,11 @@ public class DripNullScreen extends AbstractContainerScreen<DripMenu> {
         if (event.button() == 0) {
             int button = buttonAt(event.x(), event.y());
             if (button >= 0) {
-                minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
+                clickSound();
                 minecraft.gameMode.handleInventoryButtonClick(menu.containerId, button);
                 return true;
             }
-            if (rail(Tab.INFO).contains(event.x(), event.y())) {
+            if (rail(RailTab.INFO).contains(event.x(), event.y())) {
                 return true;
             }
         }
@@ -490,14 +323,14 @@ public class DripNullScreen extends AbstractContainerScreen<DripMenu> {
 
     /** The menu button under the mouse, or -1. */
     private int buttonAt(double x, double y) {
-        if (rail(Tab.THEME).contains(x, y)) {
-            DeepNullConfig.setUiTheme(DeepNullConfig.getRenderedUiTheme().next());
+        if (rail(RailTab.THEME).contains(x, y)) {
+            nextTheme();
             return DripMenu.BUTTON_VIEW + menu.view().ordinal();
         }
-        if (rail(Tab.RETURNED).contains(x, y)) {
+        if (rail(RailTab.RETURNED).contains(x, y)) {
             return viewButton(DripMenu.View.RETURNED);
         }
-        if (rail(Tab.UPGRADE).contains(x, y)) {
+        if (rail(RailTab.UPGRADE).contains(x, y)) {
             return viewButton(DripMenu.View.UPGRADE);
         }
         if (!loadoutView()) {
@@ -526,7 +359,7 @@ public class DripNullScreen extends AbstractContainerScreen<DripMenu> {
 
     @Override
     protected boolean hasClickedOutside(double mouseX, double mouseY, int left, int top) {
-        for (Tab tab : Tab.values()) {
+        for (RailTab tab : RailTab.values()) {
             if (rail(tab).contains(mouseX, mouseY)) {
                 return false;
             }

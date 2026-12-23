@@ -1,0 +1,83 @@
+package dev.deepdaddyttv.nullexpansion.dex;
+
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.EntityType;
+import net.neoforged.neoforge.fluids.FluidStack;
+import org.jetbrains.annotations.Nullable;
+
+/** One kind of mob in a DexNull and how many of it are stored. The kind never changes, only the count. */
+public final class StoredMob {
+    public static final Codec<StoredMob> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+            Codec.INT.fieldOf("entry").forGetter(StoredMob::id),
+            Identifier.CODEC.fieldOf("type").forGetter(StoredMob::typeId),
+            CompoundTag.CODEC.optionalFieldOf("data", new CompoundTag()).forGetter(StoredMob::data),
+            Codec.INT.fieldOf("count").forGetter(StoredMob::count)
+    ).apply(instance, StoredMob::new));
+
+    private final int id;
+    private final Identifier typeId;
+    private final CompoundTag data;
+    private int count;
+
+    // Worked out from the kind when first needed.
+    private @Nullable MobView view;
+    private @Nullable FluidStack milkedFluid;
+
+    StoredMob(int id, Identifier typeId, CompoundTag data, int count) {
+        this.id = id;
+        this.typeId = typeId;
+        this.data = data;
+        this.count = count;
+    }
+
+    /** Names this kind within its DexNull, also after others come and go. */
+    public int id() {
+        return id;
+    }
+
+    public Identifier typeId() {
+        return typeId;
+    }
+
+    /** The mob's type, or null while its mod is missing. */
+    public @Nullable EntityType<?> type() {
+        return BuiltInRegistries.ENTITY_TYPE.getOptional(typeId).orElse(null);
+    }
+
+    /** What sets this kind apart. Don't change it. */
+    public CompoundTag data() {
+        return data;
+    }
+
+    public int count() {
+        return count;
+    }
+
+    void add(int amount) {
+        count += amount;
+    }
+
+    boolean isKind(Identifier otherType, CompoundTag otherData) {
+        return typeId.equals(otherType) && data.equals(otherData);
+    }
+
+    @Nullable MobView view() {
+        return view;
+    }
+
+    void setView(MobView view) {
+        this.view = view;
+    }
+
+    @Nullable FluidStack milkedFluid() {
+        return milkedFluid;
+    }
+
+    void setMilkedFluid(FluidStack fluid) {
+        milkedFluid = fluid;
+    }
+}

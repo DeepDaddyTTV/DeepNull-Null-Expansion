@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "wsw",
+    "ici",
+    "wsw"
+  ],
+  "key": {
+    "w": "#minecraft:wool",
+    "s": "minecraft:shears",
+    "i": "minecraft:iron_ingot",
+    "c": "deepnullreforged:upgrade_core"
+  },
+  "result": {
+    "id": "nullexpansion:dex_shear_upgrade",
+    "count": 1
+  }
+}

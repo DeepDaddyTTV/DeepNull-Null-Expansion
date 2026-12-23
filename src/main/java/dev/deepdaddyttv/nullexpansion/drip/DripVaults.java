@@ -45,6 +45,12 @@ public final class DripVaults extends SavedData {
         return vault;
     }
 
+    /** The vault of a DripNull that has been used, without making or changing one. */
+    static @Nullable DripVault peek(MinecraftServer server, ItemStack stack) {
+        DripLink link = stack.get(ModComponents.DRIP_LINK.get());
+        return link == null ? null : get(server).vaults.get(link.id());
+    }
+
     /** Marks a change for saving and refreshes what the item's tooltip shows. */
     public static void save(ServerPlayer player, ItemStack stack, DripVault vault) {
         get(player.level().getServer()).setDirty();

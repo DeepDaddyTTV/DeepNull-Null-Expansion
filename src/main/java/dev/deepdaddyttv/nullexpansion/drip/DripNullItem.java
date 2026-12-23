@@ -1,8 +1,12 @@
 package dev.deepdaddyttv.nullexpansion.drip;
 
+import dev.deepdaddyttv.deepnullreforged.api.DockableNull;
+import dev.deepdaddyttv.deepnullreforged.block.entity.DeepNullDockBlockEntity;
 import dev.deepdaddyttv.deepnullreforged.inventory.DeepNullTier;
+import dev.deepdaddyttv.nullexpansion.menu.NullPlace;
 import dev.deepdaddyttv.nullexpansion.registry.ModComponents;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -16,10 +20,12 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.level.Level;
 
+import org.jetbrains.annotations.Nullable;
+
 import java.util.function.Consumer;
 
 /** Holds sets of gear. Hold use to put the selected one on or take it off; sneak and use to open it. */
-public class DripNullItem extends Item {
+public class DripNullItem extends Item implements DockableNull {
     private final DeepNullTier tier;
 
     public DripNullItem(DeepNullTier tier, Properties properties) {
@@ -47,7 +53,7 @@ public class DripNullItem extends Item {
         if (player.isShiftKeyDown()) {
             if (player instanceof ServerPlayer serverPlayer) {
                 int slot = hand == InteractionHand.MAIN_HAND ? player.getInventory().getSelectedSlot() : Inventory.SLOT_OFFHAND;
-                DripMenu.open(serverPlayer, slot, DripMenu.View.LOADOUT);
+                DripMenu.open(serverPlayer, new NullPlace.Held(player, slot), DripMenu.View.LOADOUT);
             }
             return InteractionResult.SUCCESS;
         }
@@ -56,6 +62,11 @@ public class DripNullItem extends Item {
         }
         player.startUsingItem(hand);
         return InteractionResult.CONSUME;
+    }
+
+    @Override
+    public void openDocked(ServerPlayer player, DeepNullDockBlockEntity dock, @Nullable BlockPos controllerPos) {
+        DripMenu.open(player, new NullPlace.Docked(dock, controllerPos), DripMenu.View.LOADOUT);
     }
 
     @Override

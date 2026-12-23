@@ -2,10 +2,14 @@ package dev.deepdaddyttv.nullexpansion.drip;
 
 import dev.deepdaddyttv.deepnullreforged.inventory.DeepNullTier;
 import dev.deepdaddyttv.deepnullreforged.menu.NullLayout;
+import dev.deepdaddyttv.nullexpansion.menu.NullMenu;
+import dev.deepdaddyttv.nullexpansion.menu.NullPlace;
+import dev.deepdaddyttv.nullexpansion.menu.VaultContainer;
 import dev.deepdaddyttv.nullexpansion.registry.ModComponents;
 import dev.deepdaddyttv.nullexpansion.registry.ModItems;
 import dev.deepdaddyttv.nullexpansion.registry.ModMenus;
 import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
@@ -14,9 +18,7 @@ import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerData;
-import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.inventory.SimpleContainerData;
 import net.minecraft.world.inventory.Slot;
@@ -30,7 +32,7 @@ import java.util.List;
  * A DripNull's screen. The loadout view shows one loadout at a time; while that loadout is worn its slots are the
  * player's own, so gear changed here changes on the player and the other way round.
  */
-public class DripMenu extends AbstractContainerMenu {
+public class DripMenu extends NullMenu {
     public enum View {
         LOADOUT(0), RETURNED(3), UPGRADE(1);
 
@@ -67,31 +69,25 @@ public class DripMenu extends AbstractContainerMenu {
     private static final Identifier[] ARMOR_ICONS = {InventoryMenu.EMPTY_ARMOR_SLOT_HELMET, InventoryMenu.EMPTY_ARMOR_SLOT_CHESTPLATE,
             InventoryMenu.EMPTY_ARMOR_SLOT_LEGGINGS, InventoryMenu.EMPTY_ARMOR_SLOT_BOOTS};
 
-    private final Player player;
     private final View view;
-    private final DeepNullTier tier;
-    private final int nullSlot;
+    private final @Nullable NullPlace place;
     private final @Nullable DripVault vault;
     private final ContainerData data;
     private final List<String> names;
-    private final NullLayout layout;
     private final int storageSlots;
 
     public DripMenu(int containerId, Inventory inventory, RegistryFriendlyByteBuf buffer) {
-        this(containerId, inventory, buffer.readEnum(View.class), DeepNullTier.byId(buffer.readVarInt()), buffer.readVarInt(), null,
+        this(containerId, inventory, buffer.readEnum(View.class), DeepNullTier.byId(buffer.readVarInt()), buffer.readVarInt(), null, null,
                 buffer.readList(input -> input.readUtf()), NullLayout.client());
     }
 
-    private DripMenu(int containerId, Inventory inventory, View view, DeepNullTier tier, int nullSlot, @Nullable DripVault vault,
-                     List<String> names, NullLayout layout) {
-        super(ModMenus.DRIP_NULL.get(), containerId);
-        this.player = inventory.player;
+    private DripMenu(int containerId, Inventory inventory, View view, DeepNullTier tier, int lockedSlot, @Nullable NullPlace place,
+                     @Nullable DripVault vault, List<String> names, NullLayout layout) {
+        super(ModMenus.DRIP_NULL.get(), containerId, inventory, tier, lockedSlot, layout);
         this.view = view;
-        this.tier = tier;
-        this.nullSlot = nullSlot;
+        this.place = place;
         this.vault = vault;
         this.names = new ArrayList<>(names);
-        this.layout = layout;
         this.data = vault == null ? new SimpleContainerData(DATA_COUNT) : new VaultData();
         addDataSlots(data);
         int pitch = layout.pitch();
@@ -131,22 +127,22 @@ public class DripMenu extends AbstractContainerMenu {
             });
         }
         this.storageSlots = slots.size();
-        for (int row = 0; row < 3; row++) {
-            for (int column = 0; column < 9; column++) {
-                addSlot(new PlayerSlot(inventory, 9 + row * 9 + column, x + column * pitch, inventoryY() + row * pitch));
-            }
-        }
-        for (int column = 0; column < 9; column++) {
-            addSlot(new PlayerSlot(inventory, column, x + column * pitch, inventoryY() + 3 * pitch + 4));
-        }
+        addPlayerSlots(inventory, inventoryY());
     }
 
-    public static void open(ServerPlayer player, int nullSlot, View view) {
-        ItemStack stack = player.getInventory().getItem(nullSlot);
-        DripVault vault = DripVaults.open(player, stack);
+    public static void open(ServerPlayer player, NullPlace place, View view) {
+        ItemStack stack = place.stack();
+        DripVault vault = DripVaults.peek(player.level().getServer(), stack);
+        if (vault != null && isOpenForAnother(player, vault)) {
+            player.sendOverlayMessage(Component.translatable("nullexpansion.drip.in_use"));
+            return;
+        }
+        vault = DripVaults.open(player, stack);
         if (vault == null) {
             return;
         }
+        place.changed();
+        DripVault opened = vault;
         DeepNullTier tier = ((DripNullItem) stack.getItem()).tier();
         List<String> names = new ArrayList<>();
         for (int i = 0; i < ((DripNullItem) stack.getItem()).loadouts(); i++) {
@@ -154,45 +150,43 @@ public class DripMenu extends AbstractContainerMenu {
         }
         // Slot positions only matter on the client, which picks them from its own theme.
         player.openMenu(new SimpleMenuProvider((containerId, inventory, ignored) ->
-                new DripMenu(containerId, inventory, view, tier, nullSlot, vault, names, NullLayout.LEGACY), stack.getHoverName()), buffer -> {
+                new DripMenu(containerId, inventory, view, tier, place.lockedSlot(), place, opened, names, NullLayout.LEGACY), stack.getHoverName()), buffer -> {
             buffer.writeEnum(view);
             buffer.writeVarInt(tier.ordinalId());
-            buffer.writeVarInt(nullSlot);
+            buffer.writeVarInt(place.lockedSlot());
             buffer.writeCollection(names, (output, name) -> output.writeUtf(name));
         });
     }
 
-    // ---- layout ----
-
-    public NullLayout layout() {
-        return layout;
+    /** A loadout moves gear on and off the one using it, so a docked DripNull serves one player at a time. */
+    private static boolean isOpenForAnother(ServerPlayer player, DripVault vault) {
+        return player.level().getServer().getPlayerList().getPlayers().stream()
+                .anyMatch(other -> other != player && other.containerMenu instanceof DripMenu menu && menu.vault == vault);
     }
 
+    // ---- layout ----
+
     private int storageY() {
-        return layout.isLegacy() ? 20 : 18;
+        return layout().isLegacy() ? 20 : 18;
     }
 
     public int offhandX() {
-        return layout.storageX() + (layout.isLegacy() ? 76 : 66);
+        return layout().storageX() + (layout().isLegacy() ? 76 : 66);
     }
 
     public int inventoryY() {
-        return view == View.LOADOUT ? storageY() + 5 * layout.pitch() + (layout.isLegacy() ? 14 : 15)
-                : storageY() + view.rows * layout.pitch() + 12;
+        return view == View.LOADOUT ? storageY() + 5 * layout().pitch() + (layout().isLegacy() ? 14 : 15)
+                : storageY() + view.rows * layout().pitch() + 12;
     }
 
     public int height() {
-        return inventoryY() + 4 * layout.pitch() + (layout.isLegacy() ? 5 : 7);
+        return inventoryY() + 4 * layout().pitch() + (layout().isLegacy() ? 5 : 7);
     }
 
     // ---- state ----
 
     public View view() {
         return view;
-    }
-
-    public DeepNullTier tier() {
-        return tier;
     }
 
     public int loadouts() {
@@ -244,7 +238,7 @@ public class DripMenu extends AbstractContainerMenu {
     }
 
     ItemStack nullStack() {
-        return player.getInventory().getItem(nullSlot);
+        return place == null ? ItemStack.EMPTY : place.stack();
     }
 
     /** True while the shown loadout's slot is the player's own slot. */
@@ -256,6 +250,7 @@ public class DripMenu extends AbstractContainerMenu {
         // The slot can hold something else by the time an old screen closes; that must not get this vault's ID.
         if (player instanceof ServerPlayer serverPlayer && holdsThisVault()) {
             DripVaults.save(serverPlayer, nullStack(), vault);
+            place.changed();
         }
     }
 
@@ -289,7 +284,7 @@ public class DripMenu extends AbstractContainerMenu {
         }
         if (button >= BUTTON_VIEW && button < BUTTON_VIEW + View.values().length) {
             DripTimer.cancel(clicker);
-            open(serverPlayer, nullSlot, View.values()[button - BUTTON_VIEW]);
+            open(serverPlayer, place, View.values()[button - BUTTON_VIEW]);
             return true;
         }
         if (button == BUTTON_TAKE_ALL) {
@@ -317,14 +312,6 @@ public class DripMenu extends AbstractContainerMenu {
         if (!result.message().getString().isEmpty()) {
             player.sendOverlayMessage(result.message());
         }
-    }
-
-    @Override
-    public void clicked(int slotIndex, int button, ContainerInput input, Player clicker) {
-        if (input == ContainerInput.SWAP && button == nullSlot) {
-            return;
-        }
-        super.clicked(slotIndex, button, input, clicker);
     }
 
     @Override
@@ -377,7 +364,7 @@ public class DripMenu extends AbstractContainerMenu {
 
     @Override
     public boolean stillValid(Player user) {
-        return vault == null || user.isAlive() && holdsThisVault();
+        return vault == null || user.isAlive() && holdsThisVault() && place.reachable(user);
     }
 
     private final class VaultData implements ContainerData {
@@ -403,23 +390,6 @@ public class DripMenu extends AbstractContainerMenu {
         @Override
         public int getCount() {
             return DATA_COUNT;
-        }
-    }
-
-    /** The player's inventory. The DripNull itself stays put while its screen is open. */
-    private final class PlayerSlot extends Slot {
-        private PlayerSlot(Inventory inventory, int index, int x, int y) {
-            super(inventory, index, x, y);
-        }
-
-        @Override
-        public boolean mayPickup(Player user) {
-            return getContainerSlot() != nullSlot;
-        }
-
-        @Override
-        public boolean mayPlace(ItemStack stack) {
-            return getContainerSlot() != nullSlot;
         }
     }
 
@@ -468,67 +438,9 @@ public class DripMenu extends AbstractContainerMenu {
         }
     }
 
-    /** Server-side storage read straight from the vault (or the player), so nothing is ever held in two places. */
-    private abstract class VaultContainer implements Container {
-        private final int size;
-
-        private VaultContainer(int size) {
-            this.size = size;
-        }
-
-        @Override
-        public int getContainerSize() {
-            return size;
-        }
-
-        @Override
-        public boolean isEmpty() {
-            for (int slot = 0; slot < size; slot++) {
-                if (!getItem(slot).isEmpty()) {
-                    return false;
-                }
-            }
-            return true;
-        }
-
-        @Override
-        public ItemStack removeItem(int slot, int count) {
-            ItemStack taken = getItem(slot).split(count);
-            if (getItem(slot).isEmpty()) {
-                setItem(slot, ItemStack.EMPTY);
-            }
-            setChanged();
-            return taken;
-        }
-
-        @Override
-        public ItemStack removeItemNoUpdate(int slot) {
-            ItemStack stack = getItem(slot);
-            setItem(slot, ItemStack.EMPTY);
-            return stack;
-        }
-
-        @Override
-        public void setChanged() {
-            save();
-        }
-
-        @Override
-        public boolean stillValid(Player user) {
-            return true;
-        }
-
-        @Override
-        public void clearContent() {
-            for (int slot = 0; slot < size; slot++) {
-                setItem(slot, ItemStack.EMPTY);
-            }
-        }
-    }
-
     private final class LoadoutContainer extends VaultContainer {
         private LoadoutContainer() {
-            super(LOADOUT_SLOTS);
+            super(LOADOUT_SLOTS, DripMenu.this::save);
         }
 
         @Override
@@ -551,7 +463,7 @@ public class DripMenu extends AbstractContainerMenu {
 
     private final class ReturnedContainer extends VaultContainer {
         private ReturnedContainer() {
-            super(DripVault.RETURNED_SLOTS);
+            super(DripVault.RETURNED_SLOTS, DripMenu.this::save);
         }
 
         @Override
@@ -568,7 +480,7 @@ public class DripMenu extends AbstractContainerMenu {
 
     private final class UpgradeContainer extends VaultContainer {
         private UpgradeContainer() {
-            super(1);
+            super(1, DripMenu.this::save);
         }
 
         @Override

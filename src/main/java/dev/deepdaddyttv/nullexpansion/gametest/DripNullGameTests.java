@@ -12,6 +12,7 @@ import dev.deepdaddyttv.nullexpansion.drip.DripVault;
 import dev.deepdaddyttv.nullexpansion.drip.DripVaults;
 import dev.deepdaddyttv.nullexpansion.drip.Loadout;
 import dev.deepdaddyttv.nullexpansion.registry.ModComponents;
+import dev.deepdaddyttv.nullexpansion.menu.NullPlace;
 import dev.deepdaddyttv.nullexpansion.registry.ModItems;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
@@ -71,7 +72,7 @@ final class DripNullGameTests {
     }
 
     private static DripMenu openMenu(ServerPlayer player, DripMenu.View view) {
-        DripMenu.open(player, NULL_SLOT, view);
+        DripMenu.open(player, new NullPlace.Held(player, NULL_SLOT), view);
         return (DripMenu) player.containerMenu;
     }
 

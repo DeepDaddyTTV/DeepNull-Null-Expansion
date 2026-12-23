@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "wrw",
+    "scs",
+    "hah"
+  ],
+  "key": {
+    "w": "minecraft:wheat",
+    "r": "minecraft:carrot",
+    "s": "minecraft:wheat_seeds",
+    "h": "minecraft:hay_block",
+    "a": "minecraft:apple",
+    "c": "deepnullreforged:upgrade_core"
+  },
+  "result": {
+    "id": "nullexpansion:dex_breeding_upgrade",
+    "count": 1
+  }
+}

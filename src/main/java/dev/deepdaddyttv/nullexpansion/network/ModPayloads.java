@@ -1,26 +1,36 @@
 package dev.deepdaddyttv.nullexpansion.network;
 
 import dev.deepdaddyttv.nullexpansion.NullExpansion;
+import dev.deepdaddyttv.nullexpansion.dex.DexMenu;
+import dev.deepdaddyttv.nullexpansion.dex.DexNullItem;
+import dev.deepdaddyttv.nullexpansion.dex.MobView;
 import dev.deepdaddyttv.nullexpansion.drip.DripMenu;
 import dev.deepdaddyttv.nullexpansion.drip.DripNullItem;
 import dev.deepdaddyttv.nullexpansion.drip.Loadout;
 import io.netty.buffer.ByteBuf;
+import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 
-/** Messages from the client. Both handlers run on the server thread, NeoForge's default. */
+import java.util.List;
+
+/** The mod's messages. Handlers run on the main thread, NeoForge's default. */
 public final class ModPayloads {
     private ModPayloads() {
     }
 
     public static void register(RegisterPayloadHandlersEvent event) {
         var registrar = event.registrar("1");
-        registrar.playToServer(CycleLoadout.TYPE, CycleLoadout.STREAM_CODEC, (payload, context) -> {
+        registrar.playToServer(CycleSelection.TYPE, CycleSelection.STREAM_CODEC, (payload, context) -> {
             if (context.player() instanceof ServerPlayer player && !player.isSpectator()) {
-                DripNullItem.cycle(player, payload.forward());
+                if (player.getMainHandItem().getItem() instanceof DexNullItem) {
+                    DexNullItem.cycle(player, payload.forward());
+                } else {
+                    DripNullItem.cycle(player, payload.forward());
+                }
             }
         });
         registrar.playToServer(RenameLoadout.TYPE, RenameLoadout.STREAM_CODEC, (payload, context) -> {
@@ -29,16 +39,31 @@ public final class ModPayloads {
                 menu.rename(payload.loadout(), payload.name());
             }
         });
+        registrar.playToServer(PickMob.TYPE, PickMob.STREAM_CODEC, (payload, context) -> {
+            if (context.player() instanceof ServerPlayer player && player.containerMenu instanceof DexMenu menu
+                    && menu.containerId == payload.containerId() && menu.stillValid(player)) {
+                if (payload.release()) {
+                    menu.release(player, payload.mob());
+                } else {
+                    menu.select(payload.mob());
+                }
+            }
+        });
+        registrar.playToClient(MobList.TYPE, MobList.STREAM_CODEC, (payload, context) -> {
+            if (context.player().containerMenu instanceof DexMenu menu && menu.containerId == payload.containerId()) {
+                menu.receive(payload.mobs(), payload.selected());
+            }
+        });
     }
 
-    /** Shift+Scroll with a DripNull in the main hand. */
-    public record CycleLoadout(boolean forward) implements CustomPacketPayload {
-        public static final Type<CycleLoadout> TYPE = new Type<>(NullExpansion.id("cycle_loadout"));
-        public static final StreamCodec<ByteBuf, CycleLoadout> STREAM_CODEC =
-                StreamCodec.composite(ByteBufCodecs.BOOL, CycleLoadout::forward, CycleLoadout::new);
+    /** Shift+Scroll with a DripNull or DexNull in the main hand. */
+    public record CycleSelection(boolean forward) implements CustomPacketPayload {
+        public static final Type<CycleSelection> TYPE = new Type<>(NullExpansion.id("cycle_selection"));
+        public static final StreamCodec<ByteBuf, CycleSelection> STREAM_CODEC =
+                StreamCodec.composite(ByteBufCodecs.BOOL, CycleSelection::forward, CycleSelection::new);
 
         @Override
-        public Type<CycleLoadout> type() {
+        public Type<CycleSelection> type() {
             return TYPE;
         }
     }
@@ -53,6 +78,36 @@ public final class ModPayloads {
 
         @Override
         public Type<RenameLoadout> type() {
+            return TYPE;
+        }
+    }
+
+    /** Selects one of the DexNull's mobs, or lets one out. */
+    public record PickMob(int containerId, int mob, boolean release) implements CustomPacketPayload {
+        public static final Type<PickMob> TYPE = new Type<>(NullExpansion.id("pick_mob"));
+        public static final StreamCodec<ByteBuf, PickMob> STREAM_CODEC = StreamCodec.composite(
+                ByteBufCodecs.VAR_INT, PickMob::containerId,
+                ByteBufCodecs.VAR_INT, PickMob::mob,
+                ByteBufCodecs.BOOL, PickMob::release,
+                PickMob::new);
+
+        @Override
+        public Type<PickMob> type() {
+            return TYPE;
+        }
+    }
+
+    /** What an open DexNull holds. */
+    public record MobList(int containerId, int selected, List<MobView> mobs) implements CustomPacketPayload {
+        public static final Type<MobList> TYPE = new Type<>(NullExpansion.id("mob_list"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, MobList> STREAM_CODEC = StreamCodec.composite(
+                ByteBufCodecs.VAR_INT, MobList::containerId,
+                ByteBufCodecs.VAR_INT, MobList::selected,
+                MobView.STREAM_CODEC.apply(ByteBufCodecs.list()), MobList::mobs,
+                MobList::new);
+
+        @Override
+        public Type<MobList> type() {
             return TYPE;
         }
     }

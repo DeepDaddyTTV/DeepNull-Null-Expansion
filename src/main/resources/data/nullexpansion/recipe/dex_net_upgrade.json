@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "lbl",
+    "bcb",
+    "lbl"
+  ],
+  "key": {
+    "l": "minecraft:lead",
+    "b": "nullexpansion:bait",
+    "c": "deepnullreforged:upgrade_core"
+  },
+  "result": {
+    "id": "nullexpansion:dex_net_upgrade",
+    "count": 1
+  }
+}

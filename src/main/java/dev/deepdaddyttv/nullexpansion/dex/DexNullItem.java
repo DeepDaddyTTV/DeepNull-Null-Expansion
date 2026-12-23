@@ -1,0 +1,214 @@
+package dev.deepdaddyttv.nullexpansion.dex;
+
+import dev.deepdaddyttv.deepnullreforged.api.DockableNull;
+import dev.deepdaddyttv.deepnullreforged.block.entity.DeepNullDockBlockEntity;
+import dev.deepdaddyttv.deepnullreforged.inventory.DeepNullTier;
+import dev.deepdaddyttv.nullexpansion.menu.NullPlace;
+import dev.deepdaddyttv.nullexpansion.registry.ModComponents;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.component.TooltipDisplay;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.function.Consumer;
+
+/** Catches mobs and lets them out again. */
+public class DexNullItem extends Item implements DockableNull {
+    private final DeepNullTier tier;
+
+    public DexNullItem(DeepNullTier tier, Properties properties) {
+        super(properties.stacksTo(1).rarity(tier.rarity()));
+        this.tier = tier;
+    }
+
+    public DeepNullTier tier() {
+        return tier;
+    }
+
+    // ---- in the hand ----
+
+    /**
+     * Right-clicking a mob catches it. This comes before the mob's own reaction, so a villager is caught rather than
+     * traded with and a horse is caught rather than ridden.
+     */
+    public static void onEntityInteract(PlayerInteractEvent.EntityInteract event) {
+        ItemStack stack = event.getItemStack();
+        if (!(stack.getItem() instanceof DexNullItem item) || !(event.getTarget() instanceof Mob mob)) {
+            return;
+        }
+        event.setCanceled(true);
+        event.setCancellationResult(event.getLevel().isClientSide() ? InteractionResult.SUCCESS : InteractionResult.SUCCESS_SERVER);
+        if (event.getEntity() instanceof ServerPlayer player && !player.isSpectator()) {
+            item.catchByHand(player, stack, mob);
+        }
+    }
+
+    private void catchByHand(ServerPlayer player, ItemStack stack, Mob mob) {
+        MinecraftServer server = player.level().getServer();
+        DexVault vault = DexVaults.open(server, stack);
+        Component problem = MobTransfer.catchMob(vault, tier, mob, player,
+                () -> player.hasInfiniteMaterials() || NearbyNulls.carriedBy(player).takeOne(DexWork::isBait));
+        DexVaults.save(server, stack, vault);
+        StoredMob selected = vault.selected();
+        player.sendOverlayMessage(problem != null || selected == null ? problem
+                : MobTransfer.message("caught", Mobs.view(player.level(), selected).name(), selected.count()));
+    }
+
+    @Override
+    public InteractionResult useOn(UseOnContext context) {
+        if (!(context.getPlayer() instanceof ServerPlayer player)) {
+            return context.getPlayer() == null ? InteractionResult.PASS : InteractionResult.SUCCESS;
+        }
+        if (player.isShiftKeyDown()) {
+            open(player, context.getHand());
+        } else {
+            BlockPos clicked = context.getClickedPos();
+            boolean inside = context.getLevel().getBlockState(clicked).getCollisionShape(context.getLevel(), clicked).isEmpty();
+            BlockPos target = inside ? clicked : clicked.relative(context.getClickedFace());
+            releaseSelected(player, context.getItemInHand(), target.getBottomCenter());
+        }
+        return InteractionResult.SUCCESS_SERVER;
+    }
+
+    @Override
+    public InteractionResult use(Level level, Player user, InteractionHand hand) {
+        if (user instanceof ServerPlayer player) {
+            if (player.isShiftKeyDown()) {
+                open(player, hand);
+            } else {
+                releaseSelected(player, player.getItemInHand(hand), MobTransfer.inFrontOf(player));
+            }
+        }
+        return InteractionResult.SUCCESS;
+    }
+
+    private static void open(ServerPlayer player, InteractionHand hand) {
+        int slot = hand == InteractionHand.MAIN_HAND ? player.getInventory().getSelectedSlot() : Inventory.SLOT_OFFHAND;
+        DexMenu.open(player, new NullPlace.Held(player, slot), DexMenu.View.MOBS);
+    }
+
+    private void releaseSelected(ServerPlayer player, ItemStack stack, Vec3 position) {
+        DexVault vault = DexVaults.open(player.level().getServer(), stack);
+        StoredMob selected = vault.selected();
+        if (selected == null) {
+            player.sendOverlayMessage(MobTransfer.message("empty"));
+            return;
+        }
+        player.sendOverlayMessage(release(player, stack, vault, tier, selected, position));
+    }
+
+    /** Releases one mob and says how it went. */
+    static Component release(ServerPlayer player, ItemStack stack, DexVault vault, DeepNullTier tier, StoredMob mob, Vec3 position) {
+        Component name = Mobs.view(player.level(), mob).name();
+        Component problem = MobTransfer.release(vault, tier, mob, player, position);
+        DexVaults.save(player.level().getServer(), stack, vault);
+        return problem != null ? problem : MobTransfer.message("released", name, Math.max(0, mob.count()));
+    }
+
+    /** Selects the next or previous kind in the DexNull in the main hand. */
+    public static void cycle(ServerPlayer player, boolean forward) {
+        ItemStack stack = player.getMainHandItem();
+        MinecraftServer server = player.level().getServer();
+        DexVault vault = DexVaults.open(server, stack);
+        if (vault == null) {
+            return;
+        }
+        vault.cycle(forward);
+        DexVaults.save(server, stack, vault);
+        StoredMob selected = vault.selected();
+        player.sendOverlayMessage(selected == null ? MobTransfer.message("empty")
+                : MobTransfer.message("selected", vault.mobs().indexOf(selected) + 1, vault.mobs().size(),
+                Mobs.view(player.level(), selected).name(), selected.count()));
+    }
+
+    @Override
+    public void inventoryTick(ItemStack stack, ServerLevel level, Entity holder, @Nullable EquipmentSlot slot) {
+        if (!(holder instanceof ServerPlayer player) || player.isSpectator()) {
+            return;
+        }
+        DexVault vault = DexVaults.peek(level.getServer(), stack);
+        if (vault != null && DexWork.tick(level, player.position(), vault, tier, player, () -> NearbyNulls.carriedBy(player))) {
+            DexVaults.save(level.getServer(), stack, vault);
+        }
+    }
+
+    // ---- in a Docking Station ----
+
+    @Override
+    public void openDocked(ServerPlayer player, DeepNullDockBlockEntity dock, @Nullable BlockPos controllerPos) {
+        DexMenu.open(player, new NullPlace.Docked(dock, controllerPos), DexMenu.View.MOBS);
+    }
+
+    @Override
+    public void dockedTick(ServerLevel level, BlockPos pos, DeepNullDockBlockEntity dock, ItemStack docked) {
+        DexVault vault = DexVaults.peek(level.getServer(), docked);
+        if (vault != null && DexWork.tick(level, pos.getCenter(), vault, tier, null, () -> NearbyNulls.around(dock))
+                && DexVaults.save(level.getServer(), docked, vault)) {
+            dock.markStoredDeepNullChanged();
+        }
+    }
+
+    /** Crouch right-click with a DexNull upgrade installs it, as with a DeepNull. */
+    @Override
+    public InteractionResult useItemOnDocked(Player user, InteractionHand hand, ItemStack held, DeepNullDockBlockEntity dock) {
+        DexUpgrade upgrade = user.isShiftKeyDown() ? DexUpgrade.of(held) : null;
+        if (upgrade == null) {
+            return InteractionResult.PASS;
+        }
+        if (user instanceof ServerPlayer player) {
+            MinecraftServer server = player.level().getServer();
+            DexVault vault = DexVaults.open(server, dock.getStoredDeepNull());
+            if (vault.upgrade(upgrade).isEmpty()) {
+                vault.setUpgrade(upgrade, held.copyWithCount(1));
+                DexVaults.save(server, dock.getStoredDeepNull(), vault);
+                dock.markStoredDeepNullChanged();
+                player.sendOverlayMessage(MobTransfer.message("installed", held.getHoverName()));
+                held.consume(1, player);
+            }
+        }
+        return user.level().isClientSide() ? InteractionResult.SUCCESS : InteractionResult.SUCCESS_SERVER;
+    }
+
+    // ---- tooltip ----
+
+    /** The link's tooltip facts change while it is held; that should not replay the equip animation. */
+    @Override
+    public boolean shouldCauseReequipAnimation(ItemStack oldStack, ItemStack newStack, boolean slotChanged) {
+        return slotChanged || !ItemStack.isSameItem(oldStack, newStack);
+    }
+
+    @Override
+    public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> builder, TooltipFlag flag) {
+        DexLink link = stack.get(ModComponents.DEX_LINK.get());
+        if (link == null || link.kinds() == 0) {
+            builder.accept(Component.translatable("nullexpansion.dex.tooltip.new", tier.slotCount()).withStyle(ChatFormatting.GRAY));
+        } else {
+            builder.accept(Component.translatable("nullexpansion.dex.tooltip.selected", link.selected(), link.selectedCount()).withStyle(ChatFormatting.GRAY));
+            builder.accept(Component.translatable("nullexpansion.dex.tooltip.kinds", link.kinds(), tier.slotCount()).withStyle(ChatFormatting.GRAY));
+        }
+        if (link != null && flag.isAdvanced()) {
+            builder.accept(Component.translatable("nullexpansion.drip.tooltip.id", link.id().toString().substring(0, 8)).withStyle(ChatFormatting.DARK_GRAY));
+        }
+        builder.accept(Component.translatable("nullexpansion.dex.tooltip.catch").withStyle(ChatFormatting.DARK_GRAY));
+        builder.accept(Component.translatable("nullexpansion.dex.tooltip.release").withStyle(ChatFormatting.DARK_GRAY));
+        builder.accept(Component.translatable("nullexpansion.drip.tooltip.open").withStyle(ChatFormatting.DARK_GRAY));
+    }
+}

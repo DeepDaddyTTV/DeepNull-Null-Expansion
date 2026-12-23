@@ -1,5 +1,7 @@
 package dev.deepdaddyttv.nullexpansion;
 
+import com.mojang.logging.LogUtils;
+import dev.deepdaddyttv.nullexpansion.dex.DexNullItem;
 import dev.deepdaddyttv.nullexpansion.drip.DripMending;
 import dev.deepdaddyttv.nullexpansion.drip.DripTimer;
 import dev.deepdaddyttv.nullexpansion.gametest.ModGameTests;
@@ -13,10 +15,13 @@ import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.common.NeoForgeMod;
+import org.slf4j.Logger;
 
 @Mod(NullExpansion.MODID)
 public final class NullExpansion {
     public static final String MODID = "nullexpansion";
+    public static final Logger LOGGER = LogUtils.getLogger();
 
     public NullExpansion(IEventBus modEventBus) {
         ModComponents.COMPONENTS.register(modEventBus);
@@ -27,6 +32,10 @@ public final class NullExpansion {
         ModGameTests.register(modEventBus);
         modEventBus.addListener(ModPayloads::register);
 
+        // The Milk Upgrade puts milk in DampNulls, and NeoForge only has milk as a fluid when a mod asks for it.
+        NeoForgeMod.enableMilkFluid();
+
+        NeoForge.EVENT_BUS.addListener(DexNullItem::onEntityInteract);
         NeoForge.EVENT_BUS.addListener(DripTimer::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(DripTimer::onLogout);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, DripMending::onOrbPickup);

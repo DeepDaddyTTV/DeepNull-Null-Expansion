@@ -20,6 +20,9 @@ import java.util.function.Consumer;
 
 public final class ModGameTests {
     private static final Identifier EMPTY_STRUCTURE = NullExpansion.id("empty");
+    /** Mob tests need floor space, and distance from the next test's mobs. */
+    private static final Identifier ROOM_STRUCTURE = NullExpansion.id("room");
+    private static final int ROOM_PADDING = 6;
     private static final int MAX_TICKS = 200;
     private static final DeferredRegister<Consumer<GameTestHelper>> TEST_FUNCTIONS =
             DeferredRegister.create(Registries.TEST_FUNCTION, NullExpansion.MODID);
@@ -43,6 +46,23 @@ public final class ModGameTests {
         test("drip_null/mend_upgrade_repairs_stored_gear", DripNullGameTests::mendUpgradeRepairsStoredGear);
         test("drip_null/contents_survive_saving_and_unknown_items", DripNullGameTests::contentsSurviveSavingAndUnknownItems);
         test("drip_null/tier_upgrade_keeps_contents", DripNullGameTests::tierUpgradeKeepsContents);
+        test("dex_null/catching_uses_bait_and_releasing_brings_the_mob_back", DexNullGameTests::catchingUsesBaitAndReleasingBringsTheMobBack);
+        test("dex_null/equal_mobs_share_a_slot", DexNullGameTests::equalMobsShareASlot);
+        test("dex_null/bosses_pets_and_ridden_mobs_are_refused", DexNullGameTests::bossesPetsAndRiddenMobsAreRefused);
+        test("dex_null/a_donkeys_chest_is_never_copied", DexNullGameTests::aDonkeysChestIsNeverCopied);
+        test("dex_null/slots_and_capacity_are_limits", DexNullGameTests::slotsAndCapacityAreLimits);
+        test("dex_null/no_room_keeps_the_mob_inside", DexNullGameTests::noRoomKeepsTheMobInside);
+        test("dex_null/menu_selects_releases_and_takes_upgrades", DexNullGameTests::menuSelectsReleasesAndTakesUpgrades);
+        test("dex_null/net_catches_what_it_may_with_bait", DexNullGameTests::netCatchesWhatItMayWithBait);
+        test("dex_null/breeding_uses_food_from_carried_deep_nulls", DexNullGameTests::breedingUsesFoodFromCarriedDeepNulls);
+        test("dex_null/breeding_uses_touching_and_controller_docks", DexNullGameTests::breedingUsesTouchingAndControllerDocks);
+        test("dex_null/milk_goes_into_a_damp_null", DexNullGameTests::milkGoesIntoADampNull);
+        test("dex_null/wool_goes_into_a_deep_null", DexNullGameTests::woolGoesIntoADeepNull);
+        test("dex_null/upgrades_run_on_their_own_in_a_dock", DexNullGameTests::upgradesRunOnTheirOwnInADock);
+        test("dex_null/contents_survive_saving_and_missing_mods", DexNullGameTests::contentsSurviveSavingAndMissingMods);
+        test("dex_null/tier_upgrade_keeps_mobs", DexNullGameTests::tierUpgradeKeepsMobs);
+        test("dex_null/everything_can_be_crafted", DexNullGameTests::everythingCanBeCrafted);
+        test("dex_null/docked_screens_open_and_close_with_the_null", DexNullGameTests::dockedScreensOpenAndCloseWithTheNull);
     }
 
     private ModGameTests() {
@@ -62,8 +82,9 @@ public final class ModGameTests {
         Holder<TestEnvironmentDefinition<?>> environment = event.registerEnvironment(
                 NullExpansion.id("default"), new TestEnvironmentDefinition.AllOf());
         for (Identifier id : TESTS) {
+            boolean room = id.getPath().startsWith("dex_null/");
             TestData<Holder<TestEnvironmentDefinition<?>>> data = new TestData<>(
-                    environment, EMPTY_STRUCTURE, MAX_TICKS, 0, true, Rotation.NONE, false, 1, 1, false, 0);
+                    environment, room ? ROOM_STRUCTURE : EMPTY_STRUCTURE, MAX_TICKS, 0, true, Rotation.NONE, false, 1, 1, false, room ? ROOM_PADDING : 0);
             event.registerTest(id, testData ->
                     new FunctionGameTestInstance(ResourceKey.create(Registries.TEST_FUNCTION, id), testData), data);
         }

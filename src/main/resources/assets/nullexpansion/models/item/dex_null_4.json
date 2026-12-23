@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "deepnullreforged:item/deepnull/glass_diamond",
+    "layer1": "deepnullreforged:item/deepnull/frame",
+    "layer2": "nullexpansion:item/paw_diamond"
+  }
+}

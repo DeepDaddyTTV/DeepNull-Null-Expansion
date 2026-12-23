@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "bmb",
+    "ici",
+    "bmb"
+  ],
+  "key": {
+    "b": "minecraft:bucket",
+    "m": "minecraft:milk_bucket",
+    "i": "minecraft:iron_ingot",
+    "c": "deepnullreforged:upgrade_core"
+  },
+  "result": {
+    "id": "nullexpansion:dex_milk_upgrade",
+    "count": 1
+  }
+}

@@ -2,6 +2,7 @@ package dev.deepdaddyttv.nullexpansion.client;
 
 import dev.deepdaddyttv.deepnullreforged.DeepNullConfig;
 import dev.deepdaddyttv.nullexpansion.NullExpansion;
+import dev.deepdaddyttv.nullexpansion.dex.DexNullItem;
 import dev.deepdaddyttv.nullexpansion.drip.DripNullItem;
 import dev.deepdaddyttv.nullexpansion.network.ModPayloads;
 import dev.deepdaddyttv.nullexpansion.registry.ModMenus;
@@ -18,7 +19,10 @@ import net.neoforged.neoforge.common.NeoForge;
 @Mod(value = NullExpansion.MODID, dist = Dist.CLIENT)
 public final class NullExpansionClient {
     public NullExpansionClient(IEventBus modEventBus) {
-        modEventBus.addListener((RegisterMenuScreensEvent event) -> event.register(ModMenus.DRIP_NULL.get(), DripNullScreen::new));
+        modEventBus.addListener((RegisterMenuScreensEvent event) -> {
+            event.register(ModMenus.DRIP_NULL.get(), DripNullScreen::new);
+            event.register(ModMenus.DEX_NULL.get(), DexNullScreen::new);
+        });
         // Before DeepNull's own Shift+Scroll, which would otherwise also act on a DeepNull in the offhand.
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, NullExpansionClient::onScroll);
     }
@@ -26,10 +30,11 @@ public final class NullExpansionClient {
     private static void onScroll(InputEvent.MouseScrollingEvent event) {
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.player == null || minecraft.screen != null || !minecraft.player.isShiftKeyDown() || event.getScrollDeltaY() == 0.0D
-                || !DeepNullConfig.isShiftScrollSelectionEnabled() || !(minecraft.player.getMainHandItem().getItem() instanceof DripNullItem)) {
+                || !DeepNullConfig.isShiftScrollSelectionEnabled()
+                || !(minecraft.player.getMainHandItem().getItem() instanceof DripNullItem || minecraft.player.getMainHandItem().getItem() instanceof DexNullItem)) {
             return;
         }
-        ClientPacketDistributor.sendToServer(new ModPayloads.CycleLoadout(event.getScrollDeltaY() < 0.0D));
+        ClientPacketDistributor.sendToServer(new ModPayloads.CycleSelection(event.getScrollDeltaY() < 0.0D));
         event.setCanceled(true);
     }
 }
