@@ -1,6 +1,5 @@
 package dev.deepdaddyttv.nullexpansion.client;
 
-import dev.deepdaddyttv.deepnullreforged.UiTheme;
 import dev.deepdaddyttv.deepnullreforged.client.theme.ThemeSwitch;
 import dev.deepdaddyttv.deepnullreforged.client.theme.ThemedParts;
 import dev.deepdaddyttv.nullexpansion.drip.DripLink;
@@ -157,11 +156,7 @@ public class DripNullScreen extends NullScreen<DripMenu> {
         for (Loadout.Part part : Loadout.Part.values()) {
             Box box = part(part);
             boolean on = menu.covers(part);
-            well(graphics, new Box(box.x(), box.y(), 9, 9));
-            if (on) {
-                graphics.fill(box.x() + 3, box.y() + 3, box.x() + 6, box.y() + 6, theme.theme() == UiTheme.VANILLA ? 0xFFFFFFFF : symbolColor());
-            }
-            graphics.text(font, partName(part), box.x() + 13, box.y() + 1, on ? theme.textColor() : hintColor(), false);
+            checkbox(graphics, box, partName(part), on, on);
         }
         button(graphics, wear(), wearLabel(), mouseX, mouseY, true);
     }

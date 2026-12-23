@@ -223,6 +223,15 @@ abstract class NullScreen<T extends NullMenu> extends AbstractContainerScreen<T>
         ThemedParts.button(graphics, theme, font, box.x, box.y, box.width, box.height, label.getString(), active && box.contains(mouseX, mouseY), active);
     }
 
+    /** A tick box with its label; a dim label shows that the option is off or doesn't apply. */
+    protected void checkbox(GuiGraphicsExtractor graphics, Box box, Component label, boolean ticked, boolean lit) {
+        well(graphics, new Box(box.x, box.y, 9, 9));
+        if (ticked) {
+            graphics.fill(box.x + 3, box.y + 3, box.x + 6, box.y + 6, theme.theme() == UiTheme.VANILLA ? 0xFFFFFFFF : symbolColor());
+        }
+        graphics.text(font, label, box.x + 13, box.y + 1, lit ? theme.textColor() : hintColor(), false);
+    }
+
     /** In the vanilla themes a well is too close to the panel to read as a text box, so they get vanilla's own. */
     protected boolean vanillaTextField() {
         return theme.theme() == UiTheme.VANILLA || theme.theme() == UiTheme.VANILLA_DARK || theme.theme() == UiTheme.VANILLA_EXTRA_DARK;

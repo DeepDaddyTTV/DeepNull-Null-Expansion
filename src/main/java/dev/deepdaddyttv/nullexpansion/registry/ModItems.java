@@ -4,6 +4,7 @@ import dev.deepdaddyttv.deepnullreforged.inventory.DeepNullTier;
 import dev.deepdaddyttv.nullexpansion.NullExpansion;
 import dev.deepdaddyttv.nullexpansion.dex.DexNullItem;
 import dev.deepdaddyttv.nullexpansion.dex.DexUpgrade;
+import dev.deepdaddyttv.nullexpansion.diy.DiyNullItem;
 import dev.deepdaddyttv.nullexpansion.drip.DripNullItem;
 import dev.deepdaddyttv.nullexpansion.item.DescribedItem;
 import net.minecraft.core.registries.Registries;
@@ -44,6 +45,14 @@ public final class ModItems {
 
     public static final DeferredItem<Item> BAIT = ITEMS.registerSimpleItem("bait");
 
+    public static final Map<DeepNullTier, DeferredItem<DiyNullItem>> DIY_NULLS = new EnumMap<>(DeepNullTier.class);
+
+    static {
+        for (DeepNullTier tier : DeepNullTier.values()) {
+            DIY_NULLS.put(tier, ITEMS.registerItem("diy_null_" + tier.ordinalId(), properties -> new DiyNullItem(tier, properties)));
+        }
+    }
+
     static {
         TABS.register("main", () -> CreativeModeTab.builder()
                 .title(Component.translatable("itemGroup.nullexpansion"))
@@ -54,6 +63,7 @@ public final class ModItems {
                     DEX_NULLS.values().forEach(output::accept);
                     DEX_UPGRADES.values().forEach(output::accept);
                     output.accept(BAIT);
+                    DIY_NULLS.values().forEach(output::accept);
                 })
                 .build());
     }

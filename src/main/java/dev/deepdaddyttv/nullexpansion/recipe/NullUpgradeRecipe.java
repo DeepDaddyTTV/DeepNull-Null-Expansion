@@ -4,10 +4,12 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.deepdaddyttv.nullexpansion.NullExpansion;
 import dev.deepdaddyttv.nullexpansion.dex.DexNullItem;
+import dev.deepdaddyttv.nullexpansion.diy.DiyNullItem;
 import dev.deepdaddyttv.nullexpansion.drip.DripNullItem;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.crafting.CraftingInput;
@@ -49,7 +51,8 @@ public class NullUpgradeRecipe extends ShapedRecipe {
     public ItemStack assemble(CraftingInput input) {
         ItemStack result = super.assemble(input);
         for (int slot = 0; slot < input.size(); slot++) {
-            if (input.getItem(slot).getItem() instanceof DripNullItem || input.getItem(slot).getItem() instanceof DexNullItem) {
+            Item item = input.getItem(slot).getItem();
+            if (item instanceof DripNullItem || item instanceof DexNullItem || item instanceof DiyNullItem) {
                 return input.getItem(slot).transmuteCopy(result.getItem(), 1);
             }
         }

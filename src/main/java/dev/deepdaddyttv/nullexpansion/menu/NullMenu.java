@@ -33,16 +33,25 @@ public abstract class NullMenu extends AbstractContainerMenu {
         return tier;
     }
 
+    /** The player inventory slot of a carried Null, or -1. */
+    protected int lockedSlot() {
+        return lockedSlot;
+    }
+
     /** Adds the player's inventory and hotbar, in that order. */
     protected void addPlayerSlots(Inventory inventory, int y) {
+        addPlayerSlots(inventory, layout.storageX(), y);
+    }
+
+    protected void addPlayerSlots(Inventory inventory, int x, int y) {
         int pitch = layout.pitch();
         for (int row = 0; row < 3; row++) {
             for (int column = 0; column < 9; column++) {
-                addSlot(new PlayerSlot(inventory, 9 + row * 9 + column, layout.storageX() + column * pitch, y + row * pitch));
+                addSlot(new PlayerSlot(inventory, 9 + row * 9 + column, x + column * pitch, y + row * pitch));
             }
         }
         for (int column = 0; column < 9; column++) {
-            addSlot(new PlayerSlot(inventory, column, layout.storageX() + column * pitch, y + 3 * pitch + 4));
+            addSlot(new PlayerSlot(inventory, column, x + column * pitch, y + 3 * pitch + 4));
         }
     }
 

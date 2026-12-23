@@ -1,21 +1,27 @@
 package dev.deepdaddyttv.nullexpansion.network;
 
 import dev.deepdaddyttv.nullexpansion.NullExpansion;
+import dev.deepdaddyttv.nullexpansion.client.DiyNullClient;
 import dev.deepdaddyttv.nullexpansion.dex.DexMenu;
 import dev.deepdaddyttv.nullexpansion.dex.DexNullItem;
 import dev.deepdaddyttv.nullexpansion.dex.MobView;
+import dev.deepdaddyttv.nullexpansion.diy.DiyForms;
+import dev.deepdaddyttv.nullexpansion.diy.DiyNullItem;
 import dev.deepdaddyttv.nullexpansion.drip.DripMenu;
 import dev.deepdaddyttv.nullexpansion.drip.DripNullItem;
 import dev.deepdaddyttv.nullexpansion.drip.Loadout;
 import io.netty.buffer.ByteBuf;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 
 import java.util.List;
+import java.util.Optional;
 
 /** The mod's messages. Handlers run on the main thread, NeoForge's default. */
 public final class ModPayloads {
@@ -28,6 +34,8 @@ public final class ModPayloads {
             if (context.player() instanceof ServerPlayer player && !player.isSpectator()) {
                 if (player.getMainHandItem().getItem() instanceof DexNullItem) {
                     DexNullItem.cycle(player, payload.forward());
+                } else if (player.getMainHandItem().getItem() instanceof DiyNullItem) {
+                    DiyNullItem.cycle(player, payload.forward());
                 } else {
                     DripNullItem.cycle(player, payload.forward());
                 }
@@ -49,6 +57,12 @@ public final class ModPayloads {
                 }
             }
         });
+        registrar.playToServer(PickTool.TYPE, PickTool.STREAM_CODEC, (payload, context) -> {
+            if (context.player() instanceof ServerPlayer player) {
+                DiyForms.pick(player, payload.block().orElse(null), payload.includeData());
+            }
+        });
+        registrar.playToClient(ToolStrip.TYPE, ToolStrip.STREAM_CODEC, (payload, context) -> DiyNullClient.showStrip(payload.tools(), payload.selected()));
         registrar.playToClient(MobList.TYPE, MobList.STREAM_CODEC, (payload, context) -> {
             if (context.player().containerMenu instanceof DexMenu menu && menu.containerId == payload.containerId()) {
                 menu.receive(payload.mobs(), payload.selected());
@@ -56,7 +70,7 @@ public final class ModPayloads {
         });
     }
 
-    /** Shift+Scroll with a DripNull or DexNull in the main hand. */
+    /** Shift+Scroll with one of this mod's Nulls in the main hand. */
     public record CycleSelection(boolean forward) implements CustomPacketPayload {
         public static final Type<CycleSelection> TYPE = new Type<>(NullExpansion.id("cycle_selection"));
         public static final StreamCodec<ByteBuf, CycleSelection> STREAM_CODEC =
@@ -108,6 +122,34 @@ public final class ModPayloads {
 
         @Override
         public Type<MobList> type() {
+            return TYPE;
+        }
+    }
+
+    /** Pick block with a DIYNull or one of its tools in the main hand, on a block or on the air. */
+    public record PickTool(Optional<BlockPos> block, boolean includeData) implements CustomPacketPayload {
+        public static final Type<PickTool> TYPE = new Type<>(NullExpansion.id("pick_tool"));
+        public static final StreamCodec<ByteBuf, PickTool> STREAM_CODEC = StreamCodec.composite(
+                ByteBufCodecs.optional(BlockPos.STREAM_CODEC), PickTool::block,
+                ByteBufCodecs.BOOL, PickTool::includeData,
+                PickTool::new);
+
+        @Override
+        public Type<PickTool> type() {
+            return TYPE;
+        }
+    }
+
+    /** The tools to show above the hotbar after scrolling a DIYNull. */
+    public record ToolStrip(List<ItemStack> tools, int selected) implements CustomPacketPayload {
+        public static final Type<ToolStrip> TYPE = new Type<>(NullExpansion.id("tool_strip"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, ToolStrip> STREAM_CODEC = StreamCodec.composite(
+                ItemStack.OPTIONAL_LIST_STREAM_CODEC, ToolStrip::tools,
+                ByteBufCodecs.VAR_INT, ToolStrip::selected,
+                ToolStrip::new);
+
+        @Override
+        public Type<ToolStrip> type() {
             return TYPE;
         }
     }

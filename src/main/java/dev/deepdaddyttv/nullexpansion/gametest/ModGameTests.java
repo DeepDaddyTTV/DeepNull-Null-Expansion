@@ -63,6 +63,19 @@ public final class ModGameTests {
         test("dex_null/tier_upgrade_keeps_mobs", DexNullGameTests::tierUpgradeKeepsMobs);
         test("dex_null/everything_can_be_crafted", DexNullGameTests::everythingCanBeCrafted);
         test("dex_null/docked_screens_open_and_close_with_the_null", DexNullGameTests::dockedScreensOpenAndCloseWithTheNull);
+        test("diy_null/pick_block_swaps_tools", DiyNullGameTests::pickBlockSwapsTools);
+        test("diy_null/the_tool_is_the_real_one", DiyNullGameTests::theToolIsTheRealOne);
+        test("diy_null/without_a_match_pick_block_is_normal", DiyNullGameTests::withoutAMatchPickBlockIsNormal);
+        test("diy_null/chosen_blocks_come_first", DiyNullGameTests::chosenBlocksComeFirst);
+        test("diy_null/wrenches_match_their_mod", DiyNullGameTests::wrenchesMatchTheirMod);
+        test("diy_null/right_click_and_scroll_use_the_selected_tool", DiyNullGameTests::rightClickAndScrollUseTheSelectedTool);
+        test("diy_null/a_broken_tool_leaves_the_null", DiyNullGameTests::aBrokenToolLeavesTheNull);
+        test("diy_null/away_from_the_player_it_is_the_null", DiyNullGameTests::awayFromThePlayerItIsTheNull);
+        test("diy_null/copies_never_store_twice", DiyNullGameTests::copiesNeverStoreTwice);
+        test("diy_null/only_tools_go_in", DiyNullGameTests::onlyToolsGoIn);
+        test("diy_null/menu_stores_selects_and_transforms", DiyNullGameTests::menuStoresSelectsAndTransforms);
+        test("diy_null/contents_survive_saving_and_unknown_items", DiyNullGameTests::contentsSurviveSavingAndUnknownItems);
+        test("diy_null/tier_upgrade_keeps_tools", DiyNullGameTests::tierUpgradeKeepsTools);
     }
 
     private ModGameTests() {
@@ -70,6 +83,7 @@ public final class ModGameTests {
 
     public static void register(IEventBus modEventBus) {
         TEST_FUNCTIONS.register(modEventBus);
+        DiyNullGameTests.registerItem(modEventBus);
         modEventBus.addListener(ModGameTests::registerGameTests);
     }
 
@@ -82,7 +96,7 @@ public final class ModGameTests {
         Holder<TestEnvironmentDefinition<?>> environment = event.registerEnvironment(
                 NullExpansion.id("default"), new TestEnvironmentDefinition.AllOf());
         for (Identifier id : TESTS) {
-            boolean room = id.getPath().startsWith("dex_null/");
+            boolean room = id.getPath().startsWith("dex_null/") || id.getPath().startsWith("diy_null/");
             TestData<Holder<TestEnvironmentDefinition<?>>> data = new TestData<>(
                     environment, room ? ROOM_STRUCTURE : EMPTY_STRUCTURE, MAX_TICKS, 0, true, Rotation.NONE, false, 1, 1, false, room ? ROOM_PADDING : 0);
             event.registerTest(id, testData ->

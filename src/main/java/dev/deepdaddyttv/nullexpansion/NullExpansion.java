@@ -2,6 +2,7 @@ package dev.deepdaddyttv.nullexpansion;
 
 import com.mojang.logging.LogUtils;
 import dev.deepdaddyttv.nullexpansion.dex.DexNullItem;
+import dev.deepdaddyttv.nullexpansion.diy.DiyForms;
 import dev.deepdaddyttv.nullexpansion.drip.DripMending;
 import dev.deepdaddyttv.nullexpansion.drip.DripTimer;
 import dev.deepdaddyttv.nullexpansion.gametest.ModGameTests;
@@ -36,6 +37,9 @@ public final class NullExpansion {
         NeoForgeMod.enableMilkFluid();
 
         NeoForge.EVENT_BUS.addListener(DexNullItem::onEntityInteract);
+        NeoForge.EVENT_BUS.addListener(DiyForms::onPlayerTick);
+        NeoForge.EVENT_BUS.addListener(DiyForms::onLogout);
+        NeoForge.EVENT_BUS.addListener(DiyForms::onItemEntity);
         NeoForge.EVENT_BUS.addListener(DripTimer::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(DripTimer::onLogout);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, DripMending::onOrbPickup);

@@ -12,6 +12,9 @@ description='''
 An add-on for DeepNull Reforged with more Nulls.
 '''
 
+[[mixins]]
+config="nullexpansion.mixins.json"
+
 [[dependencies.${mod_id}]]
 modId="neoforge"
 type="required"
