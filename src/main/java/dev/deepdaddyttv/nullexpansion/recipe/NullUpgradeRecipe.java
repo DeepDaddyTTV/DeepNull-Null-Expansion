@@ -6,6 +6,7 @@ import dev.deepdaddyttv.nullexpansion.NullExpansion;
 import dev.deepdaddyttv.nullexpansion.dex.DexNullItem;
 import dev.deepdaddyttv.nullexpansion.diy.DiyNullItem;
 import dev.deepdaddyttv.nullexpansion.drip.DripNullItem;
+import dev.deepdaddyttv.nullexpansion.shelf.ShelfNullItem;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
@@ -52,7 +53,8 @@ public class NullUpgradeRecipe extends ShapedRecipe {
         ItemStack result = super.assemble(input);
         for (int slot = 0; slot < input.size(); slot++) {
             Item item = input.getItem(slot).getItem();
-            if (item instanceof DripNullItem || item instanceof DexNullItem || item instanceof DiyNullItem) {
+            if (item instanceof DripNullItem || item instanceof DexNullItem || item instanceof DiyNullItem
+                    || item instanceof ShelfNullItem) {
                 return input.getItem(slot).transmuteCopy(result.getItem(), 1);
             }
         }

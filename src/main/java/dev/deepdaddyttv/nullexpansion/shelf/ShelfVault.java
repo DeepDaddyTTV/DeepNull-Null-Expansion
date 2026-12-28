@@ -1,0 +1,157 @@
+package dev.deepdaddyttv.nullexpansion.shelf;
+
+import com.mojang.datafixers.util.Either;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.Dynamic;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import dev.deepdaddyttv.nullexpansion.drink.DrinkRule;
+import net.minecraft.core.UUIDUtil;
+import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.transfer.item.ItemResource;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+/** Everything one Null with a list of items holds. It is saved with the world; the item only carries the ID. */
+public final class ShelfVault {
+    /** Spaces in each filter list. */
+    public static final int FILTER_SLOTS = 9;
+
+    /** The Filter Upgrade and its two lists. The lists stay when the upgrade is taken out. */
+    private record Filter(ItemStack upgrade, List<ItemStack> allowed, List<ItemStack> blocked) {
+        private static final Codec<Filter> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                ItemStack.OPTIONAL_CODEC.optionalFieldOf("upgrade", ItemStack.EMPTY).forGetter(Filter::upgrade),
+                ItemStack.OPTIONAL_CODEC.listOf().optionalFieldOf("allowed", List.of()).forGetter(Filter::allowed),
+                ItemStack.OPTIONAL_CODEC.listOf().optionalFieldOf("blocked", List.of()).forGetter(Filter::blocked)
+        ).apply(instance, Filter::new));
+        private static final Filter NONE = new Filter(ItemStack.EMPTY, List.of(), List.of());
+    }
+
+    private record RuleEntry(ItemStack potion, DrinkRule rule) {
+        private static final Codec<RuleEntry> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                ItemStack.CODEC.fieldOf("potion").forGetter(RuleEntry::potion),
+                DrinkRule.CODEC.fieldOf("rule").forGetter(RuleEntry::rule)
+        ).apply(instance, RuleEntry::new));
+        /** A rule for the potion of a removed mod is dropped instead of making the vault unreadable. */
+        private static final Codec<Map<ItemResource, DrinkRule>> LIST_CODEC = Codec.either(CODEC, Codec.PASSTHROUGH).listOf().xmap(saved -> {
+            Map<ItemResource, DrinkRule> rules = new LinkedHashMap<>();
+            saved.forEach(entry -> entry.ifLeft(read -> rules.put(ItemResource.of(read.potion), read.rule)));
+            return rules;
+        }, rules -> rules.entrySet().stream().<Either<RuleEntry, Dynamic<?>>>map(entry -> Either.left(new RuleEntry(entry.getKey().toStack(1), entry.getValue()))).toList());
+    }
+
+    public static final Codec<ShelfVault> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+            UUIDUtil.STRING_CODEC.fieldOf("id").forGetter(ShelfVault::id),
+            Shelf.CODEC.optionalFieldOf("items").forGetter(vault -> java.util.Optional.of(vault.shelf)),
+            Codec.INT.optionalFieldOf("selected", 0).forGetter(vault -> vault.shelf.entries().indexOf(vault.selected())),
+            RuleEntry.LIST_CODEC.optionalFieldOf("drink_rules", Map.of()).forGetter(vault -> vault.drinkRules),
+            Filter.CODEC.optionalFieldOf("filter", Filter.NONE).forGetter(vault -> new Filter(vault.filterUpgrade, vault.allowed, vault.blocked))
+    ).apply(instance, (id, shelf, selected, rules, filter) -> new ShelfVault(id, shelf.orElseGet(Shelf::new), selected, rules, filter)));
+
+    private final UUID id;
+    private final Shelf shelf;
+    private int selected;
+    private final Map<ItemResource, DrinkRule> drinkRules;
+    private ItemStack filterUpgrade;
+    private final List<ItemStack> allowed;
+    private final List<ItemStack> blocked;
+
+    public ShelfVault(UUID id) {
+        this(id, new Shelf(), 0, Map.of(), Filter.NONE);
+    }
+
+    private ShelfVault(UUID id, Shelf shelf, int selected, Map<ItemResource, DrinkRule> drinkRules, Filter filter) {
+        this.id = id;
+        this.shelf = shelf;
+        Shelf.Entry entry = shelf.slot(selected);
+        this.selected = entry == null ? -1 : entry.id();
+        this.drinkRules = new LinkedHashMap<>(drinkRules);
+        this.filterUpgrade = filter.upgrade;
+        this.allowed = padded(filter.allowed);
+        this.blocked = padded(filter.blocked);
+    }
+
+    private static List<ItemStack> padded(List<ItemStack> saved) {
+        List<ItemStack> list = new ArrayList<>(saved);
+        while (list.size() < FILTER_SLOTS) {
+            list.add(ItemStack.EMPTY);
+        }
+        return list;
+    }
+
+    public UUID id() {
+        return id;
+    }
+
+    public Shelf shelf() {
+        return shelf;
+    }
+
+    // ---- selection ----
+
+    /** The chosen kind, or the only one there is. When the chosen one runs out, nothing else takes its place unasked. */
+    public Shelf.@Nullable Entry selected() {
+        Shelf.Entry entry = shelf.entry(selected);
+        return entry != null || shelf.kinds() != 1 ? entry : shelf.first(item -> true);
+    }
+
+    public void select(int entry) {
+        if (selected != entry && shelf.entry(entry) != null) {
+            selected = entry;
+            shelf.changed();
+        }
+    }
+
+    /** Selects the next kind, or the one before, and returns it. */
+    public Shelf.@Nullable Entry cycle(boolean forward) {
+        List<Shelf.Entry> entries = shelf.entries();
+        if (!entries.isEmpty()) {
+            int index = entries.indexOf(selected());
+            select(entries.get(index < 0 ? 0 : Math.floorMod(index + (forward ? 1 : -1), entries.size())).id());
+        }
+        return selected();
+    }
+
+    // ---- potions ----
+
+    /** The potions with a rule. They keep it when they run out. */
+    public Map<ItemResource, DrinkRule> drinkRules() {
+        return drinkRules;
+    }
+
+    public DrinkRule drinkRule(ItemResource potion) {
+        return drinkRules.getOrDefault(potion, DrinkRule.NEVER);
+    }
+
+    public void setDrinkRule(ItemResource potion, DrinkRule rule) {
+        if (rule == DrinkRule.NEVER) {
+            drinkRules.remove(potion);
+        } else {
+            drinkRules.put(potion, rule);
+        }
+        shelf.changed();
+    }
+
+    // ---- filter ----
+
+    public ItemStack filterUpgrade() {
+        return filterUpgrade;
+    }
+
+    public void setFilterUpgrade(ItemStack stack) {
+        filterUpgrade = stack;
+    }
+
+    /** What the Filter Upgrade lets in on top of the usual. Changes to the list are saved. */
+    public List<ItemStack> allowed() {
+        return allowed;
+    }
+
+    public List<ItemStack> blocked() {
+        return blocked;
+    }
+}

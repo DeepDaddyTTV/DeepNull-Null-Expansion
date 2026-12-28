@@ -53,7 +53,7 @@ final class SharedGameTests {
     private SharedGameTests() {
     }
 
-    private static ServerPlayer player(GameTestHelper helper, String name) {
+    static ServerPlayer player(GameTestHelper helper, String name) {
         ServerPlayer player = new FakePlayer(helper.getLevel(), new GameProfile(UUID.randomUUID(), name)) {
             /** A fake player normally ignores this; these tests click in the opened menu. */
             @Override
@@ -102,7 +102,7 @@ final class SharedGameTests {
             helper.assertTrue(!upgrades || result.getHoverName().getString().equals("Mine"), "The Null keeps its name in " + name);
             crafted.add(result.getItem());
         }
-        for (var nulls : List.of(ModItems.DRIP_NULLS, ModItems.DEX_NULLS, ModItems.DIY_NULLS)) {
+        for (var nulls : List.of(ModItems.DRIP_NULLS, ModItems.DEX_NULLS, ModItems.DIY_NULLS, ModItems.DEPOT_NULLS, ModItems.DRINK_NULLS)) {
             nulls.forEach((tier, item) -> helper.assertTrue(tier == DeepNullTier.CREATIVE || crafted.contains(item.get()), "Craftable: " + item.getId()));
         }
         ModItems.DEX_UPGRADES.values().forEach(item -> helper.assertTrue(crafted.contains(item.get()), "Craftable: " + item.getId()));
@@ -120,7 +120,7 @@ final class SharedGameTests {
         helper.setBlock(pos, ModBlocks.NULL_WORKBENCH.get());
         var workbench = (NullWorkbenchBlockEntity) helper.getLevel().getBlockEntity(helper.absolutePos(pos));
         var slots = workbench.getItemHandler();
-        for (var nulls : List.of(ModItems.DRIP_NULLS, ModItems.DEX_NULLS, ModItems.DIY_NULLS)) {
+        for (var nulls : List.of(ModItems.DRIP_NULLS, ModItems.DEX_NULLS, ModItems.DIY_NULLS, ModItems.DEPOT_NULLS, ModItems.DRINK_NULLS)) {
             ItemStack stack = new ItemStack(nulls.get(DeepNullTier.REDSTONE).get());
             String name = stack.getHoverName().getString();
             slots.setStackInSlot(NullWorkbenchBlockEntity.NULL_SLOT, stack);

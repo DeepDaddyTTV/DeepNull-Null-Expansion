@@ -3,6 +3,7 @@ package dev.deepdaddyttv.nullexpansion.client;
 import dev.deepdaddyttv.deepnullreforged.DeepNullConfig;
 import dev.deepdaddyttv.deepnullreforged.DeepNullReforged;
 import dev.deepdaddyttv.deepnullreforged.UiTheme;
+import dev.deepdaddyttv.deepnullreforged.client.DeepNullCountFormatter;
 import dev.deepdaddyttv.deepnullreforged.client.theme.NullTheme;
 import dev.deepdaddyttv.deepnullreforged.client.theme.ThemeSwitch;
 import dev.deepdaddyttv.deepnullreforged.client.theme.ThemedParts;
@@ -15,6 +16,7 @@ import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Inventory;
 
 import org.jetbrains.annotations.Nullable;
@@ -26,6 +28,9 @@ abstract class NullScreen<T extends NullMenu> extends AbstractContainerScreen<T>
     private static final Identifier LEGACY_PANEL = DeepNullReforged.id("textures/gui/deepnull_filter.png");
     /** The width of DeepNull's Legacy sheets. A wider panel repeats a column on each side of the header's traces. */
     private static final int LEGACY_WIDTH = 202;
+    /** Where the header's traces start on those sheets, and how wide the part from column 40 that holds them is. */
+    private static final int LEGACY_TRACES_X = 65;
+    private static final int LEGACY_TRACES_WIDTH = 80;
     private static final int RAIL_STEP = 21;
 
     protected enum RailTab { INFO, UPGRADE, RETURNED, THEME }
@@ -90,7 +95,7 @@ abstract class NullScreen<T extends NullMenu> extends AbstractContainerScreen<T>
 
     private void drawPanel(GuiGraphicsExtractor graphics, boolean headerTraces) {
         if (theme.isLegacy()) {
-            legacyBand(graphics, legacySheet(), topPos, 0, 17);
+            legacyHeader(graphics);
             int bodyEnd = topPos + imageHeight - 7;
             for (int y = topPos + 17; y < bodyEnd; y += 6) {
                 legacyBand(graphics, LEGACY_PANEL, y, 81, Math.min(6, bodyEnd - y));
@@ -145,6 +150,22 @@ abstract class NullScreen<T extends NullMenu> extends AbstractContainerScreen<T>
             case EMERALD -> 0xFF013B23;
             case CREATIVE -> 0xFF250931;
         };
+    }
+
+    /** The traces move right when the title is too long to end before them. */
+    private void legacyHeader(GuiGraphicsExtractor graphics) {
+        int left = Mth.clamp(titleLabelX + font.width(shownTitle()) + 3 - LEGACY_TRACES_X, (imageWidth - LEGACY_WIDTH) / 2, imageWidth - 40 - 52 - LEGACY_TRACES_WIDTH);
+        int right = imageWidth - 40 - 52 - LEGACY_TRACES_WIDTH - left;
+        Identifier sheet = legacySheet();
+        graphics.blit(RenderPipelines.GUI_TEXTURED, sheet, leftPos, topPos, 0, 0, 40, 17, 256, 256);
+        if (left > 0) {
+            graphics.blit(RenderPipelines.GUI_TEXTURED, sheet, leftPos + 40, topPos, 39, 0, left, 17, 1, 17, 256, 256);
+        }
+        graphics.blit(RenderPipelines.GUI_TEXTURED, sheet, leftPos + 40 + left, topPos, 40, 0, LEGACY_TRACES_WIDTH, 17, 256, 256);
+        if (right > 0) {
+            graphics.blit(RenderPipelines.GUI_TEXTURED, sheet, leftPos + 40 + left + LEGACY_TRACES_WIDTH, topPos, 149, 0, right, 17, 1, 17, 256, 256);
+        }
+        graphics.blit(RenderPipelines.GUI_TEXTURED, sheet, leftPos + imageWidth - 52, topPos, 150, 0, 52, 17, 256, 256);
     }
 
     private void legacyBand(GuiGraphicsExtractor graphics, Identifier sheet, int y, int v, int bandHeight) {
@@ -230,6 +251,37 @@ abstract class NullScreen<T extends NullMenu> extends AbstractContainerScreen<T>
             graphics.fill(box.x + 3, box.y + 3, box.x + 6, box.y + 6, theme.theme() == UiTheme.VANILLA ? 0xFFFFFFFF : symbolColor());
         }
         graphics.text(font, label, box.x + 13, box.y + 1, lit ? theme.textColor() : hintColor(), false);
+    }
+
+    protected void drawCount(GuiGraphicsExtractor graphics, int count, Box cell) {
+        String text = DeepNullCountFormatter.formatCompact(count);
+        float scale = Math.min(1.0F, (cell.width() + 1) / (float) font.width(text));
+        graphics.pose().pushMatrix();
+        graphics.pose().translate(cell.x() + cell.width() + 1 - font.width(text) * scale, cell.y() + cell.height() + 1 - 8 * scale);
+        graphics.pose().scale(scale, scale);
+        graphics.text(font, text, 0, 0, 0xFFFFFFFF, true);
+        graphics.pose().popMatrix();
+    }
+
+    /** Text that shrinks, then is cut, to stay within a width. */
+    protected void fitted(GuiGraphicsExtractor graphics, Component text, int x, int y, int width, boolean alignRight) {
+        float scale = Mth.clamp(width / (float) Math.max(1, font.width(text)), 0.6F, 1.0F);
+        String shown = font.plainSubstrByWidth(text.getString(), (int) Math.ceil(width / scale));
+        graphics.pose().pushMatrix();
+        graphics.pose().translate(alignRight ? x + width - font.width(shown) * scale : x, y + font.lineHeight * (1.0F - scale) / 2.0F);
+        graphics.pose().scale(scale, scale);
+        graphics.text(font, shown, 0, 0, theme.textColor(), false);
+        graphics.pose().popMatrix();
+    }
+
+    /** The box behind a line of typed text. */
+    protected void drawTextField(GuiGraphicsExtractor graphics, Box field) {
+        if (vanillaTextField()) {
+            graphics.fill(field.x, field.y, field.x + field.width, field.y + field.height, 0xFFA0A0A0);
+            graphics.fill(field.x + 1, field.y + 1, field.x + field.width - 1, field.y + field.height - 1, 0xFF000000);
+        } else {
+            well(graphics, field);
+        }
     }
 
     /** In the vanilla themes a well is too close to the panel to read as a text box, so they get vanilla's own. */

@@ -5,6 +5,7 @@ import dev.deepdaddyttv.nullexpansion.dex.DexLink;
 import dev.deepdaddyttv.nullexpansion.diy.DiyLink;
 import dev.deepdaddyttv.nullexpansion.diy.ToolForm;
 import dev.deepdaddyttv.nullexpansion.drip.DripLink;
+import dev.deepdaddyttv.nullexpansion.shelf.ShelfLink;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
 import net.neoforged.neoforge.registries.DeferredHolder;
@@ -22,6 +23,9 @@ public final class ModComponents {
 
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<DiyLink>> DIY_LINK = COMPONENTS.register(
             "diy_link", () -> DataComponentType.<DiyLink>builder().persistent(DiyLink.CODEC).networkSynchronized(DiyLink.STREAM_CODEC).build());
+
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<ShelfLink>> SHELF_LINK = COMPONENTS.register(
+            "shelf_link", () -> DataComponentType.<ShelfLink>builder().persistent(ShelfLink.CODEC).networkSynchronized(ShelfLink.STREAM_CODEC).build());
 
     /** On a tool that is a DIYNull. */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<ToolForm>> TOOL_FORM = COMPONENTS.register(

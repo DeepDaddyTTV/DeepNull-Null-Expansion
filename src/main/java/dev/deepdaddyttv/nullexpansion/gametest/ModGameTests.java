@@ -85,6 +85,28 @@ public final class ModGameTests {
         test("diy_null/menu_stores_selects_and_transforms", DiyNullGameTests::menuStoresSelectsAndTransforms);
         test("diy_null/contents_survive_saving_and_unknown_items", DiyNullGameTests::contentsSurviveSavingAndUnknownItems);
         test("diy_null/tier_upgrade_keeps_tools", DiyNullGameTests::tierUpgradeKeepsTools);
+        test("depot_null/only_gear_goes_in", DepotNullGameTests::onlyGearGoesIn);
+        test("depot_null/the_config_adds_and_blocks_items", DepotNullGameTests::theConfigAddsAndBlocksItems);
+        test("depot_null/the_filter_upgrade_adds_and_blocks_items", DepotNullGameTests::theFilterUpgradeAddsAndBlocksItems);
+        test("depot_null/the_list_takes_and_gives", DepotNullGameTests::theListTakesAndGives);
+        test("depot_null/the_held_null_stays_put", DepotNullGameTests::theHeldNullStaysPut);
+        test("depot_null/hoppers_use_a_docked_depot", DepotNullGameTests::hoppersUseADockedDepot);
+        test("depot_null/pipes_can_change_their_mind", DepotNullGameTests::pipesCanChangeTheirMind);
+        test("depot_null/dock_sides_push_and_pull", DepotNullGameTests::dockSidesPushAndPull);
+        test("depot_null/a_dock_takes_the_filter_upgrade", DepotNullGameTests::aDockTakesTheFilterUpgrade);
+        test("depot_null/contents_survive_saving_and_unknown_items", DepotNullGameTests::contentsSurviveSavingAndUnknownItems);
+        test("depot_null/a_docked_screen_follows_the_contents", DepotNullGameTests::aDockedScreenFollowsTheContents);
+        test("drink_null/only_potions_go_in", DrinkNullGameTests::onlyPotionsGoIn);
+        test("drink_null/each_potion_has_its_own_room", DrinkNullGameTests::eachPotionHasItsOwnRoom);
+        test("drink_null/right_click_drinks_the_selected_potion", DrinkNullGameTests::rightClickDrinksTheSelectedPotion);
+        test("drink_null/creative_players_keep_their_potions", DrinkNullGameTests::creativePlayersKeepTheirPotions);
+        test("drink_null/right_click_throws_splash_potions", DrinkNullGameTests::rightClickThrowsSplashPotions);
+        test("drink_null/rules_drink_when_needed", DrinkNullGameTests::rulesDrinkWhenNeeded);
+        test("drink_null/rules_dont_waste_running_effects", DrinkNullGameTests::rulesDontWasteRunningEffects);
+        test("drink_null/the_screen_selects_drinks_and_sets_rules", DrinkNullGameTests::theScreenSelectsDrinksAndSetsRules);
+        test("drink_null/rules_and_potions_are_saved", DrinkNullGameTests::rulesAndPotionsAreSaved);
+        test("drink_null/pipes_fill_a_docked_drink_null", DrinkNullGameTests::pipesFillADockedDrinkNull);
+        test("depot_null/two_players_cant_take_the_same_item", DepotNullGameTests::twoPlayersCantTakeTheSameItem);
     }
 
     private ModGameTests() {

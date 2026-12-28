@@ -1,0 +1,7 @@
+{
+  "model": {
+    "type": "deepnullreforged:styleable_null",
+    "model": "nullexpansion:item/depot_null_0",
+    "styled": "nullexpansion:item/depot_null_styled"
+  }
+}

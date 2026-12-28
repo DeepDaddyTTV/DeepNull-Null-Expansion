@@ -11,10 +11,13 @@ import dev.deepdaddyttv.nullexpansion.recipe.NullUpgradeRecipe;
 import dev.deepdaddyttv.nullexpansion.registry.ModComponents;
 import dev.deepdaddyttv.nullexpansion.registry.ModItems;
 import dev.deepdaddyttv.nullexpansion.registry.ModMenus;
+import dev.deepdaddyttv.nullexpansion.shelf.ShelfHandler;
 import net.minecraft.resources.Identifier;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.config.ModConfig;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.NeoForgeMod;
 import org.slf4j.Logger;
@@ -24,7 +27,8 @@ public final class NullExpansion {
     public static final String MODID = "nullexpansion";
     public static final Logger LOGGER = LogUtils.getLogger();
 
-    public NullExpansion(IEventBus modEventBus) {
+    public NullExpansion(IEventBus modEventBus, ModContainer container) {
+        container.registerConfig(ModConfig.Type.COMMON, NullExpansionConfig.SPEC);
         ModComponents.COMPONENTS.register(modEventBus);
         ModItems.ITEMS.register(modEventBus);
         ModItems.TABS.register(modEventBus);
@@ -32,6 +36,7 @@ public final class NullExpansion {
         NullUpgradeRecipe.SERIALIZERS.register(modEventBus);
         ModGameTests.register(modEventBus);
         modEventBus.addListener(ModPayloads::register);
+        modEventBus.addListener(EventPriority.HIGHEST, ShelfHandler::register);
 
         // The Milk Upgrade puts milk in DampNulls, and NeoForge only has milk as a fluid when a mod asks for it.
         NeoForgeMod.enableMilkFluid();

@@ -2,9 +2,11 @@ package dev.deepdaddyttv.nullexpansion.registry;
 
 import dev.deepdaddyttv.deepnullreforged.inventory.DeepNullTier;
 import dev.deepdaddyttv.nullexpansion.NullExpansion;
+import dev.deepdaddyttv.nullexpansion.depot.DepotNullItem;
 import dev.deepdaddyttv.nullexpansion.dex.DexNullItem;
 import dev.deepdaddyttv.nullexpansion.dex.DexUpgrade;
 import dev.deepdaddyttv.nullexpansion.diy.DiyNullItem;
+import dev.deepdaddyttv.nullexpansion.drink.DrinkNullItem;
 import dev.deepdaddyttv.nullexpansion.drip.DripNullItem;
 import dev.deepdaddyttv.nullexpansion.item.DescribedItem;
 import net.minecraft.core.registries.Registries;
@@ -53,6 +55,22 @@ public final class ModItems {
         }
     }
 
+    public static final Map<DeepNullTier, DeferredItem<DepotNullItem>> DEPOT_NULLS = new EnumMap<>(DeepNullTier.class);
+
+    static {
+        for (DeepNullTier tier : DeepNullTier.values()) {
+            DEPOT_NULLS.put(tier, ITEMS.registerItem("depot_null_" + tier.ordinalId(), properties -> new DepotNullItem(tier, properties)));
+        }
+    }
+
+    public static final Map<DeepNullTier, DeferredItem<DrinkNullItem>> DRINK_NULLS = new EnumMap<>(DeepNullTier.class);
+
+    static {
+        for (DeepNullTier tier : DeepNullTier.values()) {
+            DRINK_NULLS.put(tier, ITEMS.registerItem("drink_null_" + tier.ordinalId(), properties -> new DrinkNullItem(tier, properties)));
+        }
+    }
+
     static {
         TABS.register("main", () -> CreativeModeTab.builder()
                 .title(Component.translatable("itemGroup.nullexpansion"))
@@ -64,6 +82,8 @@ public final class ModItems {
                     DEX_UPGRADES.values().forEach(output::accept);
                     output.accept(BAIT);
                     DIY_NULLS.values().forEach(output::accept);
+                    DEPOT_NULLS.values().forEach(output::accept);
+                    DRINK_NULLS.values().forEach(output::accept);
                 })
                 .build());
     }

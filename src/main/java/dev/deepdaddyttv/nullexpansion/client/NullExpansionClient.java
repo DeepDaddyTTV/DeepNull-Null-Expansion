@@ -4,6 +4,7 @@ import dev.deepdaddyttv.deepnullreforged.DeepNullConfig;
 import dev.deepdaddyttv.nullexpansion.NullExpansion;
 import dev.deepdaddyttv.nullexpansion.dex.DexNullItem;
 import dev.deepdaddyttv.nullexpansion.diy.DiyNullItem;
+import dev.deepdaddyttv.nullexpansion.drink.DrinkNullItem;
 import dev.deepdaddyttv.nullexpansion.drip.DripNullItem;
 import dev.deepdaddyttv.nullexpansion.network.ModPayloads;
 import dev.deepdaddyttv.nullexpansion.registry.ModMenus;
@@ -25,6 +26,8 @@ public final class NullExpansionClient {
             event.register(ModMenus.DRIP_NULL.get(), DripNullScreen::new);
             event.register(ModMenus.DEX_NULL.get(), DexNullScreen::new);
             event.register(ModMenus.DIY_NULL.get(), DiyNullScreen::new);
+            event.register(ModMenus.DEPOT_NULL.get(), DepotNullScreen::new);
+            event.register(ModMenus.DRINK_NULL.get(), DrinkNullScreen::new);
         });
         DiyNullClient.register(modEventBus);
         // Before DeepNull's own Shift+Scroll, which would otherwise also act on a DeepNull in the offhand.
@@ -44,6 +47,6 @@ public final class NullExpansionClient {
     }
 
     private static boolean scrolls(Item item) {
-        return item instanceof DripNullItem || item instanceof DexNullItem || item instanceof DiyNullItem;
+        return item instanceof DripNullItem || item instanceof DexNullItem || item instanceof DiyNullItem || item instanceof DrinkNullItem;
     }
 }

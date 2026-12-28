@@ -10,6 +10,9 @@ import dev.deepdaddyttv.nullexpansion.diy.DiyNullItem;
 import dev.deepdaddyttv.nullexpansion.drip.DripMenu;
 import dev.deepdaddyttv.nullexpansion.drip.DripNullItem;
 import dev.deepdaddyttv.nullexpansion.drip.Loadout;
+import dev.deepdaddyttv.nullexpansion.shelf.ShelfMenu;
+import dev.deepdaddyttv.nullexpansion.shelf.ShelfNullItem;
+import dev.deepdaddyttv.nullexpansion.shelf.ShelfView;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -36,6 +39,8 @@ public final class ModPayloads {
                     DexNullItem.cycle(player, payload.forward());
                 } else if (player.getMainHandItem().getItem() instanceof DiyNullItem) {
                     DiyNullItem.cycle(player, payload.forward());
+                } else if (player.getMainHandItem().getItem() instanceof ShelfNullItem) {
+                    ShelfNullItem.cycle(player, payload.forward());
                 } else {
                     DripNullItem.cycle(player, payload.forward());
                 }
@@ -55,6 +60,17 @@ public final class ModPayloads {
                 } else {
                     menu.select(payload.mob());
                 }
+            }
+        });
+        registrar.playToServer(ClickShelf.TYPE, ClickShelf.STREAM_CODEC, (payload, context) -> {
+            if (context.player().containerMenu instanceof ShelfMenu menu && menu.containerId == payload.containerId()
+                    && menu.stillValid(context.player())) {
+                menu.click(payload.entry(), payload.click());
+            }
+        });
+        registrar.playToClient(ShelfList.TYPE, ShelfList.STREAM_CODEC, (payload, context) -> {
+            if (context.player().containerMenu instanceof ShelfMenu menu && menu.containerId == payload.containerId()) {
+                menu.receive(payload.first(), payload.selected(), payload.changes());
             }
         });
         registrar.playToServer(PickTool.TYPE, PickTool.STREAM_CODEC, (payload, context) -> {
@@ -122,6 +138,37 @@ public final class ModPayloads {
 
         @Override
         public Type<MobList> type() {
+            return TYPE;
+        }
+    }
+
+    /** A click on the list of a DepotNull or another Null with one. */
+    public record ClickShelf(int containerId, int entry, ShelfMenu.Click click) implements CustomPacketPayload {
+        public static final Type<ClickShelf> TYPE = new Type<>(NullExpansion.id("click_shelf"));
+        public static final StreamCodec<ByteBuf, ClickShelf> STREAM_CODEC = StreamCodec.composite(
+                ByteBufCodecs.VAR_INT, ClickShelf::containerId,
+                ByteBufCodecs.VAR_INT, ClickShelf::entry,
+                ByteBufCodecs.idMapper(id -> ShelfMenu.Click.values()[Math.floorMod(id, ShelfMenu.Click.values().length)], ShelfMenu.Click::ordinal), ClickShelf::click,
+                ClickShelf::new);
+
+        @Override
+        public Type<ClickShelf> type() {
+            return TYPE;
+        }
+    }
+
+    /** What changed in the list of an open Null. The first message for a screen also clears what it had. */
+    public record ShelfList(int containerId, boolean first, int selected, List<ShelfView> changes) implements CustomPacketPayload {
+        public static final Type<ShelfList> TYPE = new Type<>(NullExpansion.id("shelf_list"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, ShelfList> STREAM_CODEC = StreamCodec.composite(
+                ByteBufCodecs.VAR_INT, ShelfList::containerId,
+                ByteBufCodecs.BOOL, ShelfList::first,
+                ByteBufCodecs.VAR_INT, ShelfList::selected,
+                ShelfView.STREAM_CODEC.apply(ByteBufCodecs.list()), ShelfList::changes,
+                ShelfList::new);
+
+        @Override
+        public Type<ShelfList> type() {
             return TYPE;
         }
     }

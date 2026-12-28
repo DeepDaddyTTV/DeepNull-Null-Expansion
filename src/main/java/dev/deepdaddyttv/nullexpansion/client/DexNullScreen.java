@@ -212,12 +212,7 @@ public class DexNullScreen extends NullScreen<DexMenu> {
 
     private void drawList(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
         Box field = searchField();
-        if (vanillaTextField()) {
-            graphics.fill(field.x(), field.y(), field.x() + field.width(), field.y() + field.height(), 0xFFA0A0A0);
-            graphics.fill(field.x() + 1, field.y() + 1, field.x() + field.width() - 1, field.y() + field.height() - 1, 0xFF000000);
-        } else {
-            well(graphics, field);
-        }
+        drawTextField(graphics, field);
 
         Box bar = scrollBar();
         well(graphics, bar);
@@ -258,16 +253,6 @@ public class DexNullScreen extends NullScreen<DexMenu> {
         }
     }
 
-    private void drawCount(GuiGraphicsExtractor graphics, int count, Box cell) {
-        String text = DeepNullCountFormatter.formatCompact(count);
-        float scale = Math.min(1.0F, (cell.width() + 1) / (float) font.width(text));
-        graphics.pose().pushMatrix();
-        graphics.pose().translate(cell.x() + cell.width() + 1 - font.width(text) * scale, cell.y() + cell.height() + 1 - 8 * scale);
-        graphics.pose().scale(scale, scale);
-        graphics.text(font, text, 0, 0, 0xFFFFFFFF, true);
-        graphics.pose().popMatrix();
-    }
-
     private void drawDetails(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
         Box picture = picture();
         well(graphics, picture);
@@ -296,17 +281,6 @@ public class DexNullScreen extends NullScreen<DexMenu> {
         int labelWidth = font.width(row.label());
         graphics.text(font, row.label(), detailX(), y, theme.textColor(), false);
         fitted(graphics, row.value(), detailX() + labelWidth + 6, y, detailWidth() - labelWidth - 6, true);
-    }
-
-    /** Text that shrinks, then is cut, to stay within a width. */
-    private void fitted(GuiGraphicsExtractor graphics, Component text, int x, int y, int width, boolean alignRight) {
-        float scale = Mth.clamp(width / (float) Math.max(1, font.width(text)), 0.6F, 1.0F);
-        String shown = font.plainSubstrByWidth(text.getString(), (int) Math.ceil(width / scale));
-        graphics.pose().pushMatrix();
-        graphics.pose().translate(alignRight ? x + width - font.width(shown) * scale : x, y + font.lineHeight * (1.0F - scale) / 2.0F);
-        graphics.pose().scale(scale, scale);
-        graphics.text(font, shown, 0, 0, theme.textColor(), false);
-        graphics.pose().popMatrix();
     }
 
     private void drawMob(GuiGraphicsExtractor graphics, MobView view, Box box) {
