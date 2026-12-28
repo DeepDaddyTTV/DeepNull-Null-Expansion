@@ -31,11 +31,15 @@ SITE_URL = "https://deepdaddyttv.github.io/DeepNull-Null-Expansion/"
 
 COLOURS = dict(zip(TIERS, ("#c62121", "#3a63cf", "#ebebeb", "#eae31c", "#29afce", "#0fdd74", "#9718e4")))
 NULLS = [("drip", "DripNull", "Armor and gear loadouts"), ("dex", "DexNull", "Mobs, caught and released"),
-         ("diy", "DIYNull", "Tools and wrenches")]
+         ("diy", "DIYNull", "Tools and wrenches"), ("depot", "DepotNull", "Everything that doesn't stack"),
+         ("drink", "DrinkNull", "Potions, also drunk for you"), ("desk", "DeskNull", "Enchantments and new books"),
+         ("drain", "DrainNull", "XP you can spend"), ("disc", "DiscNull", "Music discs that play")]
 
 # Page icon: a file under media/, or one of the mod's item textures.
 ICONS = {
     "DripNull": "media/nulls/drip-diamond.png", "DexNull": "media/nulls/dex-emerald.png", "DIYNull": "media/nulls/diy-gold.png",
+    "DepotNull": "media/nulls/depot-iron.png", "DrinkNull": "media/nulls/drink-creative.png", "DeskNull": "media/nulls/desk-diamond.png",
+    "DrainNull": "media/nulls/drain-emerald.png", "DiscNull": "media/nulls/disc-redstone.png",
     "Mend-Upgrade": "drip_mend_upgrade", "Net-Upgrade": "dex_net_upgrade", "Breeding-Upgrade": "dex_breeding_upgrade",
     "Milk-Upgrade": "dex_milk_upgrade", "Shear-Upgrade": "dex_shear_upgrade", "Bait": "bait",
     "Colors-and-Trims": "media/nulls/drip-creative.png", "Getting-Started": "media/nulls/diy-redstone.png",
@@ -100,14 +104,14 @@ def model_figure(kind, label, rel, tier=0):
 
 def hero(rel):
     cards = "".join(f'<li>{model_figure(kind, label, rel, tier)}<a href="{rel}{label}/"><b>{label}</b><small>{what}</small></a></li>'
-                    for (kind, label, what), tier in zip(NULLS, (4, 5, 3)))
+                    for (kind, label, what), tier in zip(NULLS, (4, 5, 3, 2, 6, 4, 5, 0)))
     return f"""<section class="hero">
   <div class="hero-in">
     <h1 class="sr">DeepNull: Null Expansion</h1>
     <img class="logo" src="{rel}media/logo.png" alt="DeepNull: Null Expansion">
-    <p class="lede">More Nulls for DeepNull Reforged: one for the gear you wear, one for the mobs you catch, and one that turns into the tool you need.</p>
+    <p class="lede">More Nulls for DeepNull Reforged: for the gear you wear, the mobs you catch, the tools you need, and for your potions, enchantments, XP and music.</p>
     <div class="cta"><a class="btn primary" href="{rel}Getting-Started/">Get started</a><a class="btn" href="{rel}Controls/">Controls</a><a class="btn" href="{REPO}">GitHub</a></div>
-    <ol class="trio" aria-label="The three Nulls">{cards}</ol>
+    <ol class="kinds" aria-label="The Nulls">{cards}</ol>
   </div>
 </section>
 <script type="module" src="{rel}viewer.js"></script>"""

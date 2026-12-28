@@ -16,6 +16,11 @@ Every Null here is made from DeepNull panels, so start with those. Each one also
 | [DripNull](DripNull#crafting) | Armor Stand | Leather |
 | [DexNull](DexNull#crafting) | Lead | [Bait](Bait) |
 | [DIYNull](DIYNull#crafting) | Crafting Table | Copper Ingot |
+| [DepotNull](DepotNull#crafting) | Barrel | Chest |
+| [DrinkNull](DrinkNull#crafting) | Brewing Stand | Glass Bottle |
+| [DeskNull](DeskNull#crafting) | Lectern | Book |
+| [DrainNull](DrainNull#crafting) | Enchanting Table | Lapis Lazuli |
+| [DiscNull](DiscNull#crafting) | Jukebox | Note Block |
 
 ## Upgrading a Tier
 
@@ -24,3 +29,5 @@ Put the Null in the middle of the grid with four panels of the next tier in the 
 ## Where Your Things Are Kept
 
 The contents of these Nulls are saved with the world, and the item only carries an ID. That keeps the item small however much it holds. If a mod is removed, the items it added are kept and come back with the mod.
+
+The [DrainNull](DrainNull) is the exception. Its XP is on the item itself.

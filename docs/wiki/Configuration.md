@@ -1,0 +1,36 @@
+# Configuration
+
+The settings are in `config/nullexpansion-common.toml`. On a server, the server's file counts.
+
+## Sizes
+
+Every Null with a list or a tank has a `capacity` section with one number for each tier.
+
+| Section | What it sets |
+| --- | --- |
+| `depot_null.capacity` | Items a DepotNull holds in total |
+| `drink_null.capacity` | How many of each potion a DrinkNull holds |
+| `desk_null.capacity` | Enchanted books up to Gold, plain books from Diamond |
+| `drain_null.capacity` | XP points a DrainNull holds |
+| `disc_null.capacity` | How many of each disc a DiscNull holds |
+
+Making a number smaller never deletes anything. The Null only takes nothing new until there is room again.
+
+## DepotNull
+
+- `accept` lists items every DepotNull takes on top of the usual ones.
+- `block` lists items no DepotNull takes. It wins over `accept` and over a Filter Upgrade.
+
+Both take item IDs and tags, such as `"minecraft:ender_pearl"` or `"#minecraft:boats"`.
+
+## DeskNull
+
+`cost` is the XP price of a level I enchantment on a new book. Level II costs 4 times that, level III costs 9 times, and so on. Enchantments that are dearer in an anvil cost up to 4 times more. Set it to 0 to make books free.
+
+## DrainNull
+
+`liquid_xp` lists the fluids it takes as XP. The default, `"#c:experience"`, is the tag that mods share for them.
+
+## Recipes
+
+Every recipe is a normal data pack recipe under `nullexpansion`, so a data pack can change or remove it.
