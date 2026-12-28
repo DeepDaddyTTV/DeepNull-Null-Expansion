@@ -25,6 +25,7 @@ OTHER_NAMES |= {f"{DEEPNULL}:deep_null_panel_{n}": f"{t.title()} DeepNull Panel"
 PAGES = {
     "DripNull": ["tiers:drip"], "DexNull": ["tiers:dex"], "DIYNull": ["tiers:diy"],
     "DepotNull": ["tiers:depot"], "DrinkNull": ["tiers:drink"], "DeskNull": ["tiers:desk"], "DrainNull": ["tiers:drain"], "DiscNull": ["tiers:disc"],
+    "DraftNull": ["tiers:draft"], "Blueprint": ["blueprint"],
     "Mend-Upgrade": ["drip_mend_upgrade"], "Net-Upgrade": ["dex_net_upgrade"], "Breeding-Upgrade": ["dex_breeding_upgrade"],
     "Milk-Upgrade": ["dex_milk_upgrade"], "Shear-Upgrade": ["dex_shear_upgrade"], "Bait": ["bait"],
 }

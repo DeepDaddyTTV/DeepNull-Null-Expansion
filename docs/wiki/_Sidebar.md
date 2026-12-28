@@ -16,6 +16,8 @@
 - [DeskNull](DeskNull)
 - [DrainNull](DrainNull)
 - [DiscNull](DiscNull)
+- [DraftNull](DraftNull)
+  - [Blueprint](Blueprint)
 - [Controls](Controls)
 - [Docking and Controllers](Docking-and-Controllers)
 - [Colors and Trims](Colors-and-Trims)

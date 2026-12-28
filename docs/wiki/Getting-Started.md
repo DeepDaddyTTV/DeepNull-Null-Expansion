@@ -21,6 +21,7 @@ Every Null here is made from DeepNull panels, so start with those. Each one also
 | [DeskNull](DeskNull#crafting) | Lectern | Book |
 | [DrainNull](DrainNull#crafting) | Enchanting Table | Lapis Lazuli |
 | [DiscNull](DiscNull#crafting) | Jukebox | Note Block |
+| [DraftNull](DraftNull#crafting) | Cartography Table | Paper |
 
 ## Upgrading a Tier
 

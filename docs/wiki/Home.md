@@ -16,6 +16,7 @@ DeepNull: Null Expansion is an optional add-on for [DeepNull Reforged](https://d
 | [DeskNull](DeskNull) | Enchanted books | Makes new books with the enchantments you pick |
 | [DrainNull](DrainNull) | XP | Collects orbs and is spent like your own levels |
 | [DiscNull](DiscNull) | Music discs | Plays them while you walk around |
+| [DraftNull](DraftNull) | Whole builds | Shows them in the world and places them |
 
 ## Start Here
 

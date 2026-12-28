@@ -187,12 +187,12 @@ td[data-tier]::before { content: ""; display: inline-block; width: 10px; height:
 .unreleased a { color: var(--gold); }
 
 /* Home page: the three Nulls */
-.kinds { list-style: none; padding: 0; margin: 34px auto 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; max-width: 980px; }
+.kinds { list-style: none; padding: 0; margin: 34px auto 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; max-width: 760px; }
 .kinds li { background: #0b0612cc; border: 2px solid var(--line); border-radius: 12px; padding: 14px 10px; }
 .kinds li:hover { border-color: var(--mag); }
 .kinds .model3d { float: none; width: min(170px, 100%); margin: 0 auto 10px; border: 0; background: none; }
 .kinds a { display: block; text-decoration: none; }
 .kinds b { display: block; font: 700 22px "Pixelify Sans", Inter, sans-serif; color: var(--mag2); }
 .kinds small { display: block; color: var(--mute); font-size: 14px; line-height: 1.4; }
-@media (max-width: 560px) { .kinds { gap: 8px; grid-template-columns: repeat(2, minmax(0, 1fr)); } .kinds li { padding: 8px 4px; } .kinds b { font-size: 17px; } .kinds small { font-size: 12px; } }
+@media (max-width: 560px) { .kinds { gap: 8px; grid-template-columns: repeat(2, minmax(0, 1fr)); } .kinds li { padding: 8px 4px; } .kinds b { font-size: 17px; } .kinds small { font-size: 12px; } .kinds li:last-child:nth-child(odd) { grid-column: 1 / -1; } }
 td[data-tier] { white-space: nowrap; }

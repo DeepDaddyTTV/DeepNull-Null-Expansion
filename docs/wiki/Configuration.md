@@ -13,6 +13,8 @@ Every Null with a list or a tank has a `capacity` section with one number for ea
 | `desk_null.capacity` | Enchanted books up to Gold, plain books from Diamond |
 | `drain_null.capacity` | XP points a DrainNull holds |
 | `disc_null.capacity` | How many of each disc a DiscNull holds |
+| `draft_null.capacity` | How many builds a DraftNull holds |
+| `draft_null.size` | The largest build it takes, empty space included |
 
 Making a number smaller never deletes anything. The Null only takes nothing new until there is room again.
 
@@ -30,6 +32,12 @@ Both take item IDs and tags, such as `"minecraft:ender_pearl"` or `"#minecraft:b
 ## DrainNull
 
 `liquid_xp` lists the fluids it takes as XP. The default, `"#c:experience"`, is the tag that mods share for them.
+
+## DraftNull
+
+`speed` is how many blocks it places in a tick. The default is 256.
+
+The block tag `nullexpansion:draft_null_ignored` lists blocks that are never copied or placed.
 
 ## Recipes
 

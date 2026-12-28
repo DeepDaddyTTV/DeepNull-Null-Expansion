@@ -17,6 +17,15 @@
 | Shift+right-click | Open | Open | Open |
 | Shift+Scroll | | Pick a potion | Pick a disc |
 
+| Action | DraftNull | Blueprint |
+| --- | --- | --- |
+| Right-click | Place the build you see, or open it when you see none | Mark a corner |
+| Shift+right-click | Open | Clear it |
+| Shift+Scroll | Pick a build | |
+| Hold G | Open the [menu](DraftNull#the-menu) | |
+
+You can change G in Minecraft's controls. It only does something while you hold a DraftNull, so other mods can use the same key.
+
 Once the DIYNull is a tool, clicks and Shift+Scroll belong to that tool. Only pick block still belongs to the DIYNull.
 
 ## In the Screens

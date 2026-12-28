@@ -14,8 +14,9 @@ Every Null here fits in DeepNull Reforged's [Docking Station](https://deepdaddyt
 | [DeskNull](DeskNull) | Up to Gold, hoppers and pipes put books in and take them out. From Diamond up they only put books in. |
 | [DrainNull](DrainNull) | Pipes fill it with liquid XP |
 | [DiscNull](DiscNull) | It plays for everyone nearby. Hoppers and pipes put discs in and take them out. |
+| [DraftNull](DraftNull) | You can import, export and change builds. Take it out to place one. |
 
-The dock's side settings count for these five as well: a side set to Pull takes things from the block next to it, and a side set to Push hands them over.
+The dock's side settings count for the five that work with hoppers or pipes: a side set to Pull takes things from the block next to it, and a side set to Push hands them over.
 
 Shift+right-click a docked DexNull with one of its upgrades to install it. A Filter Upgrade goes in a docked DepotNull the same way.
 
