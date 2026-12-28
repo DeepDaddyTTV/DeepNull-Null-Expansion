@@ -1,0 +1,124 @@
+package dev.deepdaddyttv.nullexpansion.draft;
+
+import dev.deepdaddyttv.nullexpansion.NullExpansion;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.AbstractCauldronBlock;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.FlowerPotBlock;
+import net.minecraft.world.level.block.LiquidBlock;
+import net.minecraft.world.level.block.MultifaceBlock;
+import net.minecraft.world.level.block.VineBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BedPart;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+import net.minecraft.world.level.block.state.properties.IntegerProperty;
+import net.minecraft.world.level.block.state.properties.Property;
+import net.minecraft.world.level.block.state.properties.SlabType;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+/** Which blocks a build keeps, what each one costs, and how it is placed so that nothing comes for free. */
+public final class BuildRules {
+    /** Blocks that are never copied, imported or placed. */
+    private static final TagKey<Block> LEFT_OUT = TagKey.create(Registries.BLOCK, NullExpansion.id("draft_null_ignored"));
+
+    /** Each of these counts how many of the item are in the block. */
+    private static final List<IntegerProperty> AMOUNTS = List.of(BlockStateProperties.LAYERS, BlockStateProperties.CANDLES, BlockStateProperties.PICKLES,
+            BlockStateProperties.EGGS, BlockStateProperties.FLOWER_AMOUNT, BlockStateProperties.SEGMENT_AMOUNT);
+    /** Something is inside the block, or it grew, which the block's own item doesn't pay for. */
+    private static final Set<String> NOT_PAID_FOR = Set.of("age", "berries", "bloom", "can_summon", "charges", "extended", "eye", "has_book", "has_bottle_0", "has_bottle_1",
+            "has_bottle_2", "has_record", "hatch", "honey_level", "hydration", "natural", "stage", "slot_0_occupied", "slot_1_occupied", "slot_2_occupied",
+            "slot_3_occupied", "slot_4_occupied", "slot_5_occupied");
+
+    private BuildRules() {
+    }
+
+    /** Air, liquids, and blocks that can't be broken or carried. */
+    public static boolean isLeftOut(BlockState state) {
+        return state.isAir() || state.getBlock() instanceof LiquidBlock || state.getBlock().defaultDestroyTime() < 0.0F || state.is(Blocks.PISTON_HEAD) || state.is(LEFT_OUT);
+    }
+
+    /** The upper half of a door or tall plant, or the head of a bed. It comes with the other half. */
+    static boolean isSecondHalf(BlockState state) {
+        return state.getValueOrElse(BlockStateProperties.DOUBLE_BLOCK_HALF, DoubleBlockHalf.LOWER) == DoubleBlockHalf.UPPER
+                || state.getValueOrElse(BlockStateProperties.BED_PART, BedPart.FOOT) == BedPart.HEAD;
+    }
+
+    /** What the block costs. Empty for a second half, and for a block no item places; see {@link #isPlaceable}. */
+    static List<ItemStack> itemsFor(BlockState state) {
+        if (isSecondHalf(state)) {
+            return List.of();
+        }
+        if (state.getBlock() instanceof FlowerPotBlock pot) {
+            Item flower = pot.getPotted().asItem();
+            return flower == Items.AIR ? List.of(new ItemStack(Items.FLOWER_POT)) : List.of(new ItemStack(Items.FLOWER_POT), new ItemStack(flower));
+        }
+        Item item = placed(state).getBlock().asItem();
+        if (item == Items.AIR) {
+            return List.of();
+        }
+        int count = state.getValueOrElse(BlockStateProperties.SLAB_TYPE, SlabType.BOTTOM) == SlabType.DOUBLE ? 2 : 1;
+        for (IntegerProperty amount : AMOUNTS) {
+            count = Math.max(count, state.getValueOrElse(amount, 1));
+        }
+        if (state.getBlock() instanceof VineBlock || state.getBlock() instanceof MultifaceBlock) {
+            count = Math.max(1, (int) state.getProperties().stream()
+                    .filter(property -> property instanceof BooleanProperty side && side != BlockStateProperties.WATERLOGGED && state.getValue(side)).count());
+        }
+        return List.of(new ItemStack(item, count));
+    }
+
+    static boolean isPlaceable(BuildBlock block) {
+        return block.state() != null && (isSecondHalf(block.state()) || !itemsFor(block.state()).isEmpty());
+    }
+
+    /** The items for a whole build, the most needed first. Stacks can be larger than usual. */
+    public static List<ItemStack> itemsFor(Build build) {
+        int[] counts = build.counts();
+        Map<Item, Integer> items = new LinkedHashMap<>();
+        for (int kind = 1; kind < counts.length; kind++) {
+            BlockState state = build.palette().get(kind).state();
+            if (state != null) {
+                for (ItemStack stack : itemsFor(state)) {
+                    items.merge(stack.getItem(), stack.getCount() * counts[kind], Integer::sum);
+                }
+            }
+        }
+        List<ItemStack> list = new ArrayList<>();
+        items.forEach((item, count) -> list.add(new ItemStack(item, count)));
+        list.sort((first, second) -> second.getCount() - first.getCount());
+        return list;
+    }
+
+    /** The block as it is after placing it by hand: empty, not grown, and dry. */
+    static BlockState placed(BlockState state) {
+        if (state.getBlock() instanceof AbstractCauldronBlock) {
+            return Blocks.CAULDRON.defaultBlockState();
+        }
+        if (state.is(Blocks.FARMLAND) || state.is(Blocks.DIRT_PATH)) {
+            return Blocks.DIRT.defaultBlockState();
+        }
+        BlockState placed = state.trySetValue(BlockStateProperties.WATERLOGGED, false).trySetValue(BlockStateProperties.PERSISTENT, true);
+        for (Property<?> property : state.getProperties()) {
+            if (NOT_PAID_FOR.contains(property.getName()) || property == BlockStateProperties.LEVEL_COMPOSTER) {
+                placed = withFirstValue(placed, property);
+            }
+        }
+        return placed;
+    }
+
+    private static <T extends Comparable<T>> BlockState withFirstValue(BlockState state, Property<T> property) {
+        return property instanceof BooleanProperty bool ? state.setValue(bool, false) : state.setValue(property, property.getPossibleValues().getFirst());
+    }
+}

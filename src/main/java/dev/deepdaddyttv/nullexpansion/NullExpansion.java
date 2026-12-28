@@ -4,6 +4,7 @@ import com.mojang.logging.LogUtils;
 import dev.deepdaddyttv.nullexpansion.dex.DexNullItem;
 import dev.deepdaddyttv.nullexpansion.disc.DiscPlayback;
 import dev.deepdaddyttv.nullexpansion.diy.DiyForms;
+import dev.deepdaddyttv.nullexpansion.draft.DraftPlacing;
 import dev.deepdaddyttv.nullexpansion.drain.CarriedXp;
 import dev.deepdaddyttv.nullexpansion.drain.LiquidXp;
 import dev.deepdaddyttv.nullexpansion.drip.DripTimer;
@@ -57,6 +58,9 @@ public final class NullExpansion {
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, CarriedXp::onXpGain);
         NeoForge.EVENT_BUS.addListener(DiscPlayback::onServerTick);
         NeoForge.EVENT_BUS.addListener(DiscPlayback::onServerStopped);
+        NeoForge.EVENT_BUS.addListener(DraftPlacing::onServerTick);
+        NeoForge.EVENT_BUS.addListener(DraftPlacing::onLogout);
+        NeoForge.EVENT_BUS.addListener(DraftPlacing::onServerStopped);
     }
 
     public static Identifier id(String path) {

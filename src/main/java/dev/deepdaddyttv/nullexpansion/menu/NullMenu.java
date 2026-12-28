@@ -55,6 +55,11 @@ public abstract class NullMenu extends AbstractContainerMenu {
         }
     }
 
+    /** Client side: a view without slots can hide them. */
+    protected boolean showsSlots() {
+        return true;
+    }
+
     @Override
     public void clicked(int slotIndex, int button, ContainerInput input, Player clicker) {
         if (input == ContainerInput.SWAP && button == lockedSlot) {
@@ -66,6 +71,11 @@ public abstract class NullMenu extends AbstractContainerMenu {
     private final class PlayerSlot extends Slot {
         private PlayerSlot(Inventory inventory, int index, int x, int y) {
             super(inventory, index, x, y);
+        }
+
+        @Override
+        public boolean isActive() {
+            return showsSlots();
         }
 
         @Override

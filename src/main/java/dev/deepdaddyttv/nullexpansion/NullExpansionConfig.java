@@ -1,6 +1,7 @@
 package dev.deepdaddyttv.nullexpansion;
 
 import dev.deepdaddyttv.deepnullreforged.inventory.DeepNullTier;
+import dev.deepdaddyttv.nullexpansion.draft.Build;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 import java.util.EnumMap;
@@ -21,6 +22,9 @@ public final class NullExpansionConfig {
     public static final Amounts DRAIN_CAPACITY;
     public static final ModConfigSpec.ConfigValue<List<? extends String>> LIQUID_XP;
     public static final Amounts DISC_CAPACITY;
+    public static final Amounts DRAFT_CAPACITY;
+    public static final Amounts DRAFT_SIZE;
+    public static final ModConfigSpec.IntValue DRAFT_SPEED;
 
     static {
         BUILDER.comment("DepotNull: stores gear and other things that don't stack").push("depot_null");
@@ -48,6 +52,13 @@ public final class NullExpansionConfig {
         BUILDER.comment("DiscNull: stores and plays music discs").push("disc_null");
         DISC_CAPACITY = new Amounts("How many of each disc it holds", 64, 128, 256, 512, 1024, 4096, 4096);
         BUILDER.pop();
+
+        BUILDER.comment("DraftNull: stores and places builds").push("draft_null");
+        DRAFT_CAPACITY = new Amounts("How many builds it holds", 8, 12, 16, 32, 64, 128, 128);
+        DRAFT_SIZE = new Amounts("size", "The largest build it takes: width x height x depth, empty space included. No side can be longer than 500", Build.MAX_VOLUME,
+                512, 4_096, 13_824, 32_768, 64_000, 100_000, 100_000);
+        DRAFT_SPEED = BUILDER.comment("How many blocks it places in a tick").defineInRange("speed", 256, 1, 100_000);
+        BUILDER.pop();
     }
 
     static final ModConfigSpec SPEC = BUILDER.build();
@@ -64,9 +75,13 @@ public final class NullExpansionConfig {
         private final Map<DeepNullTier, ModConfigSpec.IntValue> values = new EnumMap<>(DeepNullTier.class);
 
         private Amounts(String comment, int... defaults) {
-            BUILDER.comment(comment).push("capacity");
+            this("capacity", comment, 1_000_000_000, defaults);
+        }
+
+        private Amounts(String name, String comment, int highest, int... defaults) {
+            BUILDER.comment(comment).push(name);
             for (DeepNullTier tier : DeepNullTier.values()) {
-                values.put(tier, BUILDER.defineInRange(tier.name().toLowerCase(Locale.ROOT), defaults[tier.ordinal()], 1, 1_000_000_000));
+                values.put(tier, BUILDER.defineInRange(tier.name().toLowerCase(Locale.ROOT), defaults[tier.ordinal()], 1, highest));
             }
             BUILDER.pop();
         }

@@ -6,6 +6,7 @@ import dev.deepdaddyttv.nullexpansion.desk.DeskMenu;
 import dev.deepdaddyttv.nullexpansion.dex.DexMenu;
 import dev.deepdaddyttv.nullexpansion.disc.DiscMenu;
 import dev.deepdaddyttv.nullexpansion.diy.DiyMenu;
+import dev.deepdaddyttv.nullexpansion.draft.DraftMenu;
 import dev.deepdaddyttv.nullexpansion.drain.DrainMenu;
 import dev.deepdaddyttv.nullexpansion.drink.DrinkMenu;
 import dev.deepdaddyttv.nullexpansion.drip.DripMenu;
@@ -41,6 +42,9 @@ public final class ModMenus {
 
     public static final DeferredHolder<MenuType<?>, MenuType<DiscMenu>> DISC_NULL =
             MENUS.register("disc_null", () -> IMenuTypeExtension.create(DiscMenu::new));
+
+    public static final DeferredHolder<MenuType<?>, MenuType<DraftMenu>> DRAFT_NULL =
+            MENUS.register("draft_null", () -> IMenuTypeExtension.create(DraftMenu::new));
 
     private ModMenus() {
     }

@@ -8,6 +8,8 @@ import dev.deepdaddyttv.nullexpansion.dex.DexNullItem;
 import dev.deepdaddyttv.nullexpansion.dex.DexUpgrade;
 import dev.deepdaddyttv.nullexpansion.disc.DiscNullItem;
 import dev.deepdaddyttv.nullexpansion.diy.DiyNullItem;
+import dev.deepdaddyttv.nullexpansion.draft.BlueprintItem;
+import dev.deepdaddyttv.nullexpansion.draft.DraftNullItem;
 import dev.deepdaddyttv.nullexpansion.drain.DrainNullItem;
 import dev.deepdaddyttv.nullexpansion.drink.DrinkNullItem;
 import dev.deepdaddyttv.nullexpansion.drip.DripNullItem;
@@ -98,6 +100,16 @@ public final class ModItems {
         }
     }
 
+    public static final Map<DeepNullTier, DeferredItem<DraftNullItem>> DRAFT_NULLS = new EnumMap<>(DeepNullTier.class);
+
+    static {
+        for (DeepNullTier tier : DeepNullTier.values()) {
+            DRAFT_NULLS.put(tier, ITEMS.registerItem("draft_null_" + tier.ordinalId(), properties -> new DraftNullItem(tier, properties)));
+        }
+    }
+
+    public static final DeferredItem<BlueprintItem> BLUEPRINT = ITEMS.registerItem("blueprint", BlueprintItem::new);
+
     static {
         TABS.register("main", () -> CreativeModeTab.builder()
                 .title(Component.translatable("itemGroup.nullexpansion"))
@@ -114,6 +126,8 @@ public final class ModItems {
                     DESK_NULLS.values().forEach(output::accept);
                     DRAIN_NULLS.values().forEach(output::accept);
                     DISC_NULLS.values().forEach(output::accept);
+                    DRAFT_NULLS.values().forEach(output::accept);
+                    output.accept(BLUEPRINT);
                 })
                 .build());
     }

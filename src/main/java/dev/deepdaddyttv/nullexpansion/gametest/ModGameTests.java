@@ -140,6 +140,22 @@ public final class ModGameTests {
         test("disc_null/nearby_players_hear_it_when_allowed", DiscNullGameTests::nearbyPlayersHearItWhenAllowed);
         test("disc_null/the_music_follows_it_into_a_dock", DiscNullGameTests::theMusicFollowsItIntoADock);
         test("disc_null/hoppers_fill_and_empty_it", DiscNullGameTests::hoppersFillAndEmptyIt);
+        test("draft_null/blueprints_copy_an_area", DraftNullGameTests::blueprintsCopyAnArea);
+        test("draft_null/builds_keep_their_blocks", DraftNullGameTests::buildsKeepTheirBlocks);
+        test("draft_null/codes_of_today_go_both_ways", DraftNullGameTests::codesOfTodayGoBothWays);
+        test("draft_null/older_codes_work_too", DraftNullGameTests::olderCodesWorkToo);
+        test("draft_null/other_text_is_no_code", DraftNullGameTests::otherTextIsNoCode);
+        test("draft_null/turning_moves_blocks_and_their_faces", DraftNullGameTests::turningMovesBlocksAndTheirFaces);
+        test("draft_null/nothing_is_free", DraftNullGameTests::nothingIsFree);
+        test("draft_null/placing_takes_from_inventory_and_deep_nulls", DraftNullGameTests::placingTakesFromInventoryAndDeepNulls);
+        test("draft_null/blocks_in_the_way_stay", DraftNullGameTests::blocksInTheWayStay);
+        test("draft_null/tiers_limit_the_size", DraftNullGameTests::tiersLimitTheSize);
+        test("draft_null/ports_import_and_export", DraftNullGameTests::portsImportAndExport);
+        test("draft_null/swapping_needs_diamond", DraftNullGameTests::swappingNeedsDiamond);
+        test("draft_null/missing_blocks_can_be_swapped", DraftNullGameTests::missingBlocksCanBeSwapped);
+        test("draft_null/the_held_menu_moves_the_preview", DraftNullGameTests::theHeldMenuMovesThePreview);
+        test("draft_null/deleted_builds_leave_the_preview", DraftNullGameTests::deletedBuildsLeaveThePreview);
+        test("draft_null/builds_are_saved", DraftNullGameTests::buildsAreSaved);
     }
 
     private ModGameTests() {

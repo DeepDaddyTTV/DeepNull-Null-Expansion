@@ -4,9 +4,12 @@ import dev.deepdaddyttv.nullexpansion.NullExpansion;
 import dev.deepdaddyttv.nullexpansion.dex.DexLink;
 import dev.deepdaddyttv.nullexpansion.diy.DiyLink;
 import dev.deepdaddyttv.nullexpansion.diy.ToolForm;
+import dev.deepdaddyttv.nullexpansion.draft.BuildRef;
+import dev.deepdaddyttv.nullexpansion.draft.DraftLink;
 import dev.deepdaddyttv.nullexpansion.drain.Drain;
 import dev.deepdaddyttv.nullexpansion.drip.DripLink;
 import dev.deepdaddyttv.nullexpansion.shelf.ShelfLink;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
 import net.neoforged.neoforge.registries.DeferredHolder;
@@ -30,6 +33,17 @@ public final class ModComponents {
 
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Drain>> DRAIN = COMPONENTS.register(
             "drain", () -> DataComponentType.<Drain>builder().persistent(Drain.CODEC).networkSynchronized(Drain.STREAM_CODEC).build());
+
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<DraftLink>> DRAFT_LINK = COMPONENTS.register(
+            "draft_link", () -> DataComponentType.<DraftLink>builder().persistent(DraftLink.CODEC).networkSynchronized(DraftLink.STREAM_CODEC).build());
+
+    /** The build on a Blueprint. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<BuildRef>> BLUEPRINT = COMPONENTS.register(
+            "blueprint", () -> DataComponentType.<BuildRef>builder().persistent(BuildRef.CODEC).networkSynchronized(BuildRef.STREAM_CODEC).build());
+
+    /** The first corner marked with an empty Blueprint. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<GlobalPos>> BLUEPRINT_CORNER = COMPONENTS.register(
+            "blueprint_corner", () -> DataComponentType.<GlobalPos>builder().persistent(GlobalPos.CODEC).networkSynchronized(GlobalPos.STREAM_CODEC).build());
 
     /** On a tool that is a DIYNull. */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<ToolForm>> TOOL_FORM = COMPONENTS.register(

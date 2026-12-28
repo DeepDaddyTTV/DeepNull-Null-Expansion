@@ -1,6 +1,7 @@
 package dev.deepdaddyttv.nullexpansion.network;
 
 import dev.deepdaddyttv.nullexpansion.NullExpansion;
+import dev.deepdaddyttv.nullexpansion.client.ClientBuilds;
 import dev.deepdaddyttv.nullexpansion.client.DiscSounds;
 import dev.deepdaddyttv.nullexpansion.client.DiyNullClient;
 import dev.deepdaddyttv.nullexpansion.dex.DexMenu;
@@ -8,6 +9,10 @@ import dev.deepdaddyttv.nullexpansion.dex.DexNullItem;
 import dev.deepdaddyttv.nullexpansion.dex.MobView;
 import dev.deepdaddyttv.nullexpansion.diy.DiyForms;
 import dev.deepdaddyttv.nullexpansion.diy.DiyNullItem;
+import dev.deepdaddyttv.nullexpansion.draft.BuildParts;
+import dev.deepdaddyttv.nullexpansion.draft.BuildRef;
+import dev.deepdaddyttv.nullexpansion.draft.DraftMenu;
+import dev.deepdaddyttv.nullexpansion.draft.DraftNullItem;
 import dev.deepdaddyttv.nullexpansion.drip.DripMenu;
 import dev.deepdaddyttv.nullexpansion.drip.DripNullItem;
 import dev.deepdaddyttv.nullexpansion.drip.Loadout;
@@ -18,10 +23,14 @@ import io.netty.buffer.ByteBuf;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.UUIDUtil;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.JukeboxSong;
@@ -40,7 +49,9 @@ public final class ModPayloads {
         var registrar = event.registrar("1");
         registrar.playToServer(CycleSelection.TYPE, CycleSelection.STREAM_CODEC, (payload, context) -> {
             if (context.player() instanceof ServerPlayer player && !player.isSpectator()) {
-                if (player.getMainHandItem().getItem() instanceof DexNullItem) {
+                if (player.getMainHandItem().getItem() instanceof DraftNullItem) {
+                    DraftNullItem.cycle(player, payload.forward());
+                } else if (player.getMainHandItem().getItem() instanceof DexNullItem) {
                     DexNullItem.cycle(player, payload.forward());
                 } else if (player.getMainHandItem().getItem() instanceof DiyNullItem) {
                     DiyNullItem.cycle(player, payload.forward());
@@ -76,6 +87,42 @@ public final class ModPayloads {
         registrar.playToClient(ShelfList.TYPE, ShelfList.STREAM_CODEC, (payload, context) -> {
             if (context.player().containerMenu instanceof ShelfMenu menu && menu.containerId == payload.containerId()) {
                 menu.receive(payload.first(), payload.selected(), payload.changes());
+            }
+        });
+        registrar.playToServer(HandleDraft.TYPE, HandleDraft.STREAM_CODEC, (payload, context) -> {
+            if (context.player() instanceof ServerPlayer player && !player.isSpectator()) {
+                DraftNullItem.act(player, payload.action(), payload.amount());
+            }
+        });
+        registrar.playToServer(RenameBuild.TYPE, RenameBuild.STREAM_CODEC, (payload, context) -> {
+            if (context.player().containerMenu instanceof DraftMenu menu && menu.containerId == payload.containerId() && menu.stillValid(context.player())) {
+                menu.rename(payload.build(), payload.name());
+            }
+        });
+        registrar.playToServer(SwapBlocks.TYPE, SwapBlocks.STREAM_CODEC, (payload, context) -> {
+            if (context.player().containerMenu instanceof DraftMenu menu && menu.containerId == payload.containerId() && menu.stillValid(context.player())) {
+                BuiltInRegistries.BLOCK.getOptional(payload.to()).ifPresent(block -> menu.swap(payload.from(), block));
+            }
+        });
+        registrar.playToServer(SendBuild.TYPE, SendBuild.STREAM_CODEC, (payload, context) -> {
+            if (context.player().containerMenu instanceof DraftMenu menu && menu.containerId == payload.containerId() && menu.stillValid(context.player())) {
+                menu.receivePart(payload.name(), payload.part());
+            }
+        });
+        registrar.playToServer(AskForBuild.TYPE, AskForBuild.STREAM_CODEC, (payload, context) -> {
+            if (context.player() instanceof ServerPlayer player) {
+                DraftNullItem.sendBuild(player, payload.build());
+            }
+        });
+        registrar.playToClient(BuildData.TYPE, BuildData.STREAM_CODEC, (payload, context) -> ClientBuilds.receive(payload.part()));
+        registrar.playToClient(DraftList.TYPE, DraftList.STREAM_CODEC, (payload, context) -> {
+            if (context.player().containerMenu instanceof DraftMenu menu && menu.containerId == payload.containerId()) {
+                menu.receive(payload.builds(), payload.selected(), payload.canUndo());
+            }
+        });
+        registrar.playToClient(DraftNotice.TYPE, DraftNotice.STREAM_CODEC, (payload, context) -> {
+            if (context.player().containerMenu instanceof DraftMenu menu && menu.containerId == payload.containerId()) {
+                menu.receiveNotice(payload.text());
             }
         });
         registrar.playToServer(PickTool.TYPE, PickTool.STREAM_CODEC, (payload, context) -> {
@@ -237,6 +284,121 @@ public final class ModPayloads {
 
         @Override
         public Type<StopDisc> type() {
+            return TYPE;
+        }
+    }
+
+    /** A button in the menu on the DraftNull's held key. */
+    public record HandleDraft(DraftNullItem.Action action, int amount) implements CustomPacketPayload {
+        public static final Type<HandleDraft> TYPE = new Type<>(NullExpansion.id("handle_draft"));
+        public static final StreamCodec<ByteBuf, HandleDraft> STREAM_CODEC = StreamCodec.composite(
+                ByteBufCodecs.idMapper(id -> DraftNullItem.Action.values()[Math.floorMod(id, DraftNullItem.Action.values().length)], DraftNullItem.Action::ordinal), HandleDraft::action,
+                ByteBufCodecs.VAR_INT, HandleDraft::amount,
+                HandleDraft::new);
+
+        @Override
+        public Type<HandleDraft> type() {
+            return TYPE;
+        }
+    }
+
+    /** A new name for one of the open DraftNull's builds. */
+    public record RenameBuild(int containerId, int build, String name) implements CustomPacketPayload {
+        public static final Type<RenameBuild> TYPE = new Type<>(NullExpansion.id("rename_build"));
+        public static final StreamCodec<ByteBuf, RenameBuild> STREAM_CODEC = StreamCodec.composite(
+                ByteBufCodecs.VAR_INT, RenameBuild::containerId,
+                ByteBufCodecs.VAR_INT, RenameBuild::build,
+                ByteBufCodecs.stringUtf8(BuildRef.MAX_NAME), RenameBuild::name,
+                RenameBuild::new);
+
+        @Override
+        public Type<RenameBuild> type() {
+            return TYPE;
+        }
+    }
+
+    /** Turns a block of the selected build into another. The first one can be from a missing mod. */
+    public record SwapBlocks(int containerId, Identifier from, Identifier to) implements CustomPacketPayload {
+        public static final Type<SwapBlocks> TYPE = new Type<>(NullExpansion.id("swap_blocks"));
+        public static final StreamCodec<ByteBuf, SwapBlocks> STREAM_CODEC = StreamCodec.composite(
+                ByteBufCodecs.VAR_INT, SwapBlocks::containerId,
+                Identifier.STREAM_CODEC, SwapBlocks::from,
+                Identifier.STREAM_CODEC, SwapBlocks::to,
+                SwapBlocks::new);
+
+        @Override
+        public Type<SwapBlocks> type() {
+            return TYPE;
+        }
+    }
+
+    /** A piece of a build from a pasted code. */
+    public record SendBuild(int containerId, String name, BuildParts.Part part) implements CustomPacketPayload {
+        public static final Type<SendBuild> TYPE = new Type<>(NullExpansion.id("send_build"));
+        public static final StreamCodec<ByteBuf, SendBuild> STREAM_CODEC = StreamCodec.composite(
+                ByteBufCodecs.VAR_INT, SendBuild::containerId,
+                ByteBufCodecs.stringUtf8(BuildRef.MAX_NAME), SendBuild::name,
+                BuildParts.Part.STREAM_CODEC, SendBuild::part,
+                SendBuild::new);
+
+        @Override
+        public Type<SendBuild> type() {
+            return TYPE;
+        }
+    }
+
+    /** The client wants to draw a build it doesn't have yet. */
+    public record AskForBuild(UUID build) implements CustomPacketPayload {
+        public static final Type<AskForBuild> TYPE = new Type<>(NullExpansion.id("ask_for_build"));
+        public static final StreamCodec<ByteBuf, AskForBuild> STREAM_CODEC = StreamCodec.composite(
+                UUIDUtil.STREAM_CODEC, AskForBuild::build,
+                AskForBuild::new);
+
+        @Override
+        public Type<AskForBuild> type() {
+            return TYPE;
+        }
+    }
+
+    /** A piece of a build the client asked for. */
+    public record BuildData(BuildParts.Part part) implements CustomPacketPayload {
+        public static final Type<BuildData> TYPE = new Type<>(NullExpansion.id("build_data"));
+        public static final StreamCodec<ByteBuf, BuildData> STREAM_CODEC = StreamCodec.composite(
+                BuildParts.Part.STREAM_CODEC, BuildData::part,
+                BuildData::new);
+
+        @Override
+        public Type<BuildData> type() {
+            return TYPE;
+        }
+    }
+
+    /** The builds of an open DraftNull. */
+    public record DraftList(int containerId, List<BuildRef> builds, int selected, boolean canUndo) implements CustomPacketPayload {
+        public static final Type<DraftList> TYPE = new Type<>(NullExpansion.id("draft_list"));
+        public static final StreamCodec<ByteBuf, DraftList> STREAM_CODEC = StreamCodec.composite(
+                ByteBufCodecs.VAR_INT, DraftList::containerId,
+                BuildRef.STREAM_CODEC.apply(ByteBufCodecs.list()), DraftList::builds,
+                ByteBufCodecs.VAR_INT, DraftList::selected,
+                ByteBufCodecs.BOOL, DraftList::canUndo,
+                DraftList::new);
+
+        @Override
+        public Type<DraftList> type() {
+            return TYPE;
+        }
+    }
+
+    /** Something to tell the player in the DraftNull's screen. */
+    public record DraftNotice(int containerId, Component text) implements CustomPacketPayload {
+        public static final Type<DraftNotice> TYPE = new Type<>(NullExpansion.id("draft_notice"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, DraftNotice> STREAM_CODEC = StreamCodec.composite(
+                ByteBufCodecs.VAR_INT, DraftNotice::containerId,
+                ComponentSerialization.STREAM_CODEC, DraftNotice::text,
+                DraftNotice::new);
+
+        @Override
+        public Type<DraftNotice> type() {
             return TYPE;
         }
     }

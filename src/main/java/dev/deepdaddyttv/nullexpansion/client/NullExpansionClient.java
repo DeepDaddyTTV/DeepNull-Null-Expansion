@@ -6,6 +6,8 @@ import dev.deepdaddyttv.nullexpansion.desk.DeskMenu;
 import dev.deepdaddyttv.nullexpansion.dex.DexNullItem;
 import dev.deepdaddyttv.nullexpansion.disc.DiscNullItem;
 import dev.deepdaddyttv.nullexpansion.diy.DiyNullItem;
+import dev.deepdaddyttv.nullexpansion.draft.DraftMenu;
+import dev.deepdaddyttv.nullexpansion.draft.DraftNullItem;
 import dev.deepdaddyttv.nullexpansion.drink.DrinkNullItem;
 import dev.deepdaddyttv.nullexpansion.drip.DripNullItem;
 import dev.deepdaddyttv.nullexpansion.network.ModPayloads;
@@ -33,14 +35,19 @@ public final class NullExpansionClient {
             event.register(ModMenus.DRINK_NULL.get(), DrinkNullScreen::new);
             event.register(ModMenus.DRAIN_NULL.get(), DrainNullScreen::new);
             event.register(ModMenus.DISC_NULL.get(), DiscNullScreen::new);
+            event.<DraftMenu, DraftScreen>register(ModMenus.DRAFT_NULL.get(), DraftNullScreen::create);
             event.<DeskMenu, DeskScreen>register(ModMenus.DESK_NULL.get(), (menu, inventory, title) ->
                     menu.makesBooks() ? new DeskMakingScreen(menu, inventory, title) : new DeskStorageScreen(menu, inventory, title));
         });
         DiyNullClient.register(modEventBus);
+        DraftNullClient.register(modEventBus);
         // Before DeepNull's own Shift+Scroll, which would otherwise also act on a DeepNull in the offhand.
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, NullExpansionClient::onScroll);
         NeoForge.EVENT_BUS.addListener(DripNullScreen::onNameTag);
-        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> DiscSounds.clear());
+        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> {
+            DiscSounds.clear();
+            DraftNullClient.clear();
+        });
     }
 
     private static void onScroll(InputEvent.MouseScrollingEvent event) {
@@ -56,6 +63,6 @@ public final class NullExpansionClient {
 
     private static boolean scrolls(Item item) {
         return item instanceof DripNullItem || item instanceof DexNullItem || item instanceof DiyNullItem || item instanceof DrinkNullItem
-                || item instanceof DiscNullItem;
+                || item instanceof DiscNullItem || item instanceof DraftNullItem;
     }
 }

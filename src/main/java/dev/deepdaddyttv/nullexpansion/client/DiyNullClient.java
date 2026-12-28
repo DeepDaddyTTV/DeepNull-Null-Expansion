@@ -1,5 +1,6 @@
 package dev.deepdaddyttv.nullexpansion.client;
 
+import dev.deepdaddyttv.deepnullreforged.inventory.DeepNullTier;
 import dev.deepdaddyttv.nullexpansion.NullExpansion;
 import dev.deepdaddyttv.nullexpansion.diy.DiyForms;
 import dev.deepdaddyttv.nullexpansion.diy.DiyNullItem;
@@ -83,7 +84,7 @@ public final class DiyNullClient {
         // Where vanilla shows a selected item's name, above the hearts and armor.
         int nameY = graphics.guiHeight() - 59;
         int y = nameY - 22;
-        int color = markColor(diyNull);
+        int color = tierColor(diyNull.tier());
         for (int i = 0; i < shown; i++) {
             ItemStack tool = stripTools.get(Math.floorMod(stripSelected + i - middle, stripTools.size()));
             int left = x + i * STEP;
@@ -103,12 +104,13 @@ public final class DiyNullClient {
             return false;
         }
         graphics.fill(x + 10, y + 7, x + 16, y + 13, 0xFF101418);
-        graphics.fill(x + 11, y + 8, x + 15, y + 12, markColor(diyNull));
+        graphics.fill(x + 11, y + 8, x + 15, y + 12, tierColor(diyNull.tier()));
         return false;
     }
 
-    private static int markColor(DiyNullItem diyNull) {
-        return switch (diyNull.tier()) {
+    /** A tier's colour, bright enough to be seen over the game. */
+    static int tierColor(DeepNullTier tier) {
+        return switch (tier) {
             case REDSTONE -> 0xFFE04848;
             case LAPIS -> 0xFF5B8DEB;
             case IRON -> 0xFFE0E0E0;

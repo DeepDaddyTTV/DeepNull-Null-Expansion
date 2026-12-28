@@ -14,10 +14,10 @@ import java.util.List;
 import java.util.function.Predicate;
 
 /**
- * The DeepNulls and DampNulls a DexNull works with: the ones its player carries, or for a docked DexNull the ones in
+ * The DeepNulls and DampNulls another Null works with: the ones its player carries, or for a docked Null the ones in
  * docks touching it or on the same Null Controller.
  */
-final class NearbyNulls {
+public final class NearbyNulls {
     private final @Nullable Player player;
     private final List<DeepNullInventory> itemNulls = new ArrayList<>();
     private final List<DeepNullInventory> fluidNulls = new ArrayList<>();
@@ -26,7 +26,7 @@ final class NearbyNulls {
         this.player = player;
     }
 
-    static NearbyNulls carriedBy(Player player) {
+    public static NearbyNulls carriedBy(Player player) {
         NearbyNulls nearby = new NearbyNulls(player);
         Inventory inventory = player.getInventory();
         for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
@@ -84,8 +84,23 @@ final class NearbyNulls {
         return left <= 0;
     }
 
+    /** How many of an item the player has in the inventory and in DeepNulls, counted up to enough. */
+    public int available(Predicate<ItemStack> wanted, int enough) {
+        int found = 0;
+        if (player != null) {
+            Inventory inventory = player.getInventory();
+            for (int slot = 0; slot < inventory.getContainerSize() && found < enough; slot++) {
+                ItemStack stack = inventory.getItem(slot);
+                if (!stack.isEmpty() && wanted.test(stack)) {
+                    found += stack.getCount();
+                }
+            }
+        }
+        return found >= enough ? enough : found + count(wanted, enough - found);
+    }
+
     /** One item from the player's own inventory if they have it, otherwise from a DeepNull. */
-    boolean takeOne(Predicate<ItemStack> wanted) {
+    public boolean takeOne(Predicate<ItemStack> wanted) {
         if (player != null) {
             Inventory inventory = player.getInventory();
             for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
