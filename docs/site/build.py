@@ -104,7 +104,7 @@ def hero(rel):
     return f"""<section class="hero">
   <div class="hero-in">
     <h1 class="sr">DeepNull: Null Expansion</h1>
-    <img class="logo" src="{rel}media/logo.png" alt="Null Expansion">
+    <img class="logo" src="{rel}media/logo.png" alt="DeepNull: Null Expansion">
     <p class="lede">More Nulls for DeepNull Reforged: one for the gear you wear, one for the mobs you catch, and one that turns into the tool you need.</p>
     <div class="cta"><a class="btn primary" href="{rel}Getting-Started/">Get started</a><a class="btn" href="{rel}Controls/">Controls</a><a class="btn" href="{REPO}">GitHub</a></div>
     <ol class="trio" aria-label="The three Nulls">{cards}</ol>

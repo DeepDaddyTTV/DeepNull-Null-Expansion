@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="./artwork/null_expansion_logo.png" alt="Null Expansion" width="820">
+  <img src="./artwork/null_expansion_logo.png" alt="DeepNull: Null Expansion" width="820">
 </p>
 
 <p align="center">
@@ -56,7 +56,7 @@ The add-on compiles against DeepNull Reforged, which is built from source until 
 
 `./gradlew runGameTestServer` runs the in-game tests, and `python docs/site/build.py` builds the wiki (it needs `markdown` and `pillow`).
 
-The logo is a Blockbench model: [`artwork/null_expansion_logo.bbmodel`](./artwork/null_expansion_logo.bbmodel).
+The logo is two Blockbench models, [`logo_deepnull.bbmodel`](./artwork/logo_deepnull.bbmodel) and [`logo_null_expansion.bbmodel`](./artwork/logo_null_expansion.bbmodel).
 
 ## License
 
