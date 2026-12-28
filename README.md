@@ -1,12 +1,49 @@
-# DeepNull: Null Expansion
+<p align="center">
+  <img src="./artwork/null_expansion_logo.png" alt="Null Expansion" width="820">
+</p>
 
-An optional add-on for [DeepNull Reforged](https://github.com/DeepDaddyTTV/DeepNull-Reforged) that adds more Nulls. It needs DeepNull Reforged 5.0.0 or newer.
+<p align="center">
+  An optional add-on for <a href="https://github.com/DeepDaddyTTV/DeepNull-Reforged">DeepNull Reforged</a> that adds more Nulls.
+</p>
 
-In development, nothing is released yet:
+<p align="center">
+  <a href="https://deepdaddyttv.github.io/DeepNull-Null-Expansion/"><b>Wiki</b></a> ·
+  <a href="https://github.com/DeepDaddyTTV/DeepNull-Null-Expansion/issues"><b>Issues</b></a> ·
+  <a href="https://github.com/DeepDaddyTTV/DeepNull-Reforged"><b>DeepNull Reforged</b></a>
+</p>
 
-- **DripNull** stores armor and gear loadouts and swaps between them.
-- **DexNull** captures mobs and releases them again.
-- **DIYNull** holds tools and wrenches and turns into the one that fits the block you pick.
+> [!NOTE]
+> Null Expansion is in development for Minecraft 26.1 on NeoForge. Nothing is released yet.
+
+## The Nulls
+
+<table>
+  <tr>
+    <td align="center" width="33%"><img src="./docs/site/media/nulls/drip-diamond.png" alt="" width="96"><br><a href="./docs/wiki/DripNull.md"><b>DripNull</b></a></td>
+    <td align="center" width="33%"><img src="./docs/site/media/nulls/dex-emerald.png" alt="" width="96"><br><a href="./docs/wiki/DexNull.md"><b>DexNull</b></a></td>
+    <td align="center" width="33%"><img src="./docs/site/media/nulls/diy-gold.png" alt="" width="96"><br><a href="./docs/wiki/DIYNull.md"><b>DIYNull</b></a></td>
+  </tr>
+  <tr>
+    <td valign="top">Stores up to 9 sets of armor and gear, and swaps your whole outfit at once.</td>
+    <td valign="top">Catches mobs and lets them out again. Upgrades net, breed, milk and shear them for you.</td>
+    <td valign="top">Holds up to 20 tools and wrenches, and turns into the one that fits the block you pick.</td>
+  </tr>
+</table>
+
+![A DIYNull, a DexNull and a DripNull in Docking Stations](./docs/wiki/images/nulls-docked.png)
+
+## Works With What You Have
+
+- They fit in the Docking Station and can be opened from a Null Controller.
+- A docked DexNull uses the DeepNulls and DampNulls around it for food, wool and milk.
+- You can color and trim them in the Null Workbench.
+- Their screens follow the theme you picked in DeepNull Reforged.
+
+## Requirements
+
+- Minecraft 26.1
+- NeoForge 26.1.0.8-beta or newer
+- DeepNull Reforged 5.0.0 or newer, which isn't released yet either
 
 ## Building
 
@@ -17,4 +54,10 @@ The add-on compiles against DeepNull Reforged, which is built from source until 
 ./gradlew build
 ```
 
-`./gradlew runGameTestServer` runs the in-game tests.
+`./gradlew runGameTestServer` runs the in-game tests, and `python docs/site/build.py` builds the wiki (it needs `markdown` and `pillow`).
+
+The logo is a Blockbench model: [`artwork/null_expansion_logo.bbmodel`](./artwork/null_expansion_logo.bbmodel).
+
+## License
+
+[MIT](./LICENSE). Use it in modpacks, fork it, credit appreciated.

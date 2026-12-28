@@ -18,3 +18,7 @@ logs
 libs
 
 .DS_Store
+
+# Built wiki site
+_site
+__pycache__

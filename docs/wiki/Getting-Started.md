@@ -1,0 +1,26 @@
+# Getting Started
+
+## What You Need
+
+- Minecraft 26.1 with NeoForge
+- [DeepNull Reforged](https://deepdaddyttv.github.io/DeepNull-Reforged/) 5.0.0 or newer
+
+DeepNull Reforged 5.0.0 isn't released yet either. Until it is, you can build both mods from source, as the [README](https://github.com/DeepDaddyTTV/DeepNull-Null-Expansion#building) explains.
+
+## Your First Null
+
+Every Null here is made from DeepNull panels, so start with those. Each one also needs one item in the middle of the grid:
+
+| Null | Middle | Sides |
+| --- | --- | --- |
+| [DripNull](DripNull#crafting) | Armor Stand | Leather |
+| [DexNull](DexNull#crafting) | Lead | [Bait](Bait) |
+| [DIYNull](DIYNull#crafting) | Crafting Table | Copper Ingot |
+
+## Upgrading a Tier
+
+Put the Null in the middle of the grid with four panels of the next tier in the corners, and the same side items as before. Everything in it stays, including its name, colors and trim.
+
+## Where Your Things Are Kept
+
+The contents of these Nulls are saved with the world, and the item only carries an ID. That keeps the item small however much it holds. If a mod is removed, the items it added are kept and come back with the mod.
