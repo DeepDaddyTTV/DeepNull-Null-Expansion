@@ -16,6 +16,8 @@ public final class NullExpansionConfig {
     public static final ModConfigSpec.ConfigValue<List<? extends String>> DEPOT_ACCEPT;
     public static final ModConfigSpec.ConfigValue<List<? extends String>> DEPOT_BLOCK;
     public static final Amounts DRINK_CAPACITY;
+    public static final Amounts DESK_CAPACITY;
+    public static final ModConfigSpec.IntValue DESK_COST;
 
     static {
         BUILDER.comment("DepotNull: stores gear and other things that don't stack").push("depot_null");
@@ -26,6 +28,12 @@ public final class NullExpansionConfig {
 
         BUILDER.comment("DrinkNull: stores potions").push("drink_null");
         DRINK_CAPACITY = new Amounts("How many of each potion it holds", 64, 128, 256, 512, 1024, 4096, 4096);
+        BUILDER.pop();
+
+        BUILDER.comment("DeskNull: stores enchanted books, and from Diamond up makes new ones").push("desk_null");
+        DESK_CAPACITY = new Amounts("How many enchanted books it holds in total up to Gold, and how many plain books from Diamond", 64, 128, 256, 512, 1024, 4096, 4096);
+        DESK_COST = BUILDER.comment("XP points for a level I enchantment on a new book. Level 2 costs 4 times this, level 3 costs 9 times, and so on. "
+                + "Enchantments that are dearer in an anvil cost up to 4 times more. 0 makes books free").defineInRange("cost", 8, 0, 10_000);
         BUILDER.pop();
     }
 

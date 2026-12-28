@@ -2,6 +2,7 @@ package dev.deepdaddyttv.nullexpansion.registry;
 
 import dev.deepdaddyttv.nullexpansion.NullExpansion;
 import dev.deepdaddyttv.nullexpansion.depot.DepotMenu;
+import dev.deepdaddyttv.nullexpansion.desk.DeskMenu;
 import dev.deepdaddyttv.nullexpansion.dex.DexMenu;
 import dev.deepdaddyttv.nullexpansion.diy.DiyMenu;
 import dev.deepdaddyttv.nullexpansion.drink.DrinkMenu;
@@ -29,6 +30,9 @@ public final class ModMenus {
 
     public static final DeferredHolder<MenuType<?>, MenuType<DrinkMenu>> DRINK_NULL =
             MENUS.register("drink_null", () -> IMenuTypeExtension.create(DrinkMenu::new));
+
+    public static final DeferredHolder<MenuType<?>, MenuType<DeskMenu>> DESK_NULL =
+            MENUS.register("desk_null", () -> IMenuTypeExtension.create(DeskMenu::new));
 
     private ModMenus() {
     }

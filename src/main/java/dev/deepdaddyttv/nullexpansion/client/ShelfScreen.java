@@ -85,7 +85,7 @@ abstract class ShelfScreen<T extends ShelfMenu> extends NullScreen<T> {
 
     // ---- the list ----
 
-    private List<ShelfView> shown() {
+    protected List<ShelfView> shown() {
         if (shownRevision != menu.revision()) {
             shownRevision = menu.revision();
             String wanted = search.strip().toLowerCase(Locale.ROOT);
@@ -110,17 +110,17 @@ abstract class ShelfScreen<T extends ShelfMenu> extends NullScreen<T> {
     }
 
     /** A place in the visible grid, as big as its slot. */
-    private Box cell(int index) {
+    protected Box cell(int index) {
         int inset = legacyLayout ? 1 : 0;
         return new Box(leftPos + gridX() + index % columns * pitch - inset, topPos + gridY() + index / columns * pitch - inset,
                 16 + 2 * inset, 16 + 2 * inset);
     }
 
-    private Box grid() {
+    protected Box grid() {
         return new Box(leftPos + gridX() - 1, topPos + gridY() - 1, columns * pitch, rows * pitch);
     }
 
-    private Box scrollBar() {
+    protected Box scrollBar() {
         return new Box(leftPos + gridX() + columns * pitch + 1, topPos + gridY() - 1, 8, rows * pitch - (legacyLayout ? 3 : 0));
     }
 
@@ -151,6 +151,20 @@ abstract class ShelfScreen<T extends ShelfMenu> extends NullScreen<T> {
 
     // ---- drawing ----
 
+    protected void drawScrollBar(GuiGraphicsExtractor graphics) {
+        Box bar = scrollBar();
+        well(graphics, bar);
+        int thumb = thumbHeight(bar);
+        int top = bar.y() + 1 + (maxScroll() == 0 ? 0 : (bar.height() - 2 - thumb) * scrollRow / maxScroll());
+        graphics.fill(bar.x() + 2, top + 1, bar.x() + bar.width() - 2, top + thumb - 1, maxScroll() == 0 ? hintColor() : symbolColor());
+    }
+
+    /** The kind shown in a place of the visible list, or null. */
+    protected @Nullable ShelfView viewIn(int cell) {
+        int index = scrollRow * columns + cell;
+        return index < shown().size() ? shown().get(index) : null;
+    }
+
     /** Extra marks on a kind in the grid. */
     protected void drawMark(GuiGraphicsExtractor graphics, ShelfView view, Box cell) {
     }
@@ -160,11 +174,7 @@ abstract class ShelfScreen<T extends ShelfMenu> extends NullScreen<T> {
         List<ShelfView> views = shown();
         drawTextField(graphics, searchField());
 
-        Box bar = scrollBar();
-        well(graphics, bar);
-        int thumb = thumbHeight(bar);
-        int top = bar.y() + 1 + (maxScroll() == 0 ? 0 : (bar.height() - 2 - thumb) * scrollRow / maxScroll());
-        graphics.fill(bar.x() + 2, top + 1, bar.x() + bar.width() - 2, top + thumb - 1, maxScroll() == 0 ? hintColor() : symbolColor());
+        drawScrollBar(graphics);
 
         int inset = legacyLayout ? 1 : 0;
         for (int i = 0; i < columns * rows; i++) {

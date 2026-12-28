@@ -8,6 +8,7 @@ import dev.deepdaddyttv.nullexpansion.menu.NullPlace;
 import dev.deepdaddyttv.nullexpansion.registry.ModComponents;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -16,6 +17,7 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
+import net.neoforged.neoforge.transfer.ResourceHandler;
 import net.neoforged.neoforge.transfer.item.ItemResource;
 import org.jetbrains.annotations.Nullable;
 
@@ -51,6 +53,15 @@ public abstract class ShelfNullItem extends Item implements DockableNull, Stylea
         Shelf.Entry selected = vault.selected();
         return selected == null ? new ShelfLink(vault.id(), net.minecraft.network.chat.CommonComponents.EMPTY, 0, 0)
                 : new ShelfLink(vault.id(), selected.item().getHoverName(), selected.count(), vault.shelf().total());
+    }
+
+    /** Called whenever this Null's contents are looked up, before anything is done with them. */
+    public void opened(ShelfVault vault) {
+    }
+
+    /** What pipes at a dock with this Null use. */
+    public @Nullable ResourceHandler<ItemResource> dockHandler(DeepNullDockBlockEntity dock, ServerLevel level, ItemStack docked, ShelfVault vault, @Nullable Direction side) {
+        return new ShelfHandler(dock, level.getServer(), docked, vault, side);
     }
 
     /** Puts as much of a stack in as fits, and takes that off the stack. True when anything went in. */

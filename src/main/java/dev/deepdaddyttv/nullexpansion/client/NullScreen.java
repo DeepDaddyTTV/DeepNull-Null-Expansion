@@ -265,12 +265,16 @@ abstract class NullScreen<T extends NullMenu> extends AbstractContainerScreen<T>
 
     /** Text that shrinks, then is cut, to stay within a width. */
     protected void fitted(GuiGraphicsExtractor graphics, Component text, int x, int y, int width, boolean alignRight) {
+        fitted(graphics, text, x, y, width, alignRight, theme.textColor());
+    }
+
+    protected void fitted(GuiGraphicsExtractor graphics, Component text, int x, int y, int width, boolean alignRight, int color) {
         float scale = Mth.clamp(width / (float) Math.max(1, font.width(text)), 0.6F, 1.0F);
         String shown = font.plainSubstrByWidth(text.getString(), (int) Math.ceil(width / scale));
         graphics.pose().pushMatrix();
         graphics.pose().translate(alignRight ? x + width - font.width(shown) * scale : x, y + font.lineHeight * (1.0F - scale) / 2.0F);
         graphics.pose().scale(scale, scale);
-        graphics.text(font, shown, 0, 0, theme.textColor(), false);
+        graphics.text(font, shown, 0, 0, color, false);
         graphics.pose().popMatrix();
     }
 

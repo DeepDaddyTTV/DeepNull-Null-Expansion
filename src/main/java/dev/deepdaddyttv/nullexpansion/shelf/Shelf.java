@@ -80,7 +80,7 @@ public final class Shelf {
         return revision;
     }
 
-    void changed() {
+    public void changed() {
         revision++;
     }
 

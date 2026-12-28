@@ -30,7 +30,10 @@ public abstract class ShelfMenu extends NullMenu {
         PICKUP_HALF,
         /** Moves a stack to the player's inventory. */
         QUICK_MOVE,
-        SELECT
+        SELECT,
+        /** One level more or less of an enchantment for a new book. */
+        RAISE,
+        LOWER
     }
 
     /** Keeps a full list of 4,096 kinds well below the size limit of one message. */

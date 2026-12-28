@@ -2,6 +2,7 @@ package dev.deepdaddyttv.nullexpansion.client;
 
 import dev.deepdaddyttv.deepnullreforged.DeepNullConfig;
 import dev.deepdaddyttv.nullexpansion.NullExpansion;
+import dev.deepdaddyttv.nullexpansion.desk.DeskMenu;
 import dev.deepdaddyttv.nullexpansion.dex.DexNullItem;
 import dev.deepdaddyttv.nullexpansion.diy.DiyNullItem;
 import dev.deepdaddyttv.nullexpansion.drink.DrinkNullItem;
@@ -28,6 +29,8 @@ public final class NullExpansionClient {
             event.register(ModMenus.DIY_NULL.get(), DiyNullScreen::new);
             event.register(ModMenus.DEPOT_NULL.get(), DepotNullScreen::new);
             event.register(ModMenus.DRINK_NULL.get(), DrinkNullScreen::new);
+            event.<DeskMenu, DeskScreen>register(ModMenus.DESK_NULL.get(), (menu, inventory, title) ->
+                    menu.makesBooks() ? new DeskMakingScreen(menu, inventory, title) : new DeskStorageScreen(menu, inventory, title));
         });
         DiyNullClient.register(modEventBus);
         // Before DeepNull's own Shift+Scroll, which would otherwise also act on a DeepNull in the offhand.

@@ -4,6 +4,7 @@ import com.mojang.datafixers.util.Either;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.Dynamic;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import dev.deepdaddyttv.nullexpansion.desk.Desk;
 import dev.deepdaddyttv.nullexpansion.drink.DrinkRule;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.world.item.ItemStack;
@@ -14,6 +15,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 /** Everything one Null with a list of items holds. It is saved with the world; the item only carries the ID. */
@@ -24,9 +26,9 @@ public final class ShelfVault {
     /** The Filter Upgrade and its two lists. The lists stay when the upgrade is taken out. */
     private record Filter(ItemStack upgrade, List<ItemStack> allowed, List<ItemStack> blocked) {
         private static final Codec<Filter> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-                ItemStack.OPTIONAL_CODEC.optionalFieldOf("upgrade", ItemStack.EMPTY).forGetter(Filter::upgrade),
-                ItemStack.OPTIONAL_CODEC.listOf().optionalFieldOf("allowed", List.of()).forGetter(Filter::allowed),
-                ItemStack.OPTIONAL_CODEC.listOf().optionalFieldOf("blocked", List.of()).forGetter(Filter::blocked)
+                LenientItems.CODEC.optionalFieldOf("upgrade", ItemStack.EMPTY).forGetter(Filter::upgrade),
+                LenientItems.CODEC.listOf().optionalFieldOf("allowed", List.of()).forGetter(Filter::allowed),
+                LenientItems.CODEC.listOf().optionalFieldOf("blocked", List.of()).forGetter(Filter::blocked)
         ).apply(instance, Filter::new));
         private static final Filter NONE = new Filter(ItemStack.EMPTY, List.of(), List.of());
     }
@@ -46,30 +48,35 @@ public final class ShelfVault {
 
     public static final Codec<ShelfVault> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             UUIDUtil.STRING_CODEC.fieldOf("id").forGetter(ShelfVault::id),
-            Shelf.CODEC.optionalFieldOf("items").forGetter(vault -> java.util.Optional.of(vault.shelf)),
+            Shelf.CODEC.optionalFieldOf("items").forGetter(vault -> Optional.of(vault.shelf)),
             Codec.INT.optionalFieldOf("selected", 0).forGetter(vault -> vault.shelf.entries().indexOf(vault.selected())),
             RuleEntry.LIST_CODEC.optionalFieldOf("drink_rules", Map.of()).forGetter(vault -> vault.drinkRules),
+            Desk.codec(LenientItems.CODEC).optionalFieldOf("desk").forGetter(vault -> vault.takenApart ? Optional.of(vault.desk) : Optional.empty()),
             Filter.CODEC.optionalFieldOf("filter", Filter.NONE).forGetter(vault -> new Filter(vault.filterUpgrade, vault.allowed, vault.blocked))
-    ).apply(instance, (id, shelf, selected, rules, filter) -> new ShelfVault(id, shelf.orElseGet(Shelf::new), selected, rules, filter)));
+    ).apply(instance, (id, shelf, selected, rules, desk, filter) -> new ShelfVault(id, shelf.orElseGet(Shelf::new), selected, rules, desk, filter)));
 
     private final UUID id;
     private final Shelf shelf;
     private int selected;
     private final Map<ItemResource, DrinkRule> drinkRules;
+    private final Desk desk;
+    private boolean takenApart;
     private ItemStack filterUpgrade;
     private final List<ItemStack> allowed;
     private final List<ItemStack> blocked;
 
     public ShelfVault(UUID id) {
-        this(id, new Shelf(), 0, Map.of(), Filter.NONE);
+        this(id, new Shelf(), 0, Map.of(), Optional.empty(), Filter.NONE);
     }
 
-    private ShelfVault(UUID id, Shelf shelf, int selected, Map<ItemResource, DrinkRule> drinkRules, Filter filter) {
+    private ShelfVault(UUID id, Shelf shelf, int selected, Map<ItemResource, DrinkRule> drinkRules, Optional<Desk> desk, Filter filter) {
         this.id = id;
         this.shelf = shelf;
         Shelf.Entry entry = shelf.slot(selected);
         this.selected = entry == null ? -1 : entry.id();
         this.drinkRules = new LinkedHashMap<>(drinkRules);
+        this.takenApart = desk.isPresent();
+        this.desk = desk.orElseGet(() -> new Desk(0, ItemStack.EMPTY));
         this.filterUpgrade = filter.upgrade;
         this.allowed = padded(filter.allowed);
         this.blocked = padded(filter.blocked);
@@ -134,6 +141,21 @@ public final class ShelfVault {
             drinkRules.put(potion, rule);
         }
         shelf.changed();
+    }
+
+    // ---- books ----
+
+    public Desk desk() {
+        return desk;
+    }
+
+    /** Whether the books in the list are counted as enchantments, as DeskNulls that make books do. */
+    public boolean takenApart() {
+        return takenApart;
+    }
+
+    public void setTakenApart() {
+        takenApart = true;
     }
 
     // ---- filter ----

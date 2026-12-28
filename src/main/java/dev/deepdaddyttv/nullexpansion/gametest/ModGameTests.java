@@ -107,6 +107,16 @@ public final class ModGameTests {
         test("drink_null/rules_and_potions_are_saved", DrinkNullGameTests::rulesAndPotionsAreSaved);
         test("drink_null/pipes_fill_a_docked_drink_null", DrinkNullGameTests::pipesFillADockedDrinkNull);
         test("depot_null/two_players_cant_take_the_same_item", DepotNullGameTests::twoPlayersCantTakeTheSameItem);
+        test("desk_null/gold_stores_whole_books", DeskNullGameTests::goldStoresWholeBooks);
+        test("desk_null/diamond_counts_enchantments", DeskNullGameTests::diamondCountsEnchantments);
+        test("desk_null/withdraw_makes_the_chosen_book", DeskNullGameTests::withdrawMakesTheChosenBook);
+        test("desk_null/clashing_enchantments_are_refused", DeskNullGameTests::clashingEnchantmentsAreRefused);
+        test("desk_null/deposits_always_return_their_plain_book", DeskNullGameTests::depositsAlwaysReturnTheirPlainBook);
+        test("desk_null/the_plain_book_slot_gives_stacks", DeskNullGameTests::thePlainBookSlotGivesStacks);
+        test("desk_null/dragging_over_the_book_slot_loses_nothing", DeskNullGameTests::draggingOverTheBookSlotLosesNothing);
+        test("desk_null/the_diamond_upgrade_takes_books_apart", DeskNullGameTests::theDiamondUpgradeTakesBooksApart);
+        test("desk_null/pipes_fill_a_docked_desk_null", DeskNullGameTests::pipesFillADockedDeskNull);
+        test("desk_null/books_are_saved", DeskNullGameTests::booksAreSaved);
     }
 
     private ModGameTests() {

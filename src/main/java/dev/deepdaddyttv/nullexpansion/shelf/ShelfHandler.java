@@ -35,7 +35,7 @@ public final class ShelfHandler extends SnapshotJournal<Integer> implements Reso
     /** What this transaction did so far, to undo it. */
     private final List<Change> changes = new ArrayList<>();
 
-    private ShelfHandler(DeepNullDockBlockEntity dock, MinecraftServer server, ItemStack docked, ShelfVault vault, @Nullable Direction side) {
+    ShelfHandler(DeepNullDockBlockEntity dock, MinecraftServer server, ItemStack docked, ShelfVault vault, @Nullable Direction side) {
         this.dock = dock;
         this.server = server;
         this.docked = docked;
@@ -49,7 +49,7 @@ public final class ShelfHandler extends SnapshotJournal<Integer> implements Reso
         event.registerBlockEntity(Capabilities.Item.BLOCK, ModBlockEntities.DEEP_NULL_DOCK.get(), ShelfHandler::of);
     }
 
-    public static @Nullable ShelfHandler of(DeepNullDockBlockEntity dock, @Nullable Direction side) {
+    public static @Nullable ResourceHandler<ItemResource> of(DeepNullDockBlockEntity dock, @Nullable Direction side) {
         ItemStack docked = dock.getStoredDeepNull();
         if (!(dock.getLevel() instanceof ServerLevel level) || !(docked.getItem() instanceof ShelfNullItem) || side != null && !dock.getSideMode(side).isOpen()) {
             return null;
@@ -59,7 +59,7 @@ public final class ShelfHandler extends SnapshotJournal<Integer> implements Reso
         if (isNew) {
             dock.markStoredDeepNullChanged();
         }
-        return new ShelfHandler(dock, level.getServer(), docked, vault, side);
+        return ((ShelfNullItem) docked.getItem()).dockHandler(dock, level, docked, vault, side);
     }
 
     /** The dock's Push and Pull sides, which DeepNull only runs for its own Nulls. */
@@ -73,12 +73,12 @@ public final class ShelfHandler extends SnapshotJournal<Integer> implements Reso
                 continue;
             }
             ResourceHandler<ItemResource> neighbour = level.getCapability(Capabilities.Item.BLOCK, pos.relative(side), side.getOpposite());
-            ShelfHandler shelf = neighbour == null ? null : of(dock, null);
+            ResourceHandler<ItemResource> shelf = neighbour == null ? null : of(dock, null);
             if (shelf == null) {
                 continue;
             }
             if (mode.pulls()) {
-                ResourceHandlerUtil.move(neighbour, shelf, item -> shelf.item.accepts(shelf.vault, item), dock.getTransferLimit(), null);
+                ResourceHandlerUtil.move(neighbour, shelf, item -> true, dock.getTransferLimit(), null);
             }
             if (mode.pushes()) {
                 ResourceHandlerUtil.move(shelf, neighbour, item -> true, dock.getTransferLimit(), null);
@@ -88,6 +88,10 @@ public final class ShelfHandler extends SnapshotJournal<Integer> implements Reso
 
     /** False once the Null has left the dock or the side was closed, for pipes that keep the old handler. */
     private boolean valid() {
+        return stillDocked(dock, docked, side);
+    }
+
+    public static boolean stillDocked(DeepNullDockBlockEntity dock, ItemStack docked, @Nullable Direction side) {
         return !dock.isRemoved() && dock.getStoredDeepNull() == docked && (side == null || dock.getSideMode(side).isOpen());
     }
 

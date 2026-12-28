@@ -38,6 +38,7 @@ public final class ShelfVaults extends SavedData {
         }
         ShelfLink link = stack.get(ModComponents.SHELF_LINK.get());
         ShelfVault vault = get(server).vaults.computeIfAbsent(link == null ? UUID.randomUUID() : link.id(), ShelfVault::new);
+        ((ShelfNullItem) stack.getItem()).opened(vault);
         save(server, stack, vault);
         return vault;
     }

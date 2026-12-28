@@ -3,6 +3,7 @@ package dev.deepdaddyttv.nullexpansion.registry;
 import dev.deepdaddyttv.deepnullreforged.inventory.DeepNullTier;
 import dev.deepdaddyttv.nullexpansion.NullExpansion;
 import dev.deepdaddyttv.nullexpansion.depot.DepotNullItem;
+import dev.deepdaddyttv.nullexpansion.desk.DeskNullItem;
 import dev.deepdaddyttv.nullexpansion.dex.DexNullItem;
 import dev.deepdaddyttv.nullexpansion.dex.DexUpgrade;
 import dev.deepdaddyttv.nullexpansion.diy.DiyNullItem;
@@ -71,6 +72,14 @@ public final class ModItems {
         }
     }
 
+    public static final Map<DeepNullTier, DeferredItem<DeskNullItem>> DESK_NULLS = new EnumMap<>(DeepNullTier.class);
+
+    static {
+        for (DeepNullTier tier : DeepNullTier.values()) {
+            DESK_NULLS.put(tier, ITEMS.registerItem("desk_null_" + tier.ordinalId(), properties -> new DeskNullItem(tier, properties)));
+        }
+    }
+
     static {
         TABS.register("main", () -> CreativeModeTab.builder()
                 .title(Component.translatable("itemGroup.nullexpansion"))
@@ -84,6 +93,7 @@ public final class ModItems {
                     DIY_NULLS.values().forEach(output::accept);
                     DEPOT_NULLS.values().forEach(output::accept);
                     DRINK_NULLS.values().forEach(output::accept);
+                    DESK_NULLS.values().forEach(output::accept);
                 })
                 .build());
     }
