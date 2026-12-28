@@ -18,6 +18,8 @@ public final class NullExpansionConfig {
     public static final Amounts DRINK_CAPACITY;
     public static final Amounts DESK_CAPACITY;
     public static final ModConfigSpec.IntValue DESK_COST;
+    public static final Amounts DRAIN_CAPACITY;
+    public static final ModConfigSpec.ConfigValue<List<? extends String>> LIQUID_XP;
 
     static {
         BUILDER.comment("DepotNull: stores gear and other things that don't stack").push("depot_null");
@@ -34,6 +36,12 @@ public final class NullExpansionConfig {
         DESK_CAPACITY = new Amounts("How many enchanted books it holds in total up to Gold, and how many plain books from Diamond", 64, 128, 256, 512, 1024, 4096, 4096);
         DESK_COST = BUILDER.comment("XP points for a level I enchantment on a new book. Level 2 costs 4 times this, level 3 costs 9 times, and so on. "
                 + "Enchantments that are dearer in an anvil cost up to 4 times more. 0 makes books free").defineInRange("cost", 8, 0, 10_000);
+        BUILDER.pop();
+
+        BUILDER.comment("DrainNull: stores XP").push("drain_null");
+        DRAIN_CAPACITY = new Amounts("How many XP points it holds", 5_000, 10_000, 25_000, 50_000, 125_000, 1_000_000, 1_000_000);
+        LIQUID_XP = BUILDER.comment("Fluids it takes as XP, 20 mB for each point. Fluid IDs, or tags with a # in front")
+                .defineListAllowEmpty("liquid_xp", List.of("#c:experience"), () -> "#c:experience", entry -> entry instanceof String);
         BUILDER.pop();
     }
 

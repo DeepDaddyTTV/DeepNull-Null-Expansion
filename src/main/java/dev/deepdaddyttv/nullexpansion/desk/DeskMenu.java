@@ -3,7 +3,7 @@ package dev.deepdaddyttv.nullexpansion.desk;
 import dev.deepdaddyttv.deepnullreforged.inventory.DeepNullTier;
 import dev.deepdaddyttv.deepnullreforged.menu.NullLayout;
 import dev.deepdaddyttv.nullexpansion.NullExpansionConfig;
-import dev.deepdaddyttv.nullexpansion.drain.PlayerXp;
+import dev.deepdaddyttv.nullexpansion.drain.CarriedXp;
 import dev.deepdaddyttv.nullexpansion.menu.NullPlace;
 import dev.deepdaddyttv.nullexpansion.menu.VaultContainer;
 import dev.deepdaddyttv.nullexpansion.registry.ModMenus;
@@ -225,7 +225,7 @@ public class DeskMenu extends ShelfMenu {
             enchantments.set(enchantment, choice.getValue());
             cost += Books.cost(enchantment, choice.getValue(), costPerLevel);
         }
-        if (!PlayerXp.spend(payer, cost)) {
+        if (!CarriedXp.spend(payer, cost)) {
             return false;
         }
         desk.chosen().forEach((key, level) -> vault.shelf().remove(key, Books.worth(level)));

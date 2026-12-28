@@ -3,7 +3,8 @@ package dev.deepdaddyttv.nullexpansion;
 import com.mojang.logging.LogUtils;
 import dev.deepdaddyttv.nullexpansion.dex.DexNullItem;
 import dev.deepdaddyttv.nullexpansion.diy.DiyForms;
-import dev.deepdaddyttv.nullexpansion.drip.DripMending;
+import dev.deepdaddyttv.nullexpansion.drain.CarriedXp;
+import dev.deepdaddyttv.nullexpansion.drain.LiquidXp;
 import dev.deepdaddyttv.nullexpansion.drip.DripTimer;
 import dev.deepdaddyttv.nullexpansion.gametest.ModGameTests;
 import dev.deepdaddyttv.nullexpansion.network.ModPayloads;
@@ -37,6 +38,7 @@ public final class NullExpansion {
         ModGameTests.register(modEventBus);
         modEventBus.addListener(ModPayloads::register);
         modEventBus.addListener(EventPriority.HIGHEST, ShelfHandler::register);
+        modEventBus.addListener(EventPriority.HIGHEST, LiquidXp::register);
 
         // The Milk Upgrade puts milk in DampNulls, and NeoForge only has milk as a fluid when a mod asks for it.
         NeoForgeMod.enableMilkFluid();
@@ -50,8 +52,8 @@ public final class NullExpansion {
         NeoForge.EVENT_BUS.addListener(DiyForms::onItemEntity);
         NeoForge.EVENT_BUS.addListener(DripTimer::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(DripTimer::onLogout);
-        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, DripMending::onOrbPickup);
-        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, DripMending::onXpGain);
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, CarriedXp::onOrbPickup);
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, CarriedXp::onXpGain);
     }
 
     public static Identifier id(String path) {

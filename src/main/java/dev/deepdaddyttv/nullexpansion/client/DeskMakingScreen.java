@@ -3,7 +3,7 @@ package dev.deepdaddyttv.nullexpansion.client;
 import dev.deepdaddyttv.deepnullreforged.client.DeepNullCountFormatter;
 import dev.deepdaddyttv.nullexpansion.desk.Books;
 import dev.deepdaddyttv.nullexpansion.desk.DeskMenu;
-import dev.deepdaddyttv.nullexpansion.drain.PlayerXp;
+import dev.deepdaddyttv.nullexpansion.drain.CarriedXp;
 import dev.deepdaddyttv.nullexpansion.shelf.ShelfMenu;
 import dev.deepdaddyttv.nullexpansion.shelf.ShelfView;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -176,7 +176,7 @@ public class DeskMakingScreen extends DeskScreen {
         drawArrow(graphics, leftPos + (plain.x + 16 + finished.x) / 2, topPos + plain.y + 8);
         if (!choices.isEmpty()) {
             long cost = menu.cost();
-            boolean enough = minecraft.player.hasInfiniteMaterials() || PlayerXp.available(minecraft.player) >= cost;
+            boolean enough = minecraft.player.hasInfiniteMaterials() || CarriedXp.available(minecraft.player) >= cost;
             Component price = Component.translatable("nullexpansion.desk.xp", points(cost));
             Component label = Component.translatable("nullexpansion.desk.cost");
             int right = x + detailWidth();
@@ -206,7 +206,7 @@ public class DeskMakingScreen extends DeskScreen {
         if (!menu.getSlot(0).hasItem()) {
             return Component.translatable("nullexpansion.desk.needs.book");
         }
-        long available = PlayerXp.available(minecraft.player);
+        long available = CarriedXp.available(minecraft.player);
         return minecraft.player.hasInfiniteMaterials() || available >= menu.cost() ? null : Component.translatable("nullexpansion.desk.needs.xp",
                 points(menu.cost()), points(available));
     }

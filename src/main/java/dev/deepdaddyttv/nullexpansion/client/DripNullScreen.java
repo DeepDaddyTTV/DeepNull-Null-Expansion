@@ -40,7 +40,7 @@ public class DripNullScreen extends NullScreen<DripMenu> {
     private @Nullable RemotePlayer doll;
 
     public DripNullScreen(DripMenu menu, Inventory inventory, Component title) {
-        super(menu, inventory, title, menu.layout().width(false), menu.height(), RailTab.values());
+        super(menu, inventory, title, menu.layout().width(false), menu.height(), RailTab.INFO, RailTab.UPGRADE, RailTab.RETURNED, RailTab.THEME);
         this.inventoryLabelX = menu.layout().storageX() - (legacyLayout ? 2 : 0);
         this.inventoryLabelY = menu.inventoryY() - (legacyLayout ? 11 : 10);
     }
@@ -255,22 +255,22 @@ public class DripNullScreen extends NullScreen<DripMenu> {
     }
 
     private List<Component> tooltipAt(int mouseX, int mouseY) {
-        for (RailTab tab : RailTab.values()) {
-            if (rail(tab).contains(mouseX, mouseY)) {
-                return switch (tab) {
-                    case INFO -> List.of(
-                            Component.translatable("nullexpansion.drip.info.wear"),
-                            CommonComponents.SPACE,
-                            Component.translatable("nullexpansion.drip.info.worn"),
-                            CommonComponents.SPACE,
-                            Component.translatable("nullexpansion.drip.info.returned"),
-                            CommonComponents.SPACE,
-                            Component.translatable("nullexpansion.drip.info.hand"));
-                    case UPGRADE -> List.of(Component.translatable("nullexpansion.drip.upgrades"));
-                    case RETURNED -> List.of(Component.translatable("nullexpansion.drip.returned.count", menu.returnedStacks()));
-                    case THEME -> List.of(ThemeSwitch.tooltip(theme));
-                };
-            }
+        RailTab rail = railAt(mouseX, mouseY);
+        if (rail != null) {
+            return switch (rail) {
+                case INFO -> List.of(
+                        Component.translatable("nullexpansion.drip.info.wear"),
+                        CommonComponents.SPACE,
+                        Component.translatable("nullexpansion.drip.info.worn"),
+                        CommonComponents.SPACE,
+                        Component.translatable("nullexpansion.drip.info.returned"),
+                        CommonComponents.SPACE,
+                        Component.translatable("nullexpansion.drip.info.hand"));
+                case UPGRADE -> List.of(Component.translatable("nullexpansion.drip.upgrades"));
+                case RETURNED -> List.of(Component.translatable("nullexpansion.drip.returned.count", menu.returnedStacks()));
+                case THEME -> List.of(ThemeSwitch.tooltip(theme));
+                case SIDES -> List.of();
+            };
         }
         if (!loadoutView()) {
             return List.of();
@@ -364,10 +364,8 @@ public class DripNullScreen extends NullScreen<DripMenu> {
 
     @Override
     protected boolean hasClickedOutside(double mouseX, double mouseY, int left, int top) {
-        for (RailTab tab : RailTab.values()) {
-            if (rail(tab).contains(mouseX, mouseY)) {
-                return false;
-            }
+        if (railAt(mouseX, mouseY) != null) {
+            return false;
         }
         return super.hasClickedOutside(mouseX, mouseY, left, top) && mouseY < top - TAB_HEIGHT - 2 | mouseY >= top | mouseX < left | mouseX >= left + imageWidth;
     }

@@ -33,29 +33,6 @@ public final class PlayerXp {
         return pointsForLevel(player.experienceLevel) + Math.round(player.experienceProgress * player.getXpNeededForNextLevel());
     }
 
-    /** What a player can pay with. */
-    public static long available(Player player) {
-        return points(player);
-    }
-
-    /** Pays all of it, or nothing when it isn't there. Creative players pay nothing. */
-    public static boolean spend(ServerPlayer player, long points) {
-        if (player.hasInfiniteMaterials()) {
-            return true;
-        }
-        return available(player) >= points && take(player, points) == points;
-    }
-
-    /** Takes points from the player's own bar and returns how many there were. */
-    public static long take(ServerPlayer player, long points) {
-        long owned = points(player);
-        long taken = Math.min(points, owned);
-        if (taken > 0) {
-            set(player, owned - taken);
-        }
-        return Math.max(0, taken);
-    }
-
     public static void set(ServerPlayer player, long points) {
         int level = levelForPoints(points);
         player.setExperienceLevels(level);

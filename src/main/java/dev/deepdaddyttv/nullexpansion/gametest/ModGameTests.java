@@ -117,6 +117,19 @@ public final class ModGameTests {
         test("desk_null/the_diamond_upgrade_takes_books_apart", DeskNullGameTests::theDiamondUpgradeTakesBooksApart);
         test("desk_null/pipes_fill_a_docked_desk_null", DeskNullGameTests::pipesFillADockedDeskNull);
         test("desk_null/books_are_saved", DeskNullGameTests::booksAreSaved);
+        test("drain_null/levels_and_points_agree", DrainNullGameTests::levelsAndPointsAgree);
+        test("drain_null/store_and_take_move_levels", DrainNullGameTests::storeAndTakeMoveLevels);
+        test("drain_null/a_full_drain_null_takes_no_more", DrainNullGameTests::aFullDrainNullTakesNoMore);
+        test("drain_null/the_screen_shows_what_is_stored", DrainNullGameTests::theScreenShowsWhatIsStored);
+        test("drain_null/orbs_go_in_first", DrainNullGameTests::orbsGoInFirst);
+        test("drain_null/mending_comes_before_the_drain_null", DrainNullGameTests::mendingComesBeforeTheDrainNull);
+        test("drain_null/anvils_take_stored_xp", DrainNullGameTests::anvilsTakeStoredXp);
+        test("drain_null/enchanting_tables_take_stored_xp", DrainNullGameTests::enchantingTablesTakeStoredXp);
+        test("drain_null/the_rest_comes_from_the_player", DrainNullGameTests::theRestComesFromThePlayer);
+        test("drain_null/pipes_fill_a_docked_drain_null", DrainNullGameTests::pipesFillADockedDrainNull);
+        test("drain_null/pull_sides_empty_tanks", DrainNullGameTests::pullSidesEmptyTanks);
+        test("drain_null/buckets_are_emptied_into_it", DrainNullGameTests::bucketsAreEmptiedIntoIt);
+        test("drain_null/the_dock_sides_can_be_set", DrainNullGameTests::theDockSidesCanBeSet);
     }
 
     private ModGameTests() {

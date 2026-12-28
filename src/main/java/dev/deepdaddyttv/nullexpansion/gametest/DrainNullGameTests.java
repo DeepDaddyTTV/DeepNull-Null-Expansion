@@ -1,0 +1,306 @@
+package dev.deepdaddyttv.nullexpansion.gametest;
+
+import dev.deepdaddyttv.deepnullreforged.block.DockFace;
+import dev.deepdaddyttv.deepnullreforged.block.DockSideMode;
+import dev.deepdaddyttv.deepnullreforged.block.entity.DeepNullDockBlockEntity;
+import dev.deepdaddyttv.deepnullreforged.inventory.DeepNullTier;
+import dev.deepdaddyttv.deepnullreforged.registry.ModBlocks;
+import dev.deepdaddyttv.nullexpansion.NullExpansionConfig;
+import dev.deepdaddyttv.nullexpansion.drain.CarriedXp;
+import dev.deepdaddyttv.nullexpansion.drain.Drain;
+import dev.deepdaddyttv.nullexpansion.drain.DrainMenu;
+import dev.deepdaddyttv.nullexpansion.drain.DrainNullItem;
+import dev.deepdaddyttv.nullexpansion.drain.PlayerXp;
+import dev.deepdaddyttv.nullexpansion.registry.ModItems;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.ExperienceOrb;
+import net.minecraft.world.inventory.AnvilMenu;
+import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.world.inventory.ContainerLevelAccess;
+import net.minecraft.world.inventory.EnchantmentMenu;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.material.Fluids;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.transfer.fluid.FluidResource;
+import net.neoforged.neoforge.transfer.transaction.Transaction;
+
+import java.util.List;
+
+final class DrainNullGameTests {
+    private DrainNullGameTests() {
+    }
+
+    private static ItemStack drain(DeepNullTier tier, long points) {
+        ItemStack stack = new ItemStack(ModItems.DRAIN_NULLS.get(tier).get());
+        if (points > 0) {
+            Drain.EMPTY.plusPoints(points).set(stack);
+        }
+        return stack;
+    }
+
+    private static long points(ItemStack stack) {
+        return Drain.of(stack).points();
+    }
+
+    private static ServerPlayer carrying(GameTestHelper helper, ItemStack drain) {
+        ServerPlayer player = SharedGameTests.player(helper, "Drain");
+        player.setItemInHand(InteractionHand.MAIN_HAND, drain);
+        return player;
+    }
+
+    private static DrainMenu opened(GameTestHelper helper, ServerPlayer player) {
+        player.getMainHandItem().getItem().use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
+        return (DrainMenu) player.containerMenu;
+    }
+
+    private static DeepNullDockBlockEntity dock(GameTestHelper helper, BlockPos pos, ItemStack drain) {
+        helper.setBlock(pos, ModBlocks.DEEP_NULL_DOCK.get());
+        var dock = (DeepNullDockBlockEntity) helper.getLevel().getBlockEntity(helper.absolutePos(pos));
+        dock.setStoredDeepNull(drain);
+        return dock;
+    }
+
+    /** Runs with water taken as liquid XP, since no mod that has the real thing is around. */
+    private static void withWaterAsXp(Runnable test) {
+        List<? extends String> before = NullExpansionConfig.LIQUID_XP.get();
+        NullExpansionConfig.LIQUID_XP.set(List.of("#c:experience", "minecraft:water"));
+        try {
+            test.run();
+        } finally {
+            NullExpansionConfig.LIQUID_XP.set(before);
+        }
+    }
+
+    static void levelsAndPointsAgree(GameTestHelper helper) {
+        for (int level : new int[]{0, 1, 15, 16, 17, 30, 31, 32, 100, 500}) {
+            long points = PlayerXp.pointsForLevel(level);
+            helper.assertValueEqual(PlayerXp.levelForPoints(points), level, "Level " + level);
+            helper.assertTrue(level == 0 || PlayerXp.levelForPoints(points - 1) == level - 1, "One point below level " + level);
+        }
+        ServerPlayer player = SharedGameTests.player(helper, "Levels");
+        player.giveExperiencePoints(1395);
+        helper.assertTrue(player.experienceLevel == 30 && PlayerXp.points(player) == 1395, "The same as vanilla's own count");
+        for (long points = 0; points < 3000; points += 7) {
+            PlayerXp.set(player, points);
+            helper.assertValueEqual(PlayerXp.points(player), points, "Setting and reading loses nothing");
+        }
+        helper.succeed();
+    }
+
+    static void storeAndTakeMoveLevels(GameTestHelper helper) {
+        ItemStack drain = drain(DeepNullTier.GOLD, 0);
+        ServerPlayer player = carrying(helper, drain);
+        PlayerXp.set(player, PlayerXp.pointsForLevel(30) + 56);
+        long total = PlayerXp.points(player);
+        DrainMenu menu = opened(helper, player);
+        helper.assertTrue(menu.clickMenuButton(player, DrainMenu.BUTTON_STORE), "Store 1");
+        helper.assertTrue(player.experienceLevel == 29 && Math.abs(player.experienceProgress - 0.5F) < 0.02F, "One level less, with the bar as full as before");
+        helper.assertTrue(menu.clickMenuButton(player, DrainMenu.BUTTON_STORE + 1) && player.experienceLevel == 19, "Store 10");
+        helper.assertTrue(menu.clickMenuButton(player, DrainMenu.BUTTON_STORE + 2) && player.experienceLevel == 14, "Store 5");
+        helper.assertTrue(menu.clickMenuButton(player, DrainMenu.BUTTON_TAKE + 1) && player.experienceLevel == 24, "Take 10");
+        helper.assertValueEqual(PlayerXp.points(player) + points(drain), total, "No XP is lost or made");
+        helper.assertTrue(menu.clickMenuButton(player, DrainMenu.BUTTON_STORE + 4) && PlayerXp.points(player) == 0 && points(drain) == total, "Store all");
+        helper.assertFalse(menu.clickMenuButton(player, DrainMenu.BUTTON_STORE), "Nothing left to store");
+        helper.assertTrue(menu.clickMenuButton(player, DrainMenu.BUTTON_TAKE + 3) && points(drain) == 0 && PlayerXp.points(player) == total, "Take 100 takes what is there");
+        helper.assertFalse(menu.clickMenuButton(player, DrainMenu.BUTTON_TAKE + 4), "Nothing left to take");
+        helper.succeed();
+    }
+
+    static void aFullDrainNullTakesNoMore(GameTestHelper helper) {
+        ItemStack drain = drain(DeepNullTier.REDSTONE, 4_900);
+        ServerPlayer player = carrying(helper, drain);
+        PlayerXp.set(player, 1000);
+        DrainMenu menu = opened(helper, player);
+        helper.assertTrue(menu.clickMenuButton(player, DrainMenu.BUTTON_STORE + 4), "A part still fits");
+        helper.assertTrue(points(drain) == 5_000 && PlayerXp.points(player) == 900, "The rest stays with the player");
+        helper.succeed();
+    }
+
+    static void theScreenShowsWhatIsStored(GameTestHelper helper) {
+        ItemStack drain = drain(DeepNullTier.EMERALD, 987_654);
+        ServerPlayer player = carrying(helper, drain);
+        DrainMenu menu = opened(helper, player);
+        helper.assertTrue(menu.clickMenuButton(player, DrainMenu.BUTTON_SPEND), "The option can be turned off");
+        var buffer = new net.minecraft.network.RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.buffer(), helper.getLevel().registryAccess(), net.neoforged.neoforge.network.connection.ConnectionType.NEOFORGE);
+        buffer.writeVarInt(menu.tier().ordinalId()).writeVarInt(0).writeVarLong(menu.capacity()).writeBoolean(false);
+        DrainMenu client = new DrainMenu(1, player.getInventory(), buffer);
+        for (int i = 0; i < 5; i++) {
+            // What a synced value looks like after its trip in a short.
+            client.setData(i, (short) dataOf(menu, i));
+        }
+        helper.assertValueEqual(client.drain(), Drain.of(drain), "The client sees all of it");
+        helper.succeed();
+    }
+
+    private static int dataOf(DrainMenu menu, int index) {
+        Drain drain = menu.drain();
+        return index < 4 ? (int) (drain.millibuckets() >> index * 15) & 0x7FFF : (drain.collect() ? 1 : 0) | (drain.spend() ? 2 : 0);
+    }
+
+    static void orbsGoInFirst(GameTestHelper helper) {
+        ItemStack drain = drain(DeepNullTier.REDSTONE, 4_990);
+        ServerPlayer player = carrying(helper, drain);
+        Runnable orb = () -> {
+            player.takeXpDelay = 0;
+            new ExperienceOrb(helper.getLevel(), player.getX(), player.getY(), player.getZ(), 7).playerTouch(player);
+        };
+        orb.run();
+        helper.assertTrue(points(drain) == 4_997 && PlayerXp.points(player) == 0, "The orb goes in the DrainNull");
+        orb.run();
+        helper.assertTrue(points(drain) == 5_000 && PlayerXp.points(player) == 4, "The player gets what doesn't fit");
+        player.giveExperiencePoints(3);
+        helper.assertValueEqual(PlayerXp.points(player), 7L, "Other XP is the player's");
+        new Drain(0, false, true).set(drain);
+        orb.run();
+        helper.assertTrue(points(drain) == 0 && PlayerXp.points(player) == 14, "Not when that is off");
+        helper.succeed();
+    }
+
+    static void mendingComesBeforeTheDrainNull(GameTestHelper helper) {
+        ItemStack drain = drain(DeepNullTier.REDSTONE, 0);
+        ServerPlayer player = carrying(helper, drain);
+        ItemStack shield = new ItemStack(Items.SHIELD);
+        shield.enchant(helper.getLevel().registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.MENDING), 1);
+        shield.setDamageValue(4);
+        player.setItemInHand(InteractionHand.OFF_HAND, shield);
+        new ExperienceOrb(helper.getLevel(), player.getX(), player.getY(), player.getZ(), 7).playerTouch(player);
+        helper.assertTrue(shield.getDamageValue() == 0 && points(drain) == 5, "2 points repair the shield, 5 are stored");
+        helper.succeed();
+    }
+
+    static void anvilsTakeStoredXp(GameTestHelper helper) {
+        ItemStack drain = drain(DeepNullTier.GOLD, 1000);
+        ServerPlayer player = carrying(helper, drain);
+        AnvilMenu menu = new AnvilMenu(1, player.getInventory(), ContainerLevelAccess.create(helper.getLevel(), helper.absolutePos(BlockPos.ZERO)));
+        player.containerMenu = menu;
+        menu.getSlot(0).set(new ItemStack(Items.DIAMOND_SWORD));
+        menu.setItemName("Drained");
+        menu.createResult();
+        int cost = menu.getCost();
+        helper.assertTrue(cost > 0 && menu.getSlot(2).mayPickup(player), "Stored XP counts as levels");
+        new Drain(20_000, true, false).set(drain);
+        helper.assertFalse(menu.getSlot(2).mayPickup(player), "Not when that is off");
+        new Drain(20_000, true, true).set(drain);
+        menu.clicked(2, 0, ContainerInput.PICKUP, player);
+        helper.assertTrue(menu.getCarried().getHoverName().equals(Component.literal("Drained")) || menu.getCarried().has(DataComponents.CUSTOM_NAME), "The sword is renamed");
+        helper.assertValueEqual(points(drain), 1000 - PlayerXp.pointsForLevel(cost), "It costs what those levels cost from zero");
+        helper.assertValueEqual(player.experienceLevel, 0, "The player pays nothing");
+        player.closeContainer();
+        helper.succeed();
+    }
+
+    static void enchantingTablesTakeStoredXp(GameTestHelper helper) {
+        ItemStack drain = drain(DeepNullTier.GOLD, 1300);
+        ServerPlayer player = carrying(helper, drain);
+        EnchantmentMenu menu = new EnchantmentMenu(1, player.getInventory(), ContainerLevelAccess.create(helper.getLevel(), helper.absolutePos(BlockPos.ZERO)));
+        player.containerMenu = menu;
+        menu.getSlot(0).set(new ItemStack(Items.DIAMOND_SWORD));
+        menu.getSlot(1).set(new ItemStack(Items.LAPIS_LAZULI, 6));
+        menu.costs[2] = 30;
+        helper.assertFalse(menu.clickMenuButton(player, 2), "1,300 XP is below level 30");
+        PlayerXp.set(player, 100);
+        helper.assertTrue(menu.clickMenuButton(player, 2) && menu.getSlot(0).getItem().isEnchanted(), "With the player's 100 it is enough");
+        helper.assertValueEqual(points(drain), 1300 - (PlayerXp.pointsForLevel(30) - PlayerXp.pointsForLevel(27)), "It costs the way from level 30 to 27");
+        helper.assertValueEqual(PlayerXp.points(player), 100L, "The player keeps theirs");
+        player.closeContainer();
+        helper.succeed();
+    }
+
+    static void theRestComesFromThePlayer(GameTestHelper helper) {
+        ItemStack drain = drain(DeepNullTier.GOLD, 40);
+        ServerPlayer player = carrying(helper, drain);
+        ItemStack other = drain(DeepNullTier.REDSTONE, 30);
+        player.getInventory().setItem(20, other);
+        PlayerXp.set(player, 50);
+        helper.assertFalse(CarriedXp.spend(player, 121), "Not more than there is");
+        helper.assertTrue(points(drain) == 40 && points(other) == 30 && PlayerXp.points(player) == 50, "Then nothing is taken");
+        helper.assertTrue(CarriedXp.spend(player, 100) && points(drain) == 0 && points(other) == 0 && PlayerXp.points(player) == 20, "DrainNulls first, then the player");
+        helper.assertFalse(CarriedXp.payLevels(player, 1, 1), "Empty ones leave paying to vanilla");
+        player.setGameMode(GameType.CREATIVE);
+        helper.assertTrue(CarriedXp.spend(player, 1_000_000) && PlayerXp.points(player) == 20, "Creative players pay nothing");
+        helper.succeed();
+    }
+
+    static void pipesFillADockedDrainNull(GameTestHelper helper) {
+        var dock = dock(helper, new BlockPos(1, 1, 1), drain(DeepNullTier.REDSTONE, 4_999));
+        var pipe = helper.getLevel().getCapability(Capabilities.Fluid.BLOCK, dock.getBlockPos(), Direction.UP);
+        FluidResource water = FluidResource.of(Fluids.WATER);
+        try (Transaction transaction = Transaction.openRoot()) {
+            helper.assertValueEqual(pipe.insert(water, 100, transaction), 0, "Water is no liquid XP");
+        }
+        withWaterAsXp(() -> {
+            try (Transaction transaction = Transaction.openRoot()) {
+                helper.assertValueEqual(pipe.insert(water, 7, transaction), 7, "Small amounts count too");
+            }
+            helper.assertValueEqual(Drain.of(dock.getStoredDeepNull()).millibuckets(), 4_999L * 20, "A cancelled transfer leaves nothing");
+            try (Transaction transaction = Transaction.openRoot()) {
+                helper.assertValueEqual(pipe.insert(water, 7, transaction) + pipe.insert(water, 100, transaction), 20, "Until it is full");
+                transaction.commit();
+            }
+            helper.assertValueEqual(points(dock.getStoredDeepNull()), 5_000L, "20 mB are 1 point");
+            dock.setSideMode(Direction.UP, DockSideMode.BLOCKED);
+            helper.assertTrue(helper.getLevel().getCapability(Capabilities.Fluid.BLOCK, dock.getBlockPos(), Direction.UP) == null && pipe.size() == 0, "Not through a blocked side");
+        });
+        helper.succeed();
+    }
+
+    static void pullSidesEmptyTanks(GameTestHelper helper) {
+        var dock = dock(helper, new BlockPos(1, 1, 1), drain(DeepNullTier.REDSTONE, 0));
+        helper.setBlock(new BlockPos(2, 1, 1), Blocks.WATER_CAULDRON.defaultBlockState().setValue(net.minecraft.world.level.block.LayeredCauldronBlock.LEVEL, 3));
+        Direction side = helper.getTestRotation().rotate(Direction.EAST);
+        withWaterAsXp(() -> {
+            var item = (DrainNullItem) dock.getStoredDeepNull().getItem();
+            dock.setAllSideModes(DockSideMode.NEUTRAL);
+            item.dockedTick(helper.getLevel(), dock.getBlockPos(), dock, dock.getStoredDeepNull());
+            helper.assertValueEqual(points(dock.getStoredDeepNull()), 0L, "Neutral sides don't pull");
+            dock.setSideMode(side, DockSideMode.PULL);
+            item.dockedTick(helper.getLevel(), dock.getBlockPos(), dock, dock.getStoredDeepNull());
+        });
+        helper.assertValueEqual(points(dock.getStoredDeepNull()), 50L, "A bucket is 50 points");
+        helper.succeed();
+    }
+
+    static void bucketsAreEmptiedIntoIt(GameTestHelper helper) {
+        ItemStack drain = drain(DeepNullTier.REDSTONE, 0);
+        ServerPlayer player = carrying(helper, drain);
+        DrainMenu menu = opened(helper, player);
+        menu.setCarried(new ItemStack(Items.WATER_BUCKET));
+        helper.assertFalse(menu.clickMenuButton(player, DrainMenu.BUTTON_FILL), "Water is no liquid XP");
+        withWaterAsXp(() -> {
+            helper.assertTrue(menu.clickMenuButton(player, DrainMenu.BUTTON_FILL), "Clicking the tank empties the bucket");
+            helper.assertTrue(menu.getCarried().is(Items.BUCKET) && points(drain) == 50, "The bucket stays");
+            player.closeContainer();
+            var dock = dock(helper, new BlockPos(1, 1, 1), drain(DeepNullTier.REDSTONE, 0));
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.WATER_BUCKET));
+            ((DrainNullItem) dock.getStoredDeepNull().getItem()).useItemOnDocked(player, InteractionHand.MAIN_HAND, player.getMainHandItem(), dock);
+            helper.assertTrue(points(dock.getStoredDeepNull()) == 50 && player.getMainHandItem().is(Items.BUCKET), "At a dock too");
+        });
+        helper.succeed();
+    }
+
+    static void theDockSidesCanBeSet(GameTestHelper helper) {
+        var dock = dock(helper, new BlockPos(1, 1, 1), drain(DeepNullTier.REDSTONE, 5));
+        ServerPlayer player = SharedGameTests.player(helper, "Sides");
+        player.snapTo(dock.getBlockPos().getCenter());
+        ((DrainNullItem) dock.getStoredDeepNull().getItem()).openDocked(player, dock, null);
+        DrainMenu menu = (DrainMenu) player.containerMenu;
+        DockSideMode before = dock.getSideMode(DockFace.TOP);
+        helper.assertTrue(menu.clickMenuButton(player, DrainMenu.BUTTON_SIDE + 2 * DockFace.TOP.ordinal()) && dock.getSideMode(DockFace.TOP) == before.next(), "Forward");
+        helper.assertTrue(menu.clickMenuButton(player, DrainMenu.BUTTON_SIDE + 2 * DockFace.TOP.ordinal() + 1) && dock.getSideMode(DockFace.TOP) == before, "And back");
+        dock.setStoredDeepNull(ItemStack.EMPTY);
+        helper.assertFalse(menu.stillValid(player) || menu.clickMenuButton(player, DrainMenu.BUTTON_TAKE + 4), "Without the Null the screen does nothing");
+        helper.assertValueEqual(PlayerXp.points(player), 0L, "And gives nothing");
+        helper.succeed();
+    }
+}

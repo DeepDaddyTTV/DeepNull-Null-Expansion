@@ -5,6 +5,7 @@ import dev.deepdaddyttv.nullexpansion.depot.DepotMenu;
 import dev.deepdaddyttv.nullexpansion.desk.DeskMenu;
 import dev.deepdaddyttv.nullexpansion.dex.DexMenu;
 import dev.deepdaddyttv.nullexpansion.diy.DiyMenu;
+import dev.deepdaddyttv.nullexpansion.drain.DrainMenu;
 import dev.deepdaddyttv.nullexpansion.drink.DrinkMenu;
 import dev.deepdaddyttv.nullexpansion.drip.DripMenu;
 import net.minecraft.core.registries.Registries;
@@ -33,6 +34,9 @@ public final class ModMenus {
 
     public static final DeferredHolder<MenuType<?>, MenuType<DeskMenu>> DESK_NULL =
             MENUS.register("desk_null", () -> IMenuTypeExtension.create(DeskMenu::new));
+
+    public static final DeferredHolder<MenuType<?>, MenuType<DrainMenu>> DRAIN_NULL =
+            MENUS.register("drain_null", () -> IMenuTypeExtension.create(DrainMenu::new));
 
     private ModMenus() {
     }

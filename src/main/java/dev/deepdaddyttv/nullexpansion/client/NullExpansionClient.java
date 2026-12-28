@@ -29,6 +29,7 @@ public final class NullExpansionClient {
             event.register(ModMenus.DIY_NULL.get(), DiyNullScreen::new);
             event.register(ModMenus.DEPOT_NULL.get(), DepotNullScreen::new);
             event.register(ModMenus.DRINK_NULL.get(), DrinkNullScreen::new);
+            event.register(ModMenus.DRAIN_NULL.get(), DrainNullScreen::new);
             event.<DeskMenu, DeskScreen>register(ModMenus.DESK_NULL.get(), (menu, inventory, title) ->
                     menu.makesBooks() ? new DeskMakingScreen(menu, inventory, title) : new DeskStorageScreen(menu, inventory, title));
         });

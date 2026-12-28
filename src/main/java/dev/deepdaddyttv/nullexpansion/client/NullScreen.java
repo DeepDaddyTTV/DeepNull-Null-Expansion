@@ -33,7 +33,7 @@ abstract class NullScreen<T extends NullMenu> extends AbstractContainerScreen<T>
     private static final int LEGACY_TRACES_WIDTH = 80;
     private static final int RAIL_STEP = 21;
 
-    protected enum RailTab { INFO, UPGRADE, RETURNED, THEME }
+    protected enum RailTab { INFO, UPGRADE, RETURNED, SIDES, THEME }
 
     protected record Box(int x, int y, int width, int height) {
         boolean contains(double mouseX, double mouseY) {
@@ -192,6 +192,9 @@ abstract class NullScreen<T extends NullMenu> extends AbstractContainerScreen<T>
             if (tab == RailTab.RETURNED) {
                 graphics.blit(RenderPipelines.GUI_TEXTURED, NullExpansion.id("textures/gui/legacy_returned_button.png"),
                         box.x, box.y, 0, 0, box.width, box.height, box.width, box.height);
+            } else if (tab == RailTab.SIDES) {
+                graphics.blit(RenderPipelines.GUI_TEXTURED, DeepNullReforged.id("textures/gui/widgets/deepnull_dock_sides_button.png"),
+                        box.x, box.y, 0, 0, box.width, box.height, box.width, box.height);
             } else {
                 // DeepNull keeps these two tabs on 256 px sheets.
                 graphics.blit(RenderPipelines.GUI_TEXTURED, DeepNullReforged.id("textures/gui/widgets/deepnull_" + name + "_button.png"),
@@ -202,7 +205,8 @@ abstract class NullScreen<T extends NullMenu> extends AbstractContainerScreen<T>
             graphics.blitSprite(RenderPipelines.GUI_TEXTURED, NullExpansion.id("returned"), box.x + (box.width - 1 - 9) / 2,
                     box.y + (box.height - 8) / 2, 9, 8, symbolColor());
         } else {
-            theme.railTab(graphics, box.x, box.y, tab == RailTab.INFO ? NullTheme.RailGlyph.INFO : NullTheme.RailGlyph.UPGRADE);
+            theme.railTab(graphics, box.x, box.y, tab == RailTab.INFO ? NullTheme.RailGlyph.INFO
+                    : tab == RailTab.SIDES ? NullTheme.RailGlyph.DOCK_SIDES : NullTheme.RailGlyph.UPGRADE);
         }
     }
 
