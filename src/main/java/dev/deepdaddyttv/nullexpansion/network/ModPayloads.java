@@ -1,6 +1,7 @@
 package dev.deepdaddyttv.nullexpansion.network;
 
 import dev.deepdaddyttv.nullexpansion.NullExpansion;
+import dev.deepdaddyttv.nullexpansion.client.DiscSounds;
 import dev.deepdaddyttv.nullexpansion.client.DiyNullClient;
 import dev.deepdaddyttv.nullexpansion.dex.DexMenu;
 import dev.deepdaddyttv.nullexpansion.dex.DexNullItem;
@@ -15,16 +16,20 @@ import dev.deepdaddyttv.nullexpansion.shelf.ShelfNullItem;
 import dev.deepdaddyttv.nullexpansion.shelf.ShelfView;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.JukeboxSong;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 /** The mod's messages. Handlers run on the main thread, NeoForge's default. */
 public final class ModPayloads {
@@ -79,6 +84,8 @@ public final class ModPayloads {
             }
         });
         registrar.playToClient(ToolStrip.TYPE, ToolStrip.STREAM_CODEC, (payload, context) -> DiyNullClient.showStrip(payload.tools(), payload.selected()));
+        registrar.playToClient(PlayDisc.TYPE, PlayDisc.STREAM_CODEC, (payload, context) -> DiscSounds.play(payload));
+        registrar.playToClient(StopDisc.TYPE, StopDisc.STREAM_CODEC, (payload, context) -> DiscSounds.stop(payload.player()));
         registrar.playToClient(MobList.TYPE, MobList.STREAM_CODEC, (payload, context) -> {
             if (context.player().containerMenu instanceof DexMenu menu && menu.containerId == payload.containerId()) {
                 menu.receive(payload.mobs(), payload.selected());
@@ -197,6 +204,39 @@ public final class ModPayloads {
 
         @Override
         public Type<ToolStrip> type() {
+            return TYPE;
+        }
+    }
+
+    /**
+     * Music of a DiscNull that this player can hear from now on.
+     *
+     * @param player  the DiscNull's ID
+     * @param elapsed how many ticks of the song are over
+     * @param holder  the entity that carries it, or -1 when it is docked at the position
+     */
+    public record PlayDisc(UUID player, Holder<JukeboxSong> song, int elapsed, int holder, BlockPos pos) implements CustomPacketPayload {
+        public static final Type<PlayDisc> TYPE = new Type<>(NullExpansion.id("play_disc"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, PlayDisc> STREAM_CODEC = StreamCodec.composite(
+                UUIDUtil.STREAM_CODEC, PlayDisc::player,
+                JukeboxSong.STREAM_CODEC, PlayDisc::song,
+                ByteBufCodecs.VAR_INT, PlayDisc::elapsed,
+                ByteBufCodecs.VAR_INT, PlayDisc::holder,
+                BlockPos.STREAM_CODEC, PlayDisc::pos,
+                PlayDisc::new);
+
+        @Override
+        public Type<PlayDisc> type() {
+            return TYPE;
+        }
+    }
+
+    public record StopDisc(UUID player) implements CustomPacketPayload {
+        public static final Type<StopDisc> TYPE = new Type<>(NullExpansion.id("stop_disc"));
+        public static final StreamCodec<ByteBuf, StopDisc> STREAM_CODEC = StreamCodec.composite(UUIDUtil.STREAM_CODEC, StopDisc::player, StopDisc::new);
+
+        @Override
+        public Type<StopDisc> type() {
             return TYPE;
         }
     }

@@ -130,6 +130,16 @@ public final class ModGameTests {
         test("drain_null/pull_sides_empty_tanks", DrainNullGameTests::pullSidesEmptyTanks);
         test("drain_null/buckets_are_emptied_into_it", DrainNullGameTests::bucketsAreEmptiedIntoIt);
         test("drain_null/the_dock_sides_can_be_set", DrainNullGameTests::theDockSidesCanBeSet);
+        test("disc_null/only_discs_go_in", DiscNullGameTests::onlyDiscsGoIn);
+        test("disc_null/discs_are_called_by_their_song", DiscNullGameTests::discsAreCalledByTheirSong);
+        test("disc_null/right_click_plays_and_stops", DiscNullGameTests::rightClickPlaysAndStops);
+        test("disc_null/the_list_plays_through_and_stops", DiscNullGameTests::theListPlaysThroughAndStops);
+        test("disc_null/shuffle_plays_each_disc_once", DiscNullGameTests::shufflePlaysEachDiscOnce);
+        test("disc_null/taking_the_disc_stops_the_music", DiscNullGameTests::takingTheDiscStopsTheMusic);
+        test("disc_null/the_screen_controls_the_music", DiscNullGameTests::theScreenControlsTheMusic);
+        test("disc_null/nearby_players_hear_it_when_allowed", DiscNullGameTests::nearbyPlayersHearItWhenAllowed);
+        test("disc_null/the_music_follows_it_into_a_dock", DiscNullGameTests::theMusicFollowsItIntoADock);
+        test("disc_null/hoppers_fill_and_empty_it", DiscNullGameTests::hoppersFillAndEmptyIt);
     }
 
     private ModGameTests() {

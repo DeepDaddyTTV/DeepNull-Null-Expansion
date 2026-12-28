@@ -49,10 +49,15 @@ public abstract class ShelfNullItem extends Item implements DockableNull, Stylea
 
     protected abstract void open(ServerPlayer player, NullPlace place);
 
+    /** What a kind is called in messages and in this Null's tooltip. */
+    protected Component nameOf(ItemResource item) {
+        return item.getHoverName();
+    }
+
     protected ShelfLink link(ShelfVault vault) {
         Shelf.Entry selected = vault.selected();
         return selected == null ? new ShelfLink(vault.id(), net.minecraft.network.chat.CommonComponents.EMPTY, 0, 0)
-                : new ShelfLink(vault.id(), selected.item().getHoverName(), selected.count(), vault.shelf().total());
+                : new ShelfLink(vault.id(), nameOf(selected.item()), selected.count(), vault.shelf().total());
     }
 
     /** Called whenever this Null's contents are looked up, before anything is done with them. */
@@ -90,7 +95,7 @@ public abstract class ShelfNullItem extends Item implements DockableNull, Stylea
             ShelfVaults.save(player.level().getServer(), stack, vault);
             player.sendOverlayMessage(selected == null ? Component.translatable("nullexpansion.shelf.message.empty", stack.getHoverName())
                     : Component.translatable("nullexpansion.shelf.message.selected", vault.shelf().entries().indexOf(selected) + 1, vault.shelf().kinds(),
-                    selected.item().getHoverName(), String.format("%,d", selected.count())));
+                    ((ShelfNullItem) stack.getItem()).nameOf(selected.item()), String.format("%,d", selected.count())));
         }
     }
 

@@ -169,6 +169,13 @@ abstract class ShelfScreen<T extends ShelfMenu> extends NullScreen<T> {
     protected void drawMark(GuiGraphicsExtractor graphics, ShelfView view, Box cell) {
     }
 
+    /** A small square in the corner of a kind. */
+    protected void cornerMark(GuiGraphicsExtractor graphics, Box cell) {
+        int inset = legacyLayout ? 1 : 0;
+        graphics.fill(cell.x() + inset, cell.y() + inset, cell.x() + inset + 5, cell.y() + inset + 5, 0xFF000000);
+        graphics.fill(cell.x() + inset + 1, cell.y() + inset + 1, cell.x() + inset + 4, cell.y() + inset + 4, theme.isDark() ? symbolColor() : 0xFFFFFFFF);
+    }
+
     /** Draws the search box, the grid and its scroll bar. */
     protected void drawList(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean showSelected) {
         List<ShelfView> views = shown();

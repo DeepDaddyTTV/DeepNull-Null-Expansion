@@ -5,6 +5,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.Dynamic;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.deepdaddyttv.nullexpansion.desk.Desk;
+import dev.deepdaddyttv.nullexpansion.disc.DiscSettings;
 import dev.deepdaddyttv.nullexpansion.drink.DrinkRule;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.world.item.ItemStack;
@@ -52,8 +53,13 @@ public final class ShelfVault {
             Codec.INT.optionalFieldOf("selected", 0).forGetter(vault -> vault.shelf.entries().indexOf(vault.selected())),
             RuleEntry.LIST_CODEC.optionalFieldOf("drink_rules", Map.of()).forGetter(vault -> vault.drinkRules),
             Desk.codec(LenientItems.CODEC).optionalFieldOf("desk").forGetter(vault -> vault.takenApart ? Optional.of(vault.desk) : Optional.empty()),
-            Filter.CODEC.optionalFieldOf("filter", Filter.NONE).forGetter(vault -> new Filter(vault.filterUpgrade, vault.allowed, vault.blocked))
-    ).apply(instance, (id, shelf, selected, rules, desk, filter) -> new ShelfVault(id, shelf.orElseGet(Shelf::new), selected, rules, desk, filter)));
+            Filter.CODEC.optionalFieldOf("filter", Filter.NONE).forGetter(vault -> new Filter(vault.filterUpgrade, vault.allowed, vault.blocked)),
+            DiscSettings.CODEC.optionalFieldOf("discs", DiscSettings.DEFAULT).forGetter(ShelfVault::discs)
+    ).apply(instance, (id, shelf, selected, rules, desk, filter, discs) -> {
+        ShelfVault vault = new ShelfVault(id, shelf.orElseGet(Shelf::new), selected, rules, desk, filter);
+        vault.discs = discs;
+        return vault;
+    }));
 
     private final UUID id;
     private final Shelf shelf;
@@ -64,6 +70,7 @@ public final class ShelfVault {
     private ItemStack filterUpgrade;
     private final List<ItemStack> allowed;
     private final List<ItemStack> blocked;
+    private DiscSettings discs = DiscSettings.DEFAULT;
 
     public ShelfVault(UUID id) {
         this(id, new Shelf(), 0, Map.of(), Optional.empty(), Filter.NONE);
@@ -156,6 +163,16 @@ public final class ShelfVault {
 
     public void setTakenApart() {
         takenApart = true;
+    }
+
+    // ---- music ----
+
+    public DiscSettings discs() {
+        return discs;
+    }
+
+    public void setDiscs(DiscSettings settings) {
+        discs = settings;
     }
 
     // ---- filter ----

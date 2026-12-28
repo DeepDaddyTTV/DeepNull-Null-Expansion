@@ -4,6 +4,7 @@ import dev.deepdaddyttv.deepnullreforged.DeepNullConfig;
 import dev.deepdaddyttv.nullexpansion.NullExpansion;
 import dev.deepdaddyttv.nullexpansion.desk.DeskMenu;
 import dev.deepdaddyttv.nullexpansion.dex.DexNullItem;
+import dev.deepdaddyttv.nullexpansion.disc.DiscNullItem;
 import dev.deepdaddyttv.nullexpansion.diy.DiyNullItem;
 import dev.deepdaddyttv.nullexpansion.drink.DrinkNullItem;
 import dev.deepdaddyttv.nullexpansion.drip.DripNullItem;
@@ -15,6 +16,7 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.InputEvent;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
@@ -30,6 +32,7 @@ public final class NullExpansionClient {
             event.register(ModMenus.DEPOT_NULL.get(), DepotNullScreen::new);
             event.register(ModMenus.DRINK_NULL.get(), DrinkNullScreen::new);
             event.register(ModMenus.DRAIN_NULL.get(), DrainNullScreen::new);
+            event.register(ModMenus.DISC_NULL.get(), DiscNullScreen::new);
             event.<DeskMenu, DeskScreen>register(ModMenus.DESK_NULL.get(), (menu, inventory, title) ->
                     menu.makesBooks() ? new DeskMakingScreen(menu, inventory, title) : new DeskStorageScreen(menu, inventory, title));
         });
@@ -37,6 +40,7 @@ public final class NullExpansionClient {
         // Before DeepNull's own Shift+Scroll, which would otherwise also act on a DeepNull in the offhand.
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, NullExpansionClient::onScroll);
         NeoForge.EVENT_BUS.addListener(DripNullScreen::onNameTag);
+        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> DiscSounds.clear());
     }
 
     private static void onScroll(InputEvent.MouseScrollingEvent event) {
@@ -51,6 +55,7 @@ public final class NullExpansionClient {
     }
 
     private static boolean scrolls(Item item) {
-        return item instanceof DripNullItem || item instanceof DexNullItem || item instanceof DiyNullItem || item instanceof DrinkNullItem;
+        return item instanceof DripNullItem || item instanceof DexNullItem || item instanceof DiyNullItem || item instanceof DrinkNullItem
+                || item instanceof DiscNullItem;
     }
 }
