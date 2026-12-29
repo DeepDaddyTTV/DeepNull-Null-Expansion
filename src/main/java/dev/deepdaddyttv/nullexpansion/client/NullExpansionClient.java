@@ -39,6 +39,7 @@ public final class NullExpansionClient {
             event.<DeskMenu, DeskScreen>register(ModMenus.DESK_NULL.get(), (menu, inventory, title) ->
                     menu.makesBooks() ? new DeskMakingScreen(menu, inventory, title) : new DeskStorageScreen(menu, inventory, title));
         });
+        DripNullClient.register();
         DiyNullClient.register(modEventBus);
         DraftNullClient.register(modEventBus);
         // Before DeepNull's own Shift+Scroll, which would otherwise also act on a DeepNull in the offhand.

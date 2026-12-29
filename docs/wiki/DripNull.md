@@ -27,7 +27,7 @@ You can name each loadout, and tick which parts it covers. Armor, offhand and ho
 
 ## Swapping
 
-Hold right-click with the DripNull in your hand, or press **Wear** in its screen. The swap takes 5 seconds, and moving cancels it. Do the same again to take the loadout off.
+Hold right-click with the DripNull in your hand, or press **Wear** in its screen. The swap takes 5 seconds, and moving cancels it. To take the loadout off, let go and do the same again.
 
 If you already wear another loadout, that one is stored first, so you never have to empty anything by hand. A green line marks the loadout you are wearing.
 
