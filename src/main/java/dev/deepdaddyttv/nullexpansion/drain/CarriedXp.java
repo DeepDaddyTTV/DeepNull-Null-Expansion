@@ -21,7 +21,7 @@ public final class CarriedXp {
         // Two DrainNulls with one Ender Upgrade share their XP, so only the first of them counts.
         Set<UUID> seen = new HashSet<>();
         for (ItemStack stack : player.getInventory()) {
-            if (stack.getItem() instanceof DrainNullItem && Drain.of(stack).pool().map(seen::add).orElse(true)) {
+            if (stack.getItem() instanceof DrainNullItem && Drain.of(stack).id().map(seen::add).orElse(true)) {
                 found.add(stack);
             }
         }
