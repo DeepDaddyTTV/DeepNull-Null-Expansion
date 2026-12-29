@@ -20,7 +20,7 @@ final class GadgetTemplates {
     private static final @Nullable Reader READER = ModList.get().isLoaded(MOD) ? Reader.find() : null;
 
     /** Building Gadgets has no API for this, so its methods are looked up by name. */
-    private record Reader(MethodHandle hasCopy, MethodHandle copyId, MethodHandle data, MethodHandle copy, MethodHandle name) {
+    private record Reader(MethodHandle hasCopy, MethodHandle id, MethodHandle data, MethodHandle copy, MethodHandle name) {
         private static @Nullable Reader find() {
             try {
                 MethodHandles.Lookup lookup = MethodHandles.publicLookup();
@@ -28,7 +28,7 @@ final class GadgetTemplates {
                 Class<?> data = Class.forName("com.direwolf20.buildinggadgets2.common.worlddata.BG2Data");
                 return new Reader(
                         lookup.findStatic(items, "hasCopyUUID", MethodType.methodType(boolean.class, ItemStack.class)),
-                        lookup.findStatic(items, "getCopyUUID", MethodType.methodType(UUID.class, ItemStack.class)),
+                        lookup.findStatic(items, "getUUID", MethodType.methodType(UUID.class, ItemStack.class)),
                         lookup.findStatic(data, "get", MethodType.methodType(data, ServerLevel.class)),
                         lookup.findVirtual(data, "getCopyPasteListAsNBTMap", MethodType.methodType(CompoundTag.class, UUID.class, boolean.class)),
                         lookup.findStatic(items, "getTemplateName", MethodType.methodType(String.class, ItemStack.class)));
@@ -53,7 +53,8 @@ final class GadgetTemplates {
     static BuildCodes.@Nullable Named read(MinecraftServer server, ItemStack stack) {
         try {
             Object data = READER.data.invoke(server.overworld());
-            CompoundTag blocks = (CompoundTag) READER.copy.invoke(data, (UUID) READER.copyId.invoke(stack), false);
+            // The build is saved under the item's own ID. Its copy ID only changes with every new copy.
+            CompoundTag blocks = (CompoundTag) READER.copy.invoke(data, (UUID) READER.id.invoke(stack), false);
             return new BuildCodes.Named((String) READER.name.invoke(stack), BuildCodes.readTag(blocks));
         } catch (Throwable broken) {
             NullExpansion.LOGGER.warn("A template of Building Gadgets can't be read", broken);
