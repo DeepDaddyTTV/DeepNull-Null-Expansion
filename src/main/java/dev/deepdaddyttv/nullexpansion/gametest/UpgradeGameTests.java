@@ -39,6 +39,7 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.locale.Language;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.MinecraftServer;
@@ -705,6 +706,13 @@ final class UpgradeGameTests {
             helper.assertValueEqual(vault.shelf().count(ItemResource.of(potion(Items.POTION, Potions.AWKWARD))), 3, "The half-brewed bottles are stored");
             helper.succeed();
         });
+    }
+
+    static void everyCardIsDescribed(GameTestHelper helper) {
+        for (NullUpgrade upgrade : NullUpgrade.values()) {
+            helper.assertTrue(Language.getInstance().has(upgrade.descriptionKey()), "There is no text " + upgrade.descriptionKey());
+        }
+        helper.succeed();
     }
 
     static void minecraftsPotionsCanBeBrewed(GameTestHelper helper) {
