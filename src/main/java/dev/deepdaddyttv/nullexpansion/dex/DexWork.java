@@ -6,6 +6,7 @@ import dev.deepdaddyttv.nullexpansion.NullExpansionConfig;
 import dev.deepdaddyttv.nullexpansion.registry.ModItems;
 import dev.deepdaddyttv.nullexpansion.upgrade.NullUpgrade;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
@@ -72,20 +73,24 @@ public final class DexWork {
     static boolean tick(ServerLevel level, Vec3 center, DexVault vault, DexNullItem item, @Nullable ServerPlayer player, Supplier<NearbyNulls> nearby) {
         boolean changed = false;
         NearbyNulls nulls = null;
+        Object place = player != null ? player.getUUID() : GlobalPos.of(level.dimension(), BlockPos.containing(center));
         for (NullUpgrade upgrade : WORKING) {
-            if (!vault.has(upgrade) || !vault.isDue(upgrade, level.getGameTime())) {
+            if (!vault.has(upgrade) || !vault.isDue(upgrade, level.getGameTime(), place)) {
                 continue;
             }
             nulls = nulls == null ? nearby.get() : nulls;
-            changed |= run(upgrade, level, center, vault, item, player, nulls);
+            nulls.takeFilled();
+            boolean worked = run(upgrade, level, center, vault, item, nulls);
+            changed |= worked;
+            vault.ran(upgrade, place, worked | nulls.takeFilled());
         }
         return changed;
     }
 
-    static boolean run(NullUpgrade upgrade, ServerLevel level, Vec3 center, DexVault vault, DexNullItem item, @Nullable ServerPlayer player, NearbyNulls nulls) {
+    static boolean run(NullUpgrade upgrade, ServerLevel level, Vec3 center, DexVault vault, DexNullItem item, NearbyNulls nulls) {
         DeepNullTier tier = item.tier();
         return switch (upgrade) {
-            case NET -> net(level, center, vault, tier, player, nulls);
+            case NET -> net(level, center, vault, tier, nulls);
             case BREEDING -> breed(level, vault, tier, nulls);
             case MILK -> milk(level, vault, nulls);
             case SHEAR -> shear(level, vault, nulls);
@@ -95,14 +100,14 @@ public final class DexWork {
         };
     }
 
-    private static boolean net(ServerLevel level, Vec3 center, DexVault vault, DeepNullTier tier, @Nullable ServerPlayer player, NearbyNulls nulls) {
-        if (vault.netMode() == NetMode.OFF) {
+    private static boolean net(ServerLevel level, Vec3 center, DexVault vault, DeepNullTier tier, NearbyNulls nulls) {
+        if (vault.netMode() == NetMode.OFF || nulls.available(DexWork::isBait, 1) < 1) {
             return false;
         }
         int caught = 0;
         for (Mob mob : level.getEntitiesOfClass(Mob.class, AABB.ofSize(center, NET_RADIUS * 2, NET_RADIUS * 2, NET_RADIUS * 2),
                 mob -> isWild(mob) && netAllows(vault, mob) && mob.distanceToSqr(center) <= NET_RADIUS * NET_RADIUS)) {
-            if (MobTransfer.catchMob(vault, tier, mob, null, () -> nulls.takeOne(DexWork::isBait)) == null && ++caught >= NET_CATCHES) {
+            if (MobTransfer.catchMob(vault, tier, mob, null, () -> Claims.mayCatch(level, nulls.user(), center, mob) && nulls.takeOne(DexWork::isBait)) == null && ++caught >= NET_CATCHES) {
                 break;
             }
         }

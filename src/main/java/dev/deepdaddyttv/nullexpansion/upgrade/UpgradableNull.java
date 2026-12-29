@@ -70,6 +70,11 @@ public interface UpgradableNull {
         }
     }
 
+    /** Whether its energy charges what is inside, which can be turned off as on a DeepNull. */
+    default boolean chargesContents() {
+        return false;
+    }
+
     /** How much energy its Energy Upgrade stores. */
     default int energyCapacity(Upgrades upgrades) {
         ItemStack card = supports(NullUpgrade.ENERGY) ? upgrades.get(NullUpgrade.ENERGY) : ItemStack.EMPTY;

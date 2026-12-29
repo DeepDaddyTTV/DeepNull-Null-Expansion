@@ -365,8 +365,11 @@ public class DraftMenu extends NullMenu {
         }
     }
 
-    public void rename(int index, String name) {
-        if (vault != null && holdsThisVault() && !name.isBlank() && index >= 0 && index < vault.builds().size()) {
+    /** @param revision the list the player saw; another player may have changed it on the way */
+    public void rename(int revision, int index, String name) {
+        if (vault != null && revision != subject()) {
+            tell(Component.translatable("nullexpansion.draft.notice.rename_dropped"));
+        } else if (vault != null && holdsThisVault() && !name.isBlank() && index >= 0 && index < vault.builds().size()) {
             vault.replace(index, vault.builds().get(index).named(name.strip()));
             save();
         }

@@ -1,6 +1,7 @@
 package dev.deepdaddyttv.nullexpansion.draft;
 
 import dev.deepdaddyttv.nullexpansion.NullExpansion;
+import dev.deepdaddyttv.nullexpansion.mixin.GrowingPlantBlockAccessor;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
@@ -8,9 +9,11 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.AbstractCauldronBlock;
 import net.minecraft.world.level.block.AbstractFurnaceBlock;
+import net.minecraft.world.level.block.BarrelBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.FlowerPotBlock;
+import net.minecraft.world.level.block.GrowingPlantBodyBlock;
 import net.minecraft.world.level.block.LeverBlock;
 import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.MultifaceBlock;
@@ -62,8 +65,17 @@ public final class BuildRules {
 
     /** What the block costs. Empty for a second half, and for a block no item places; see {@link #isPlaceable}. */
     static List<ItemStack> itemsFor(BlockState state) {
-        if (isSecondHalf(state)) {
-            return List.of();
+        return isSecondHalf(state) ? List.of() : cost(state);
+    }
+
+    private static List<ItemStack> cost(BlockState state) {
+        if (state.is(Blocks.TALL_SEAGRASS)) {
+            return List.of(new ItemStack(Items.SEAGRASS, 2));
+        }
+        // The lower part of kelp and the upper part of hanging vines have no item of their own.
+        if (state.getBlock() instanceof GrowingPlantBodyBlock && state.getBlock().asItem() == Items.AIR) {
+            Item plant = ((GrowingPlantBlockAccessor) state.getBlock()).nullexpansion$getHeadBlock().asItem();
+            return plant == Items.AIR ? List.of() : List.of(new ItemStack(plant));
         }
         if (state.getBlock() instanceof FlowerPotBlock pot) {
             Item flower = pot.getPotted().asItem();
@@ -84,8 +96,8 @@ public final class BuildRules {
         return List.of(new ItemStack(item, count));
     }
 
-    static boolean isPlaceable(BuildBlock block) {
-        return block.state() != null && (isSecondHalf(block.state()) || !itemsFor(block.state()).isEmpty());
+    public static boolean isPlaceable(BuildBlock block) {
+        return block.state() != null && !cost(block.state()).isEmpty();
     }
 
     /** The items for a whole build, the most needed first. Stacks can be larger than usual. */
@@ -120,6 +132,10 @@ public final class BuildRules {
             return Blocks.DIRT.defaultBlockState();
         }
         BlockState placed = state.trySetValue(BlockStateProperties.WATERLOGGED, false).trySetValue(BlockStateProperties.PERSISTENT, true);
+        if (state.getBlock() instanceof BarrelBlock) {
+            // Somebody was looking into it.
+            placed = placed.setValue(BlockStateProperties.OPEN, false);
+        }
         for (Property<?> property : state.getProperties()) {
             if (NOT_PAID_FOR.contains(property.getName()) || MOMENTARY.contains(property.getName()) || property == BlockStateProperties.LEVEL_COMPOSTER) {
                 placed = withFirstValue(placed, property);

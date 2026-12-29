@@ -163,6 +163,7 @@ public class DraftNullScreen extends DraftScreen {
                 removeWidget(nameBox);
                 nameBox = null;
                 setFocused(null);
+                say(Component.translatable("nullexpansion.draft.notice.rename_dropped"));
             }
         }
         BuildRef selected = menu.selected();

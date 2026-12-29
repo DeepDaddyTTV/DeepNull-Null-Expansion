@@ -17,6 +17,7 @@ import com.mojang.blaze3d.vertex.VertexFormat;
 import dev.deepdaddyttv.nullexpansion.NullExpansion;
 import dev.deepdaddyttv.nullexpansion.draft.Build;
 import dev.deepdaddyttv.nullexpansion.draft.BuildBlock;
+import dev.deepdaddyttv.nullexpansion.draft.BuildPower;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.block.BlockModelLighter;
 import net.minecraft.client.renderer.block.BlockQuadOutput;
@@ -95,7 +96,7 @@ final class BuildMesh {
     private BuildMesh(Build build) {
         this.size = build.size();
         Minecraft minecraft = Minecraft.getInstance();
-        BuildView view = new BuildView(build, minecraft.level != null && minecraft.player != null
+        BuildView view = new BuildView(build, new BuildPower(build), minecraft.level != null && minecraft.player != null
                 ? minecraft.level.getBiome(minecraft.player.blockPosition()).value() : null);
         ModelBlockRenderer renderer = new ModelBlockRenderer(true, true, minecraft.getBlockColors());
         BlockStateModelSet models = minecraft.getModelManager().getBlockStateModelSet();

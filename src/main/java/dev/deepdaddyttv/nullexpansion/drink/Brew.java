@@ -3,11 +3,15 @@ package dev.deepdaddyttv.nullexpansion.drink;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.deepdaddyttv.nullexpansion.shelf.LenientItems;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.world.item.ItemStack;
+import org.jetbrains.annotations.Nullable;
 
 /** What a DrinkNull with an Auto-Brew Upgrade brews, and how far it is. */
 public final class Brew {
     public static final int DEFAULT_AMOUNT = 64;
+    /** Ticks without work after which another dock may take a step over. */
+    private static final int ABANDONED = 20;
     public static final Codec<Brew> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             LenientItems.CODEC.optionalFieldOf("potion", ItemStack.EMPTY).forGetter(Brew::potion),
             Codec.INT.optionalFieldOf("amount", DEFAULT_AMOUNT).forGetter(Brew::amount),
@@ -21,6 +25,9 @@ public final class Brew {
     private boolean running;
     private ItemStack batch;
     private int progress;
+    /** The dock that works on the current step, and when it last did. Not saved. */
+    private @Nullable GlobalPos worker;
+    private long workedAt;
 
     public Brew() {
         this(ItemStack.EMPTY, DEFAULT_AMOUNT, false, ItemStack.EMPTY, 0);
@@ -79,5 +86,15 @@ public final class Brew {
 
     void setProgress(int ticks) {
         progress = ticks;
+    }
+
+    void work(GlobalPos dock, long gameTime) {
+        worker = dock;
+        workedAt = gameTime;
+    }
+
+    /** With Ender Upgrades several docks can share this. Only the one that began a step goes on with it, unless it stopped working. */
+    boolean isWorkedElsewhere(GlobalPos dock, long gameTime) {
+        return progress > 0 && worker != null && !worker.equals(dock) && Math.abs(gameTime - workedAt) < ABANDONED;
     }
 }

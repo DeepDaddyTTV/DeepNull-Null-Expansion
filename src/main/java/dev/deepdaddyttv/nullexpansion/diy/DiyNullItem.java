@@ -126,9 +126,14 @@ public class DiyNullItem extends Item implements DockableNull, StyleableNull, Up
         }
     }
 
+    @Override
+    public boolean chargesContents() {
+        return true;
+    }
+
     /** The Energy Upgrade: charges the tools inside. */
     private void charge(MinecraftServer server, @Nullable DiyVault vault) {
-        if (vault == null || vault.upgrades().energy() <= 0 || energyCapacity(vault.upgrades()) <= 0) {
+        if (vault == null || !vault.upgrades().charging() || vault.upgrades().energy() <= 0 || energyCapacity(vault.upgrades()) <= 0) {
             return;
         }
         for (int slot = 0; slot < DiyVault.MAX_SLOTS; slot++) {
@@ -151,7 +156,7 @@ public class DiyNullItem extends Item implements DockableNull, StyleableNull, Up
         }
         MinecraftServer server = player.level().getServer();
         DiyVault vault = DiyVaults.byId(server, form.vault());
-        if (vault == null || !vault.isOut(form.token())) {
+        if (vault == null || !vault.isOut(form.token()) || !vault.upgrades().charging()) {
             return;
         }
         item.charge(server, vault);

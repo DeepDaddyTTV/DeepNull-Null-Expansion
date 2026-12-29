@@ -15,9 +15,11 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 /** Everything one DexNull holds. It is saved with the world; the item only carries the ID. */
@@ -41,7 +43,7 @@ public final class DexVault {
 
     /** What farmed mobs dropped and no Null or container had room for yet. */
     private final List<ItemStack> waitingDrops;
-    private final Map<NullUpgrade, Long> lastRun = new EnumMap<>(NullUpgrade.class);
+    private final Map<NullUpgrade, Run> lastRun = new EnumMap<>(NullUpgrade.class);
     private int revision;
 
     public DexVault(UUID id) {
@@ -183,23 +185,46 @@ public final class DexVault {
         revision++;
     }
 
-    /** True once per interval, also when copies of the item share this vault. */
-    boolean isDue(NullUpgrade upgrade, long gameTime) {
-        long last = lastRun.getOrDefault(upgrade, 0L);
-        if (last == 0L || last > gameTime) {
+    /**
+     * The last run of an upgrade.
+     *
+     * @param tried where it was tried since then, as long as none of them had anything to do
+     */
+    private record Run(long time, Set<Object> tried) {
+    }
+
+    /**
+     * Whether an upgrade may run at a place: once per interval for all copies of the item that share this vault. When
+     * one of them had nothing to do, because it has no Nulls or mobs near it, the others get their turn.
+     *
+     * @param place the dock or the player the copy is at
+     */
+    boolean isDue(NullUpgrade upgrade, long gameTime, Object place) {
+        Run last = lastRun.get(upgrade);
+        if (last == null || last.time > gameTime) {
             // Just loaded or just installed: wait a full interval first.
-            lastRun.put(upgrade, Math.max(1L, gameTime));
+            lastRun.put(upgrade, new Run(gameTime, Set.of()));
             return false;
         }
-        if (gameTime - last < DexWork.interval(upgrade)) {
-            return false;
+        if (gameTime - last.time < DexWork.interval(upgrade)) {
+            return !last.tried.isEmpty() && !last.tried.contains(place);
         }
-        lastRun.put(upgrade, gameTime);
+        lastRun.put(upgrade, new Run(gameTime, Set.of()));
         return true;
+    }
+
+    /** Notes how a run went. */
+    void ran(NullUpgrade upgrade, Object place, boolean worked) {
+        Run last = lastRun.get(upgrade);
+        Set<Object> tried = worked ? Set.of() : new HashSet<>(last.tried);
+        if (!worked) {
+            tried.add(place);
+        }
+        lastRun.put(upgrade, new Run(last.time, tried));
     }
 
     /** For tests: makes an upgrade due now instead of after its interval. */
     public void makeDue(NullUpgrade upgrade, long gameTime) {
-        lastRun.put(upgrade, Math.min(-1L, gameTime - DexWork.interval(upgrade)));
+        lastRun.put(upgrade, new Run(gameTime - DexWork.interval(upgrade), Set.of()));
     }
 }

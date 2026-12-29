@@ -36,7 +36,7 @@ import java.util.Optional;
 /** A screen of a carried or docked Null. A carried one can't leave its inventory slot while the screen is open. */
 public abstract class NullMenu extends AbstractContainerMenu {
     /** What the player can do on every Null's screen, apart from what is on it. */
-    public enum Action { OPEN, OPEN_UPGRADES, BACK, SIDE, SIDE_BACK, ACCESS, UNLINK }
+    public enum Action { OPEN, OPEN_UPGRADES, BACK, SIDE, SIDE_BACK, ACCESS, UNLINK, CHARGING }
 
     /**
      * What the client is told about the Null itself.
@@ -45,16 +45,18 @@ public abstract class NullMenu extends AbstractContainerMenu {
      * @param controller the Null Controller the screen was opened from
      * @param upgrades   a bit for each installed upgrade
      * @param capacity   the most energy it stores, 0 without an Energy Upgrade
+     * @param charging   whether it charges what is inside, or empty when it has nothing to charge or no Energy Upgrade
      * @param glass      the colour of its glass, or -1 when it has the usual one
      */
-    public record Info(Optional<BlockPos> dock, Optional<BlockPos> controller, int upgrades, int energy, int capacity, int glass) {
-        private static final Info NONE = new Info(Optional.empty(), Optional.empty(), 0, 0, 0, -1);
+    public record Info(Optional<BlockPos> dock, Optional<BlockPos> controller, int upgrades, int energy, int capacity, Optional<Boolean> charging, int glass) {
+        private static final Info NONE = new Info(Optional.empty(), Optional.empty(), 0, 0, 0, Optional.empty(), -1);
         public static final StreamCodec<ByteBuf, Info> STREAM_CODEC = StreamCodec.composite(
                 BlockPos.STREAM_CODEC.apply(ByteBufCodecs::optional), Info::dock,
                 BlockPos.STREAM_CODEC.apply(ByteBufCodecs::optional), Info::controller,
                 ByteBufCodecs.VAR_INT, Info::upgrades,
                 ByteBufCodecs.VAR_INT, Info::energy,
                 ByteBufCodecs.VAR_INT, Info::capacity,
+                ByteBufCodecs.BOOL.apply(ByteBufCodecs::optional), Info::charging,
                 ByteBufCodecs.VAR_INT, Info::glass,
                 Info::new);
     }
@@ -149,6 +151,7 @@ public abstract class NullMenu extends AbstractContainerMenu {
         int installed = 0;
         int energy = 0;
         int capacity = 0;
+        Optional<Boolean> charging = Optional.empty();
         ItemStack stack = place.stack();
         if (stack.getItem() instanceof UpgradableNull item) {
             MinecraftServer server = player.level().getServer();
@@ -161,9 +164,10 @@ public abstract class NullMenu extends AbstractContainerMenu {
             if (upgrades != null) {
                 capacity = item.energyCapacity(upgrades);
                 energy = Math.min(capacity, upgrades.energy());
+                charging = item.chargesContents() && capacity > 0 ? Optional.of(upgrades.charging()) : charging;
             }
         }
-        return new Info(dock, controller, installed, energy, capacity, DeepNullInventory.getGlassOverride(stack));
+        return new Info(dock, controller, installed, energy, capacity, charging, DeepNullInventory.getGlassOverride(stack));
     }
 
     /** Tells the client about the Null when that changed. */
@@ -204,6 +208,14 @@ public abstract class NullMenu extends AbstractContainerMenu {
                 } else if (!item.shownUpgrades().isEmpty()) {
                     UpgradeMenu.open(user, place);
                 }
+            }
+        } else if (action == Action.CHARGING) {
+            ItemStack stack = place.stack();
+            MinecraftServer server = user.level().getServer();
+            if (currentInfo().charging().isPresent() && stack.getItem() instanceof UpgradableNull item) {
+                item.upgrades(server, stack, true).setCharging(value != 0);
+                item.upgradesChanged(server, stack);
+                place.changed();
             }
         } else if (place instanceof NullPlace.Docked(DeepNullDockBlockEntity dock, BlockPos controllerPos)) {
             switch (action) {

@@ -128,8 +128,8 @@ public final class ModPayloads {
             }
         });
         registrar.playToServer(RenameBuild.TYPE, RenameBuild.STREAM_CODEC, (payload, context) -> {
-            if (context.player().containerMenu instanceof DraftMenu menu && menu.containerId == payload.containerId() && menu.stillValid(context.player()) && menu.subject() == payload.revision()) {
-                menu.rename(payload.build(), payload.name());
+            if (context.player().containerMenu instanceof DraftMenu menu && menu.containerId == payload.containerId() && menu.stillValid(context.player())) {
+                menu.rename(payload.revision(), payload.build(), payload.name());
             }
         });
         registrar.playToServer(SwapBlocks.TYPE, SwapBlocks.STREAM_CODEC, (payload, context) -> {

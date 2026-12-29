@@ -46,7 +46,7 @@ abstract class NullScreen<T extends NullMenu> extends AbstractContainerScreen<T>
     private static final int LEGACY_FILL_HEIGHT = 180;
     private static final Component BACK = Component.translatable("screen.deepnullreforged.controller.back");
 
-    protected enum RailTab { INFO, UPGRADE, RETURNED, SIDES, ACCESS, THEME }
+    protected enum RailTab { INFO, UPGRADE, CHARGING, RETURNED, SIDES, ACCESS, THEME }
 
     private enum Popup { SIDES, ACCESS }
 
@@ -114,6 +114,9 @@ abstract class NullScreen<T extends NullMenu> extends AbstractContainerScreen<T>
         laidOut = menu.info();
         theme = ThemeSwitch.themeFor(menu.layout(), menu.tier()).withAccent(laidOut.glass());
         railTabs = new ArrayList<>(ownTabs);
+        if (laidOut.charging().isPresent()) {
+            railTabs.add(railTabs.indexOf(RailTab.UPGRADE) + 1, RailTab.CHARGING);
+        }
         if (menu.info().dock().isPresent()) {
             int end = railTabs.indexOf(RailTab.THEME);
             railTabs.add(end, RailTab.ACCESS);
@@ -133,7 +136,7 @@ abstract class NullScreen<T extends NullMenu> extends AbstractContainerScreen<T>
     protected void containerTick() {
         super.containerTick();
         NullMenu.Info now = menu.info();
-        if (laidOut != null && ((now.capacity() > 0) != (laidOut.capacity() > 0) || !now.dock().equals(laidOut.dock()) || now.glass() != laidOut.glass())) {
+        if (laidOut != null && ((now.capacity() > 0) != (laidOut.capacity() > 0) || now.charging().isPresent() != laidOut.charging().isPresent() || !now.dock().equals(laidOut.dock()) || now.glass() != laidOut.glass())) {
             rebuildWidgets();
         }
     }
@@ -141,6 +144,10 @@ abstract class NullScreen<T extends NullMenu> extends AbstractContainerScreen<T>
     protected Box rail(RailTab tab) {
         int top = topPos + (imageHeight - railTabs.size() * RAIL_STEP) / 2;
         return new Box(theme.railX(leftPos, imageWidth), top + railTabs.indexOf(tab) * RAIL_STEP, theme.railWidth(), theme.railHeight());
+    }
+
+    private boolean isCharging() {
+        return menu.info().charging().orElse(false);
     }
 
     /** The side tab under the mouse, or null. */
@@ -283,6 +290,10 @@ abstract class NullScreen<T extends NullMenu> extends AbstractContainerScreen<T>
                 popup = popup == wanted ? null : wanted;
                 return true;
             }
+            if (tab == RailTab.CHARGING) {
+                act(NullMenu.Action.CHARGING, isCharging() ? 0 : 1);
+                return true;
+            }
             if (tab == RailTab.UPGRADE) {
                 act(menu instanceof UpgradeMenu ? NullMenu.Action.OPEN : NullMenu.Action.OPEN_UPGRADES, 0);
                 return true;
@@ -331,10 +342,11 @@ abstract class NullScreen<T extends NullMenu> extends AbstractContainerScreen<T>
             return;
         }
         RailTab tab = railAt(mouseX, mouseY);
-        if (tab == RailTab.SIDES || tab == RailTab.ACCESS || tab == RailTab.UPGRADE || tab == RailTab.THEME) {
+        if (tab == RailTab.SIDES || tab == RailTab.ACCESS || tab == RailTab.UPGRADE || tab == RailTab.CHARGING || tab == RailTab.THEME) {
             showTooltip(graphics, List.of(switch (tab) {
                 case SIDES -> Component.translatable("dn.dock_side.tab");
                 case ACCESS -> Component.translatable("dn.dock_access.tab");
+                case CHARGING -> Component.translatable(isCharging() ? "dn.charging_on.desc" : "dn.charging_off.desc");
                 case THEME -> ThemeSwitch.tooltip(theme);
                 default -> Component.translatable("nullexpansion.upgrades");
             }), mouseX, mouseY);
@@ -391,7 +403,8 @@ abstract class NullScreen<T extends NullMenu> extends AbstractContainerScreen<T>
     /** A panel with a header, at least as wide as DeepNull's Legacy sheets. */
     protected void panel(GuiGraphicsExtractor graphics, Box box, int titleRight, boolean headerTraces) {
         if (theme.isLegacy()) {
-            legacyHeader(graphics, box, titleRight, headerTraces);
+            // A DeepNull only has room for them beside its name when an Energy Upgrade makes the panel wider, so the same goes here.
+            legacyHeader(graphics, box, titleRight, headerTraces && energyWidth() > 0);
             int bodyEnd = box.y + box.height - 7;
             for (int y = box.y + 17; y < bodyEnd; y += 6) {
                 legacyBand(graphics, box, y, 81, Math.min(6, bodyEnd - y));
@@ -518,6 +531,9 @@ abstract class NullScreen<T extends NullMenu> extends AbstractContainerScreen<T>
             } else if (tab == RailTab.SIDES || tab == RailTab.ACCESS) {
                 graphics.blit(RenderPipelines.GUI_TEXTURED, DeepNullReforged.id("textures/gui/widgets/deepnull_dock_" + name + "_button.png"),
                         box.x, box.y, 0, 0, box.width, box.height, box.width, box.height);
+            } else if (tab == RailTab.CHARGING) {
+                graphics.blit(RenderPipelines.GUI_TEXTURED, DeepNullReforged.id("textures/gui/widgets/deepnull_charging_button_" + (isCharging() ? "on" : "off") + ".png"),
+                        box.x, box.y, 98, 58, box.width, box.height, 256, 256);
             } else {
                 // DeepNull keeps these two tabs on 256 px sheets.
                 graphics.blit(RenderPipelines.GUI_TEXTURED, DeepNullReforged.id("textures/gui/widgets/deepnull_" + name + "_button.png"),
@@ -529,7 +545,8 @@ abstract class NullScreen<T extends NullMenu> extends AbstractContainerScreen<T>
                     box.y + (box.height - 8) / 2, 9, 8, symbolColor());
         } else {
             theme.railTab(graphics, box.x, box.y, tab == RailTab.INFO ? NullTheme.RailGlyph.INFO
-                    : tab == RailTab.SIDES ? NullTheme.RailGlyph.DOCK_SIDES : tab == RailTab.ACCESS ? NullTheme.RailGlyph.DOCK_ACCESS : NullTheme.RailGlyph.UPGRADE);
+                    : tab == RailTab.SIDES ? NullTheme.RailGlyph.DOCK_SIDES : tab == RailTab.ACCESS ? NullTheme.RailGlyph.DOCK_ACCESS
+                    : tab == RailTab.CHARGING ? isCharging() ? NullTheme.RailGlyph.CHARGING_ON : NullTheme.RailGlyph.CHARGING_OFF : NullTheme.RailGlyph.UPGRADE);
         }
     }
 

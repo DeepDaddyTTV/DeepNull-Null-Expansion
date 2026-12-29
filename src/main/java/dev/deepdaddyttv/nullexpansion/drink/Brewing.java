@@ -7,6 +7,7 @@ import dev.deepdaddyttv.nullexpansion.network.ModPayloads;
 import dev.deepdaddyttv.nullexpansion.NullExpansionConfig;
 import dev.deepdaddyttv.nullexpansion.shelf.ShelfVault;
 import dev.deepdaddyttv.nullexpansion.upgrade.NullUpgrade;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.alchemy.PotionBrewing;
@@ -117,6 +118,10 @@ public final class Brewing {
         if (!canBrew(item, vault) || !brew.running()) {
             return returnBatch(vault);
         }
+        GlobalPos here = GlobalPos.of(level.dimension(), dock.getBlockPos());
+        if (brew.isWorkedElsewhere(here, level.getGameTime())) {
+            return false;
+        }
         // Looking around for ingredients every tick would be wasteful, so a stopped step looks again twice a second.
         if (brew.progress() == 0 && level.getGameTime() % 10 != 0) {
             return false;
@@ -124,6 +129,7 @@ public final class Brewing {
         boolean lastTick = brew.progress() + 1 >= ticksPerStep(item.tier());
         if (brew.progress() > 0 && !lastTick) {
             brew.setProgress(brew.progress() + 1);
+            brew.work(here, level.getGameTime());
             return false;
         }
         List<Step> steps = stepsTo(level.potionBrewing(), brew.potion());
@@ -141,6 +147,7 @@ public final class Brewing {
         }
         if (!lastTick) {
             brew.setProgress(1);
+            brew.work(here, level.getGameTime());
             return false;
         }
         brew.setProgress(0);

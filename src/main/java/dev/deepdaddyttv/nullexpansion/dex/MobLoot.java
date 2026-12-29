@@ -29,7 +29,7 @@ import java.util.UUID;
 
 /** What the Farm and Duplicator Upgrades do with one stored mob. */
 public final class MobLoot {
-    private static final GameProfile FARMER = new GameProfile(
+    static final GameProfile FARMER = new GameProfile(
             UUID.nameUUIDFromBytes("nullexpansion:dexnull".getBytes(StandardCharsets.UTF_8)), "[DexNull]");
     /** Mobs whose head only a charged Creeper gets in Minecraft. */
     private static final Map<EntityType<?>, Item> HEADS = Map.of(

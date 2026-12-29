@@ -24,8 +24,10 @@ import dev.deepdaddyttv.nullexpansion.drink.DrinkRule;
 import dev.deepdaddyttv.nullexpansion.drip.DripVault;
 import dev.deepdaddyttv.nullexpansion.drip.DripVaults;
 import dev.deepdaddyttv.nullexpansion.menu.NullMenu;
+import dev.deepdaddyttv.nullexpansion.menu.NullPlace;
 import dev.deepdaddyttv.nullexpansion.menu.UpgradeMenu;
 import dev.deepdaddyttv.nullexpansion.NullExpansionConfig;
+import dev.deepdaddyttv.nullexpansion.registry.ModComponents;
 import dev.deepdaddyttv.nullexpansion.registry.ModItems;
 import dev.deepdaddyttv.nullexpansion.shelf.ShelfVault;
 import dev.deepdaddyttv.nullexpansion.shelf.ShelfVaults;
@@ -67,6 +69,7 @@ import net.neoforged.neoforge.transfer.transaction.Transaction;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 /** Every upgrade, and the Upgrades page that all Nulls share. */
 final class UpgradeGameTests {
@@ -402,6 +405,63 @@ final class UpgradeGameTests {
         });
     }
 
+    /** The new loadouts of a higher tier come with the first tick, not with the first opening. */
+    static void energyChargesAfterATierUpgrade(GameTestHelper helper) {
+        ItemStack diamond = of(ModItems.DRIP_NULLS, DeepNullTier.DIAMOND);
+        ServerPlayer player = SharedGameTests.player(helper, "Charge");
+        install(helper, diamond, NullUpgrade.ENERGY);
+        setEnergy(helper, diamond, 30_000);
+        DripVault gear = DripVaults.open(player, diamond);
+        int before = gear.size();
+        gear.loadout(0).set(0, new ItemStack(BATTERY));
+        ItemStack emerald = of(ModItems.DRIP_NULLS, DeepNullTier.EMERALD);
+        emerald.set(ModComponents.DRIP_LINK.get(), diamond.get(ModComponents.DRIP_LINK.get()));
+        helper.runAfterDelay(alignment(helper, 20), () -> {
+            emerald.getItem().inventoryTick(emerald, helper.getLevel(), player, null);
+            int charged = gear.loadout(0).get(0).getOrDefault(DataComponents.REPAIR_COST, 0);
+            helper.assertTrue(charged > 0 && energy(helper, emerald) == 30_000 - charged, "Charged and paid for: " + charged);
+            helper.assertTrue(gear.size() > before, "All loadouts are there: " + gear.size());
+            helper.succeed();
+        });
+    }
+
+    static void chargingCanBeTurnedOff(GameTestHelper helper) {
+        ItemStack drip = of(ModItems.DRIP_NULLS, DeepNullTier.DIAMOND);
+        ItemStack diy = of(ModItems.DIY_NULLS, DeepNullTier.DIAMOND);
+        ItemStack dex = of(ModItems.DEX_NULLS, DeepNullTier.DIAMOND);
+        ServerPlayer player = SharedGameTests.player(helper, "Charge");
+        DripVault gear = DripVaults.open(player, drip);
+        gear.loadout(0).set(0, new ItemStack(BATTERY));
+        DiyVault tools = DiyVaults.open(server(helper), diy);
+        tools.setTool(0, new ItemStack(BATTERY));
+        for (ItemStack stack : new ItemStack[]{drip, diy, dex}) {
+            player.setItemInHand(InteractionHand.MAIN_HAND, stack);
+            UpgradableNull item = (UpgradableNull) stack.getItem();
+            item.open(player, new NullPlace.Held(player, player.getInventory().getSelectedSlot()));
+            NullMenu menu = (NullMenu) player.containerMenu;
+            menu.broadcastChanges();
+            helper.assertTrue(menu.info().charging().isEmpty(), "No Charging tab without an Energy Upgrade: " + stack);
+            install(helper, stack, NullUpgrade.ENERGY);
+            setEnergy(helper, stack, 30_000);
+            menu.broadcastChanges();
+            helper.assertValueEqual(menu.info().charging(), stack == dex ? Optional.empty() : Optional.of(true), "On at first, and only where there is something to charge");
+            menu.act(player, NullMenu.Action.CHARGING, 0);
+            menu.broadcastChanges();
+            helper.assertValueEqual(menu.info().charging(), stack == dex ? Optional.empty() : Optional.of(false), "Turned off");
+            player.closeContainer();
+        }
+        helper.runAfterDelay(alignment(helper, 20), () -> {
+            for (ItemStack stack : new ItemStack[]{drip, diy}) {
+                stack.getItem().inventoryTick(stack, helper.getLevel(), player, null);
+                helper.assertValueEqual(energy(helper, stack), 30_000, "Nothing is charged while it is off");
+                ((UpgradableNull) stack.getItem()).upgrades(server(helper), stack, true).setCharging(true);
+                stack.getItem().inventoryTick(stack, helper.getLevel(), player, null);
+                helper.assertTrue(energy(helper, stack) < 30_000, "It goes on when it is turned on again");
+            }
+            helper.succeed();
+        });
+    }
+
     /** Ticks until the game time is a multiple of this. */
     private static int alignment(GameTestHelper helper, int interval) {
         return interval - (int) (helper.getLevel().getGameTime() % interval);
@@ -600,6 +660,31 @@ final class UpgradeGameTests {
         for (int tick = 0; tick < ticks; tick++) {
             item.dockedTick(helper.getLevel(), dock.getBlockPos(), dock, dock.getStoredDeepNull());
         }
+    }
+
+    /** Two docked DrinkNulls share one brew. The one without ingredients must not stop the other. */
+    static void linkedDrinkNullsBrewTogether(GameTestHelper helper) {
+        ItemStack drink = of(ModItems.DRINK_NULLS, DeepNullTier.EMERALD);
+        install(helper, drink, NullUpgrade.AUTO_BREW);
+        ShelfVault vault = ShelfVaults.open(server(helper), drink);
+        var alone = dock(helper, DOCK, drink.copy());
+        var stocked = dock(helper, new BlockPos(5, 1, 5), drink.copy());
+        var deep = dock(helper, new BlockPos(6, 1, 5), deepNull(helper, new ItemStack(Items.NETHER_WART, 10), new ItemStack(Items.SUGAR, 10)));
+        vault.shelf().add(ItemResource.of(potion(Items.POTION, Potions.WATER)), 6);
+        ItemStack swiftness = potion(Items.POTION, Potions.SWIFTNESS);
+        vault.brew().setPotion(swiftness);
+        vault.brew().setRunning(true);
+        DrinkNullItem item = (DrinkNullItem) drink.getItem();
+        helper.runAfterDelay(alignment(helper, 10), () -> {
+            for (int tick = 0; tick < 160; tick++) {
+                brew(helper, item, alone, 1);
+                brew(helper, item, stocked, 1);
+            }
+            helper.assertValueEqual(vault.shelf().count(ItemResource.of(swiftness)), 3, "One batch in the usual time, not twice as fast");
+            helper.assertTrue(stored(deep, Items.NETHER_WART) == 9 && stored(deep, Items.SUGAR) == 9, "Paid for once");
+            helper.assertValueEqual(vault.shelf().count(ItemResource.of(potion(Items.POTION, Potions.WATER))), 3, "The other bottles wait");
+            helper.succeed();
+        });
     }
 
     static void changingThePotionKeepsTheBottles(GameTestHelper helper) {

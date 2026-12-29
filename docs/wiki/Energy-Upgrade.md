@@ -10,6 +10,8 @@ The Energy Upgrade from DeepNull Reforged gives a Null room for energy. Its scre
 
 A Gold DexNull holds 50,000 FE. Diamond and Emerald hold as much as a DeepNull of that tier. An Emerald Null takes the Deep Energy Upgrade too.
 
+The DripNull and DIYNull also get a **Charging** tab on the right side of their screen. Click it to turn charging off and on.
+
 ## Filling It
 
 Put the Null in a dock and connect a cable, or use another mod's charger. The energy is for the Null itself, so cables can't take any out.

@@ -46,6 +46,8 @@ public final class ModGameTests {
         test("upgrades/cables_charge_a_docked_null", UpgradeGameTests::cablesChargeADockedNull);
         test("upgrades/deep_energy_needs_emerald", UpgradeGameTests::deepEnergyNeedsEmerald);
         test("upgrades/energy_charges_what_is_inside", UpgradeGameTests::energyChargesWhatIsInside);
+        test("upgrades/energy_charges_after_a_tier_upgrade", UpgradeGameTests::energyChargesAfterATierUpgrade);
+        test("upgrades/charging_can_be_turned_off", UpgradeGameTests::chargingCanBeTurnedOff);
         test("upgrades/drain_null_mends_gear", UpgradeGameTests::drainNullMendsGear);
         test("upgrades/ender_shares_contents", UpgradeGameTests::enderSharesContents);
         test("upgrades/ender_links_at_every_dock", UpgradeGameTests::enderLinksAtEveryDock);
@@ -53,6 +55,7 @@ public final class ModGameTests {
         test("upgrades/ender_shares_xp", UpgradeGameTests::enderSharesXp);
         test("upgrades/fuzzy_destroys_worn_junk", UpgradeGameTests::fuzzyDestroysWornJunk);
         test("upgrades/auto_brew_makes_potions", UpgradeGameTests::autoBrewMakesPotions);
+        test("upgrades/linked_drink_nulls_brew_together", UpgradeGameTests::linkedDrinkNullsBrewTogether);
         test("upgrades/changing_the_potion_keeps_the_bottles", UpgradeGameTests::changingThePotionKeepsTheBottles);
         test("upgrades/minecrafts_potions_can_be_brewed", UpgradeGameTests::minecraftsPotionsCanBeBrewed);
         test("upgrades/auto_throw_hits_monsters", UpgradeGameTests::autoThrowHitsMonsters);
@@ -83,6 +86,8 @@ public final class ModGameTests {
         test("dex_null/no_room_keeps_the_mob_inside", DexNullGameTests::noRoomKeepsTheMobInside);
         test("dex_null/menu_selects_releases_and_takes_upgrades", DexNullGameTests::menuSelectsReleasesAndTakesUpgrades);
         test("dex_null/net_catches_what_it_may_with_bait", DexNullGameTests::netCatchesWhatItMayWithBait);
+        test("dex_null/claims_keep_their_mobs", DexNullGameTests::claimsKeepTheirMobs);
+        test("dex_null/linked_nulls_take_turns", DexNullGameTests::linkedNullsTakeTurns);
         test("dex_null/breeding_uses_food_from_carried_deep_nulls", DexNullGameTests::breedingUsesFoodFromCarriedDeepNulls);
         test("dex_null/breeding_uses_touching_and_controller_docks", DexNullGameTests::breedingUsesTouchingAndControllerDocks);
         test("dex_null/milk_goes_into_a_damp_null", DexNullGameTests::milkGoesIntoADampNull);
@@ -175,6 +180,9 @@ public final class ModGameTests {
         test("draft_null/turning_moves_blocks_and_their_faces", DraftNullGameTests::turningMovesBlocksAndTheirFaces);
         test("draft_null/nothing_is_free", DraftNullGameTests::nothingIsFree);
         test("draft_null/water_plants_bring_no_water", DraftNullGameTests::waterPlantsBringNoWater);
+        test("draft_null/tall_plants_are_placed", DraftNullGameTests::tallPlantsArePlaced);
+        test("draft_null/preview_knows_what_powers_a_door", DraftNullGameTests::previewKnowsWhatPowersADoor);
+        test("draft_null/renaming_a_changed_list_is_refused", DraftNullGameTests::renamingAChangedListIsRefused);
         test("draft_null/nothing_stays_in_use", DraftNullGameTests::nothingStaysInUse);
         test("draft_null/doors_close_without_power", DraftNullGameTests::doorsCloseWithoutPower);
         test("draft_null/placing_takes_from_inventory_and_deep_nulls", DraftNullGameTests::placingTakesFromInventoryAndDeepNulls);

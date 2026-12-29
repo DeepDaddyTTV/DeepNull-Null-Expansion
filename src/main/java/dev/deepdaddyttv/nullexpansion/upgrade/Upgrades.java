@@ -12,18 +12,21 @@ import java.util.Map;
 public final class Upgrades {
     public static final Codec<Upgrades> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             Codec.unboundedMap(NullUpgrade.CODEC, LenientItems.CODEC).optionalFieldOf("installed", Map.of()).forGetter(upgrades -> upgrades.installed),
-            Codec.INT.optionalFieldOf("energy", 0).forGetter(Upgrades::energy)
+            Codec.INT.optionalFieldOf("energy", 0).forGetter(Upgrades::energy),
+            Codec.BOOL.optionalFieldOf("charging", true).forGetter(Upgrades::charging)
     ).apply(instance, Upgrades::new));
 
     private final Map<NullUpgrade, ItemStack> installed = new EnumMap<>(NullUpgrade.class);
     private int energy;
+    private boolean charging = true;
 
     public Upgrades() {
     }
 
-    private Upgrades(Map<NullUpgrade, ItemStack> installed, int energy) {
+    private Upgrades(Map<NullUpgrade, ItemStack> installed, int energy, boolean charging) {
         installed.forEach(this::set);
         this.energy = Math.max(0, energy);
+        this.charging = charging;
     }
 
     public ItemStack get(NullUpgrade upgrade) {
@@ -48,5 +51,14 @@ public final class Upgrades {
 
     public void setEnergy(int amount) {
         energy = Math.max(0, amount);
+    }
+
+    /** Whether the energy goes into the gear or tools inside. */
+    public boolean charging() {
+        return charging;
+    }
+
+    public void setCharging(boolean on) {
+        charging = on;
     }
 }

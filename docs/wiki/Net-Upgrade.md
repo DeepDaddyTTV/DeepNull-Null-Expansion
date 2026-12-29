@@ -20,3 +20,7 @@ A button on the **Upgrades** page switches what it catches:
 - Everything the DexNull can't catch by hand, such as bosses
 
 ## Crafting
+
+## Claims
+
+In land claimed with a claims mod, it only catches what you could catch by hand. A docked DexNull asks for the player who placed the dock.

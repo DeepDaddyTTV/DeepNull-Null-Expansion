@@ -64,6 +64,8 @@ Blocks from a mod you don't have are red and come first. Until you swap them, th
 
 ## What Is Copied
 
-Only the blocks. What is inside a chest or written on a sign isn't, and neither are liquids or blocks that can't be broken. Crops are placed freshly planted, and farmland is placed as dirt. Kelp and seagrass only go in water that is already there.
+Only the blocks. What is inside a chest or written on a sign isn't, and neither are liquids or blocks that can't be broken. Crops are placed freshly planted, and farmland is placed as dirt. Kelp and seagrass only go in water that is already there. Tall seagrass costs 2 seagrass, and tall kelp and long vines cost one item for each block.
+
+Doors, trapdoors and gates that were open because of a lever or redstone outside the copied area are placed closed. The preview shows them that way too.
 
 ## Crafting

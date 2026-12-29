@@ -153,16 +153,22 @@ public class DripNullItem extends Item implements DockableNull, StyleableNull, U
         }
     }
 
+    @Override
+    public boolean chargesContents() {
+        return true;
+    }
+
     /** The Energy Upgrade: charges the gear in the loadouts. */
     private void charge(MinecraftServer server, ItemStack stack) {
         DripVault vault = DripVaults.peek(server, stack);
         if (vault == null) {
             return;
         }
+        // Just made from a lower tier: the new loadouts come with the first tick, not with the first opening.
         if (vault.size() < loadouts()) {
-            return;
+            vault.prepare(loadouts());
         }
-        if (energyCapacity(vault.upgrades()) > 0 && vault.upgrades().energy() > 0) {
+        if (vault.upgrades().charging() && energyCapacity(vault.upgrades()) > 0 && vault.upgrades().energy() > 0) {
             vault.updateStored(stored -> NullEnergy.charge(this, vault.upgrades(), stored, INTERVAL));
         }
         DripVaults.save(server, stack, vault);

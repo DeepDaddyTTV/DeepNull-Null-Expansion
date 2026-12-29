@@ -9,6 +9,7 @@ import dev.deepdaddyttv.nullexpansion.draft.BlueprintItem;
 import dev.deepdaddyttv.nullexpansion.draft.Build;
 import dev.deepdaddyttv.nullexpansion.draft.BuildCodes;
 import dev.deepdaddyttv.nullexpansion.draft.BuildParts;
+import dev.deepdaddyttv.nullexpansion.draft.BuildPower;
 import dev.deepdaddyttv.nullexpansion.draft.BuildRef;
 import dev.deepdaddyttv.nullexpansion.draft.BuildRules;
 import dev.deepdaddyttv.nullexpansion.draft.Builds;
@@ -47,10 +48,12 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.StairBlock;
+import net.minecraft.world.level.block.state.properties.AttachFace;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.block.state.properties.Half;
+import net.minecraft.world.level.block.state.properties.RedstoneSide;
 import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraft.world.level.block.state.properties.WallSide;
 import net.minecraft.world.phys.BlockHitResult;
@@ -348,6 +351,98 @@ final class DraftNullGameTests {
         });
     }
 
+    /** Their lower or upper parts have no item of their own. */
+    static void tallPlantsArePlaced(GameTestHelper helper) {
+        int flags = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
+        BlockState[][] columns = {
+                {Blocks.KELP_PLANT.defaultBlockState(), Blocks.KELP_PLANT.defaultBlockState(), Blocks.KELP.defaultBlockState()},
+                {Blocks.TALL_SEAGRASS.defaultBlockState(), Blocks.TALL_SEAGRASS.defaultBlockState().setValue(BlockStateProperties.DOUBLE_BLOCK_HALF, DoubleBlockHalf.UPPER)},
+                {},
+                {Blocks.WEEPING_VINES.defaultBlockState(), Blocks.WEEPING_VINES_PLANT.defaultBlockState(), Blocks.WEEPING_VINES_PLANT.defaultBlockState()}};
+        Build build = copied(helper, new Vec3i(4, 3, 1), corner -> {
+            for (int x = 0; x < columns.length; x++) {
+                for (int y = 0; y < columns[x].length; y++) {
+                    helper.getLevel().setBlock(helper.absolutePos(corner.offset(x, y, 0)), columns[x][y], flags);
+                }
+            }
+        });
+        helper.assertTrue(needed(build, Items.KELP) == 3 && needed(build, Items.SEAGRASS) == 2 && needed(build, Items.WEEPING_VINES) == 3, "Every part is needed: " + BuildRules.itemsFor(build));
+        for (int y = 0; y <= 3; y++) {
+            for (int x = 0; x <= 3; x++) {
+                for (int z = 0; z <= 2; z++) {
+                    boolean water = y > 0 && z == 1 && (x == 1 || x == 2);
+                    helper.getLevel().setBlock(helper.absolutePos(new BlockPos(x, y, z)), (water ? Blocks.WATER : Blocks.STONE).defaultBlockState(), flags);
+                }
+            }
+        }
+        helper.setBlock(new BlockPos(4, 4, 1), Blocks.NETHERRACK);
+        ServerPlayer player = holding(helper, draft(DeepNullTier.IRON));
+        store(helper, player.getMainHandItem(), "Plants", build);
+        player.getInventory().add(new ItemStack(Items.KELP, 4));
+        player.getInventory().add(new ItemStack(Items.SEAGRASS, 4));
+        player.getInventory().add(new ItemStack(Items.WEEPING_VINES, 4));
+        anchor(helper, player, new BlockPos(1, 1, 1));
+        rightClick(helper, player);
+        helper.succeedWhen(() -> {
+            helper.assertFalse(DraftPlacing.isPlacing(player), "Done");
+            for (int x = 0; x < columns.length; x++) {
+                for (int y = 0; y < columns[x].length; y++) {
+                    helper.assertBlockPresent(columns[x][y].getBlock(), new BlockPos(1 + x, 1 + y, 1));
+                }
+            }
+            helper.assertTrue(player.getInventory().countItem(Items.KELP) == 1 && player.getInventory().countItem(Items.SEAGRASS) == 2
+                    && player.getInventory().countItem(Items.WEEPING_VINES) == 1, "All of them are paid for");
+        });
+    }
+
+    /** The preview shows a door as it will stand. */
+    static void previewKnowsWhatPowersADoor(GameTestHelper helper) {
+        BlockState door = Blocks.IRON_DOOR.defaultBlockState().setValue(BlockStateProperties.OPEN, true).setValue(BlockStateProperties.POWERED, true);
+        BlockState gate = Blocks.OAK_FENCE_GATE.defaultBlockState().setValue(BlockStateProperties.OPEN, true).setValue(BlockStateProperties.POWERED, true);
+        BlockState wire = Blocks.REDSTONE_WIRE.defaultBlockState().setValue(BlockStateProperties.POWER, 15)
+                .setValue(BlockStateProperties.EAST_REDSTONE, RedstoneSide.SIDE).setValue(BlockStateProperties.WEST_REDSTONE, RedstoneSide.SIDE);
+        BlockState lever = Blocks.LEVER.defaultBlockState().setValue(BlockStateProperties.ATTACH_FACE, AttachFace.FLOOR).setValue(BlockStateProperties.POWERED, true);
+        BlockState button = Blocks.STONE_BUTTON.defaultBlockState().setValue(BlockStateProperties.ATTACH_FACE, AttachFace.FLOOR).setValue(BlockStateProperties.POWERED, true);
+        BlockState[][] rows = {{gate, wire, wire, lever}, {gate, wire, wire}, {gate, button}, {gate.setValue(BlockStateProperties.POWERED, false)}, {door, lever}};
+        // Wires would work out their power again when they are placed
+        int flags = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SKIP_ON_PLACE;
+        boolean[] open = {true, false, false, true, true};
+        for (int row = 0; row < rows.length; row++) {
+            BlockState[] blocks = rows[row];
+            Build build = copied(helper, new Vec3i(4, 2, 1), corner -> {
+                for (int x = 0; x < blocks.length; x++) {
+                    helper.setBlock(corner.offset(x, -1, 0), Blocks.STONE);
+                    helper.getLevel().setBlock(helper.absolutePos(corner.offset(x, 0, 0)), blocks[x], flags);
+                }
+                if (blocks[0].is(Blocks.IRON_DOOR)) {
+                    helper.getLevel().setBlock(helper.absolutePos(corner.above()), blocks[0].setValue(BlockStateProperties.DOUBLE_BLOCK_HALF, DoubleBlockHalf.UPPER), flags);
+                }
+            });
+            BuildPower power = new BuildPower(build);
+            for (int y = 0; y <= (blocks[0].is(Blocks.IRON_DOOR) ? 1 : 0); y++) {
+                BlockPos pos = new BlockPos(0, y, 0);
+                helper.assertValueEqual(power.settled(pos, power.getBlockState(pos)).getValue(BlockStateProperties.OPEN), open[row], "Open in row " + row + " at height " + y);
+            }
+        }
+        helper.succeed();
+    }
+
+    static void renamingAChangedListIsRefused(GameTestHelper helper) {
+        ItemStack stack = draft(DeepNullTier.REDSTONE);
+        ServerPlayer player = holding(helper, stack);
+        store(helper, stack, "Hut", hut(helper));
+        store(helper, stack, "Shed", hut(helper));
+        DraftMenu menu = opened(helper, player);
+        int seen = menu.subject();
+        menu.clickMenuButton(player, menu.on(DraftMenu.BUTTON_DELETE));
+        menu.rename(seen, 0, "Castle");
+        helper.assertTrue(vault(helper, stack).builds().size() == 1 && !vault(helper, stack).builds().getFirst().name().equals("Castle"), "Another build never gets the name");
+        helper.assertTrue(menu.notice().getString().equals(Component.translatable("nullexpansion.draft.notice.rename_dropped").getString()), "The player is told: " + menu.notice());
+        menu.rename(menu.subject(), 0, "Castle");
+        helper.assertTrue(vault(helper, stack).builds().getFirst().name().equals("Castle"), "With the new list it works");
+        helper.succeed();
+    }
+
     static void nothingStaysInUse(GameTestHelper helper) {
         BlockState bed = Blocks.BLUE_BED.defaultBlockState().setValue(BlockStateProperties.OCCUPIED, true);
         helper.assertFalse(BuildRules.placed(bed).getValue(BlockStateProperties.OCCUPIED), "Nobody sleeps in the new bed");
@@ -550,7 +645,7 @@ final class DraftNullGameTests {
             helper.assertTrue(after.name().equals("Hut") && after.equals(stack.get(ModComponents.DRAFT_LINK.get()).placing().orElse(null)), "The preview shows it too");
             menu.swap(Identifier.withDefaultNamespace("oak_planks"), Blocks.WATER);
             helper.assertTrue(after.equals(vault(helper, stack).selected()), "Water isn't a block to build with");
-            menu.rename(0, "  Cabin ");
+            menu.rename(menu.subject(), 0, "  Cabin ");
             menu.clickMenuButton(player, menu.on(DraftMenu.BUTTON_UNDO));
             menu.broadcastChanges();
             helper.assertTrue(menu.selected().equals(before.named("Cabin")) && !menu.canUndo(), "Undo keeps the new name");
@@ -655,7 +750,7 @@ final class DraftNullGameTests {
         store(helper, stack, "Hut", hut(helper));
         anchor(helper, player, new BlockPos(1, 1, 1));
         DraftMenu menu = opened(helper, player);
-        menu.rename(0, "Shed");
+        menu.rename(menu.subject(), 0, "Shed");
         helper.assertTrue(stack.get(ModComponents.DRAFT_LINK.get()).placing().orElseThrow().name().equals("Shed"), "The preview has the new name");
         menu.clickMenuButton(player, menu.on(DraftMenu.BUTTON_DELETE));
         menu.broadcastChanges();

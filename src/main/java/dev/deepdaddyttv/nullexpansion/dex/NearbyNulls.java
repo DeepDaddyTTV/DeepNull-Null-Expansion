@@ -1,5 +1,6 @@
 package dev.deepdaddyttv.nullexpansion.dex;
 
+import com.mojang.authlib.GameProfile;
 import dev.deepdaddyttv.deepnullreforged.block.entity.DeepNullDockBlockEntity;
 import dev.deepdaddyttv.deepnullreforged.inventory.DeepNullInventory;
 import dev.deepdaddyttv.deepnullreforged.item.DeepNullItem;
@@ -32,6 +33,7 @@ public final class NearbyNulls {
     /** The dock of a docked Null, and the ones it works with. */
     private @Nullable DeepNullDockBlockEntity dock;
     private List<DeepNullDockBlockEntity> docks = List.of();
+    private boolean filled;
 
     private NearbyNulls(@Nullable Player player) {
         this.player = player;
@@ -112,6 +114,11 @@ public final class NearbyNulls {
         return found >= enough ? enough : found + count(wanted, enough - found);
     }
 
+    /** Who the work is done for: the player, or whoever placed the dock. */
+    GameProfile user() {
+        return player != null ? player.getGameProfile() : dock == null || dock.getOwner() == null ? MobLoot.FARMER : new GameProfile(dock.getOwner(), MobLoot.FARMER.name());
+    }
+
     /** One item from the player's own inventory if they have it, otherwise from a DeepNull. */
     public boolean takeOne(Predicate<ItemStack> wanted) {
         if (player != null) {
@@ -134,6 +141,7 @@ public final class NearbyNulls {
             return false;
         }
         insert(stack, false);
+        filled = true;
         return true;
     }
 
@@ -156,6 +164,13 @@ public final class NearbyNulls {
             }
         }
         return left;
+    }
+
+    /** Whether anything was stored or poured since the last time this was asked. */
+    boolean takeFilled() {
+        boolean was = filled;
+        filled = false;
+        return was;
     }
 
     // ---- in a dock ----
@@ -227,6 +242,7 @@ public final class NearbyNulls {
             for (DeepNullInventory inventory : fluidNulls) {
                 if (inventory.hasMatchingFluidSlotWithRoom(fluid) == matching && inventory.fillFluid(fluid, true) == fluid.getAmount()) {
                     inventory.fillFluid(fluid, false);
+                    filled = true;
                     return true;
                 }
             }

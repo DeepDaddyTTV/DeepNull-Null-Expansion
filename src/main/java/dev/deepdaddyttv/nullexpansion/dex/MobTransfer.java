@@ -112,7 +112,7 @@ public final class MobTransfer {
         if (level.getDifficulty() == Difficulty.PEACEFUL && !type.isAllowedInPeaceful()) {
             return message("peaceful", name);
         }
-        if (!level.isLoaded(BlockPos.containing(position)) || !level.mayInteract(player, BlockPos.containing(position))) {
+        if (!level.isLoaded(BlockPos.containing(position))) {
             return message("no_room", name);
         }
         Mob mob = Mobs.create(level, stored, position);
@@ -131,6 +131,9 @@ public final class MobTransfer {
         mob.setYHeadRot(facing);
         mob.setYBodyRot(facing);
         mob.setPersistenceRequired();
+        if (!Claims.mayRelease(player, mob.blockPosition())) {
+            return message("not_allowed", name);
+        }
         if (!level.addFreshEntity(mob)) {
             return message("not_released", name);
         }

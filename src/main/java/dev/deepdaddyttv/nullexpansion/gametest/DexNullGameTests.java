@@ -53,9 +53,12 @@ import net.minecraft.world.MenuProvider;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.NeoForgeMod;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.registries.RegisterEvent;
 import net.neoforged.neoforge.server.loading.ServerModLoader;
@@ -397,6 +400,58 @@ final class DexNullGameTests {
         Mob other = spawn(helper, EntityType.COW);
         run(helper, player, stack, NullUpgrade.NET);
         helper.assertTrue(other.isAlive(), "Not without Bait");
+        helper.succeed();
+    }
+
+    /** Claims mods stop these two events. */
+    static void claimsKeepTheirMobs(GameTestHelper helper) {
+        ServerPlayer player = player(helper);
+        ItemStack stack = worker(helper, NullUpgrade.NET, "cow", 1);
+        player.setItemInHand(InteractionHand.MAIN_HAND, stack);
+        ItemStack bait = bait(player, 2);
+        Mob cow = spawn(helper, EntityType.COW);
+        BlockPos claimed = helper.absolutePos(MOB);
+        Consumer<PlayerInteractEvent.EntityInteract> guard = event -> {
+            if (event.getTarget() == cow) {
+                helper.assertTrue(event.getEntity().getUUID().equals(player.getUUID()) && event.getItemStack().is(ModItems.BAIT.get()), "It asks for the player with Bait");
+                event.setCanceled(true);
+            }
+        };
+        Consumer<BlockEvent.EntityPlaceEvent> land = event -> event.setCanceled(event.isCanceled() || event.getPos().equals(claimed));
+        NeoForge.EVENT_BUS.addListener(PlayerInteractEvent.EntityInteract.class, guard);
+        NeoForge.EVENT_BUS.addListener(BlockEvent.EntityPlaceEvent.class, land);
+        try {
+            run(helper, player, stack, NullUpgrade.NET);
+            helper.assertTrue(cow.isAlive() && bait.getCount() == 2 && count(vault(helper, stack)) == 1, "A claimed mob stays, and so does the Bait");
+            clickFloor(helper, player, MOB);
+            helper.assertTrue(count(vault(helper, stack)) == 1 && helper.getLevel().getBlockState(claimed).isAir(), "No mob is let out in a claim");
+        } finally {
+            NeoForge.EVENT_BUS.unregister(guard);
+            NeoForge.EVENT_BUS.unregister(land);
+        }
+        run(helper, player, stack, NullUpgrade.NET);
+        helper.assertTrue(cow.isRemoved() && bait.getCount() == 1 && count(vault(helper, stack)) == 2, "Without the claim it is caught");
+        clickFloor(helper, player, MOB);
+        helper.assertTrue(count(vault(helper, stack)) == 1, "And can be let out");
+        helper.succeed();
+    }
+
+    /** Two docked copies share the mobs. Only one of them has food next to it. */
+    static void linkedNullsTakeTurns(GameTestHelper helper) {
+        ItemStack stack = worker(helper, NullUpgrade.BREEDING, "cow", 2);
+        var alone = dock(helper, DOCK, stack.copy());
+        var fed = dock(helper, new BlockPos(5, 1, 5), stack.copy());
+        var food = dock(helper, new BlockPos(6, 1, 5), deepNull(helper, Items.WHEAT, 11));
+        DexVault vault = vault(helper, stack);
+        vault.makeDue(NullUpgrade.BREEDING, helper.getLevel().getGameTime());
+        for (int round = 0; round < 3; round++) {
+            for (var dock : List.of(alone, fed)) {
+                ItemStack docked = dock.getStoredDeepNull();
+                ((DexNullItem) docked.getItem()).dockedTick(helper.getLevel(), dock.getBlockPos(), dock, docked);
+            }
+        }
+        helper.assertValueEqual(count(vault), 3, "The one with food bred once, although the other was asked first");
+        helper.assertValueEqual(stored(food.createInventory(), Items.WHEAT), 9, "For two wheat");
         helper.succeed();
     }
 
