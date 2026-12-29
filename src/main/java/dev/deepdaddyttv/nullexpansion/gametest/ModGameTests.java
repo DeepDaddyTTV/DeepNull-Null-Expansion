@@ -182,6 +182,7 @@ public final class ModGameTests {
         test("draft_null/other_text_is_no_code", DraftNullGameTests::otherTextIsNoCode);
         test("draft_null/turning_moves_blocks_and_their_faces", DraftNullGameTests::turningMovesBlocksAndTheirFaces);
         test("draft_null/nothing_is_free", DraftNullGameTests::nothingIsFree);
+        test("draft_null/signs_ask_for_no_text", DraftNullGameTests::signsAskForNoText);
         test("draft_null/water_plants_bring_no_water", DraftNullGameTests::waterPlantsBringNoWater);
         test("draft_null/tall_plants_are_placed", DraftNullGameTests::tallPlantsArePlaced);
         test("draft_null/preview_knows_what_powers_a_door", DraftNullGameTests::previewKnowsWhatPowersADoor);
