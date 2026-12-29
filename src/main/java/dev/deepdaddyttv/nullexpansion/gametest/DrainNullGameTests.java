@@ -9,12 +9,14 @@ import dev.deepdaddyttv.nullexpansion.drain.CarriedXp;
 import dev.deepdaddyttv.nullexpansion.drain.Drain;
 import dev.deepdaddyttv.nullexpansion.drain.DrainMenu;
 import dev.deepdaddyttv.nullexpansion.drain.DrainNullItem;
+import dev.deepdaddyttv.nullexpansion.drain.LiquidXp;
 import dev.deepdaddyttv.nullexpansion.drain.PlayerXp;
 import dev.deepdaddyttv.nullexpansion.menu.NullMenu;
 import dev.deepdaddyttv.nullexpansion.NullExpansionConfig;
 import dev.deepdaddyttv.nullexpansion.registry.ModFluids;
 import dev.deepdaddyttv.nullexpansion.registry.ModItems;
 import net.fabricmc.fabric.api.tag.convention.v2.ConventionalFluidTags;
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidConstants;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorage;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariantAttributes;
@@ -90,6 +92,61 @@ final class DrainNullGameTests {
         } finally {
             NullExpansionConfig.LIQUID_XP.set(before);
         }
+    }
+
+    /** Gives out water, at a rate of its own, as if it were another mod's liquid XP. */
+    static void anotherFluidComesOut(GameTestHelper helper) {
+        String output = NullExpansionConfig.LIQUID_XP_OUTPUT.get();
+        List<? extends String> rates = NullExpansionConfig.LIQUID_XP_RATES.get();
+        FluidVariant own = FluidVariant.of(ModFluids.LIQUID_XP.get());
+        FluidVariant water = FluidVariant.of(Fluids.WATER);
+        final long droplets = FluidConstants.BUCKET / 1000;
+        try {
+            for (String unknown : List.of("gone:liquid_xp", "not an id", "", "minecraft:empty", "minecraft:flowing_water")) {
+                NullExpansionConfig.LIQUID_XP_OUTPUT.set(unknown);
+                helper.assertTrue(LiquidXp.output() == ModFluids.LIQUID_XP.get(), "Its own instead of \"" + unknown + "\"");
+            }
+            NullExpansionConfig.LIQUID_XP_OUTPUT.set("minecraft:water");
+            for (int rate : new int[]{10, 20, 25, 8, 1}) {
+                NullExpansionConfig.LIQUID_XP_RATES.set(List.of("broken", "minecraft:water=0", "minecraft:water=3", "#minecraft:water=" + rate));
+                int each = 1000 / rate;
+                ItemStack drain = drain(DeepNullTier.REDSTONE, 2 * each + 7);
+                ServerPlayer player = SharedGameTests.player(helper, "Other");
+                player.setItemInHand(InteractionHand.MAIN_HAND, drain);
+                DrainMenu menu = opened(helper, player);
+                helper.assertTrue(menu.fluid() == Fluids.WATER, "The screen shows it");
+                menu.setCarried(new ItemStack(Items.BUCKET));
+                helper.assertTrue(menu.clickMenuButton(player, DrainMenu.BUTTON_FILL) && menu.getCarried().is(Items.WATER_BUCKET) && points(drain) == each + 7, "A bucket takes " + each + " points");
+                helper.assertTrue(menu.clickMenuButton(player, DrainMenu.BUTTON_POUR) && menu.getCarried().is(Items.BUCKET) && points(drain) == 2 * each + 7, "And gives them back");
+                menu.setCarried(new ItemStack(ModFluids.LIQUID_XP_BUCKET.get()));
+                helper.assertTrue(menu.clickMenuButton(player, DrainMenu.BUTTON_POUR) && points(drain) == 2 * each + 57, "Its own still goes in, 50 points a bucket");
+                menu.setCarried(ItemStack.EMPTY);
+
+                player.closeContainer();
+
+                var dock = dock(helper, new BlockPos(1, 1, 1), drain);
+                var tank = (SlottedStorage<FluidVariant>) FluidStorage.SIDED.find(helper.getLevel(), dock.getBlockPos(), Direction.UP);
+                drain = dock.getStoredDeepNull();
+                helper.assertTrue(tank.getSlot(0).getResource().equals(water) && tank.getSlot(0).getAmount() == (2L * each + 57) * rate * droplets, "Pipes see it, at its rate");
+                helper.assertTrue(tank.getSlot(0).getCapacity() == 32_000L * rate * droplets, "The room depends on the fluid");
+                long before = Drain.of(drain).millibuckets();
+                try (Transaction transaction = Transaction.openOuter()) {
+                    helper.assertValueEqual(tank.extract(own, 1000 * droplets, transaction), 0L, "Only what the config says comes out");
+                    long out = 0;
+                    long in = 0;
+                    for (int amount = 1; amount <= 30; amount++) {
+                        out += tank.extract(water, amount * droplets, transaction);
+                        in += tank.insert(water, amount * droplets, transaction);
+                    }
+                    helper.assertTrue(out == in && out > 0 && Drain.of(drain).millibuckets() == before, "Small amounts neither make nor lose XP");
+                    transaction.commit();
+                }
+            }
+        } finally {
+            NullExpansionConfig.LIQUID_XP_OUTPUT.set(output);
+            NullExpansionConfig.LIQUID_XP_RATES.set(rates);
+        }
+        helper.succeed();
     }
 
     static void levelsAndPointsAgree(GameTestHelper helper) {
