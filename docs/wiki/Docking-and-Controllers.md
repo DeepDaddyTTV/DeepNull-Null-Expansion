@@ -12,7 +12,7 @@ Every Null here fits in DeepNull Reforged's [Docking Station](https://deepdaddyt
 | [DepotNull](DepotNull) | Hoppers and pipes put items in and take them out |
 | [DrinkNull](DrinkNull) | Hoppers and pipes put potions in and take them out. It can [brew](Auto-Brew-Upgrade) more. |
 | [DeskNull](DeskNull) | Up to Gold, hoppers and pipes put books in and take them out. From Diamond up they only put books in. |
-| [DrainNull](DrainNull) | Pipes fill it with liquid XP |
+| [DrainNull](DrainNull) | Pipes fill it with liquid XP and take it out |
 | [DiscNull](DiscNull) | It plays for everyone nearby. Hoppers and pipes put discs in and take them out. |
 | [DraftNull](DraftNull) | You can import, export and change builds. Take it out to place one. |
 
