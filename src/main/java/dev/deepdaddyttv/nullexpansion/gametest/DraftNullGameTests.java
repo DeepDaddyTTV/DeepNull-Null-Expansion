@@ -322,6 +322,27 @@ final class DraftNullGameTests {
         });
     }
 
+    static void signsAskForNoText(GameTestHelper helper) {
+        Build build = copied(helper, new Vec3i(2, 1, 1), corner -> {
+            helper.setBlock(corner, Blocks.OAK_SIGN);
+            helper.setBlock(corner.east(), Blocks.OAK_SIGN);
+        });
+        ServerPlayer player = holding(helper, draft(DeepNullTier.IRON));
+        store(helper, player.getMainHandItem(), "Signs", build);
+        helper.setBlock(new BlockPos(1, 0, 1), Blocks.STONE);
+        helper.setBlock(new BlockPos(2, 0, 1), Blocks.STONE);
+        player.getInventory().add(new ItemStack(Items.OAK_SIGN, 4));
+        anchor(helper, player, new BlockPos(1, 1, 1));
+        rightClick(helper, player);
+        helper.succeedWhen(() -> {
+            helper.assertFalse(DraftPlacing.isPlacing(player), "Done");
+            for (int x = 1; x <= 2; x++) {
+                helper.assertBlockPresent(Blocks.OAK_SIGN, new BlockPos(x, 1, 1));
+            }
+            helper.assertFalse(player.entityTags().contains(SharedGameTests.SIGN_OPENED), "Placing a build opens no sign for writing");
+        });
+    }
+
     static void waterPlantsBringNoWater(GameTestHelper helper) {
         Build build = copied(helper, new Vec3i(3, 1, 1), corner -> {
             Block[] row = {Blocks.KELP, Blocks.SEAGRASS, Blocks.SEAGRASS};
