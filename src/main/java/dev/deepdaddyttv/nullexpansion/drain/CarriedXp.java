@@ -23,7 +23,7 @@ public final class CarriedXp {
         Inventory inventory = player.getInventory();
         for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
             ItemStack stack = inventory.getItem(slot);
-            if (stack.getItem() instanceof DrainNullItem && Drain.of(stack).pool().map(seen::add).orElse(true)) {
+            if (stack.getItem() instanceof DrainNullItem && Drain.of(stack).id().map(seen::add).orElse(true)) {
                 found.add(stack);
             }
         }

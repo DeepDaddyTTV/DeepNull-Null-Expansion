@@ -567,6 +567,13 @@ final class UpgradeGameTests {
         helper.assertValueEqual(Drain.of(first).points(), 40L, "Spending it in one takes it from both");
         item.setUpgrade(server(helper), second, NullUpgrade.ENDER, ItemStack.EMPTY);
         helper.assertTrue(Drain.of(second).points() == 7 && Drain.of(first).points() == 40, "Its own XP comes back");
+        item.setUpgrade(server(helper), second, NullUpgrade.MEND, card(NullUpgrade.MEND));
+        item.setUpgrade(server(helper), second, NullUpgrade.ENDER, linked);
+        helper.assertTrue(!Drain.of(second).mend(), "Linked DrainNulls share their upgrades");
+        Drain.of(second).withCollect(false).set(second);
+        helper.assertTrue(!Drain.of(first).collect(), "And their settings");
+        item.setUpgrade(server(helper), second, NullUpgrade.ENDER, ItemStack.EMPTY);
+        helper.assertTrue(Drain.of(second).mend() && Drain.of(second).collect(), "Its own Mend Upgrade and settings come back");
         helper.succeed();
     }
 

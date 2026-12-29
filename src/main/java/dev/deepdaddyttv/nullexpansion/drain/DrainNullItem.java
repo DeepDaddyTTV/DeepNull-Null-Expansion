@@ -115,7 +115,7 @@ public class DrainNullItem extends Item implements DockableNull, StyleableNull, 
         return UPGRADES;
     }
 
-    /** Its upgrades are kept on the item. */
+    /** Its upgrades are saved with its XP, in {@link Drain}. */
     @Override
     public @Nullable Upgrades upgrades(MinecraftServer server, ItemStack stack, boolean create) {
         Upgrades upgrades = new Upgrades();
@@ -151,19 +151,15 @@ public class DrainNullItem extends Item implements DockableNull, StyleableNull, 
 
     @Override
     public UUID contentsId(MinecraftServer server, ItemStack stack) {
-        Drain drain = Drain.of(stack);
-        if (drain.pool().isEmpty()) {
-            drain = drain.withPool(UUID.randomUUID());
-            drain.set(stack);
-        }
-        return drain.pool().get();
+        Drain.of(stack).set(stack);
+        return Drain.of(stack).id().orElseThrow();
     }
 
     @Override
     public void useContents(MinecraftServer server, ItemStack stack, UUID id) {
-        Long amount = DrainPools.get().amount(id);
-        if (amount != null) {
-            Drain.of(stack).withPool(id).withMillibuckets(amount).set(stack);
+        Drain drain = DrainVaults.get().find(id);
+        if (drain != null) {
+            drain.set(stack);
         }
     }
 
@@ -207,7 +203,7 @@ public class DrainNullItem extends Item implements DockableNull, StyleableNull, 
         for (DeepNullDockBlockEntity dock : docks) {
             if (dock.getStoredDeepNull().getItem() instanceof DrainNullItem) {
                 Drain drain = Drain.of(dock.getStoredDeepNull());
-                points += drain.pool().isEmpty() || seen.add(drain.pool().get()) ? drain.points() : 0;
+                points += drain.id().isEmpty() || seen.add(drain.id().get()) ? drain.points() : 0;
             }
         }
         return points;

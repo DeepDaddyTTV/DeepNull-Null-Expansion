@@ -144,6 +144,7 @@ public final class ModGameTests {
         test("drain_null/a_full_drain_null_takes_no_more", DrainNullGameTests::aFullDrainNullTakesNoMore);
         test("drain_null/a_full_emerald_drain_null_loses_nothing", DrainNullGameTests::aFullEmeraldDrainNullLosesNothing);
         test("drain_null/the_screen_shows_what_is_stored", DrainNullGameTests::theScreenShowsWhatIsStored);
+        test("drain_null/the_xp_is_in_the_world", DrainNullGameTests::theXpIsInTheWorld);
         test("drain_null/orbs_go_in_first", DrainNullGameTests::orbsGoInFirst);
         test("drain_null/mending_comes_before_the_drain_null", DrainNullGameTests::mendingComesBeforeTheDrainNull);
         test("drain_null/anvils_take_stored_xp", DrainNullGameTests::anvilsTakeStoredXp);
