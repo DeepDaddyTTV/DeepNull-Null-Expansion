@@ -325,6 +325,7 @@
   "nullexpansion.draft.placed.there": "Already there: %s.",
   "nullexpansion.draft.placed.not_enough": "Not enough items: %s.",
   "nullexpansion.draft.placed.in_the_way": "Something in the way: %s.",
+  "nullexpansion.draft.placed.needs_water": "Needs water: %s.",
   "nullexpansion.draft.placed.missing": "Can't be placed: %s.",
   "nullexpansion.draft.placed.unsupported": "Nothing to hold on to: %s.",
   "nullexpansion.draft.placed.forbidden": "Out of reach or protected: %s.",

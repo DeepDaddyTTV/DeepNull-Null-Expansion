@@ -314,6 +314,75 @@ final class DraftNullGameTests {
         });
     }
 
+    static void waterPlantsBringNoWater(GameTestHelper helper) {
+        Build build = copied(helper, new Vec3i(3, 1, 1), corner -> {
+            Block[] row = {Blocks.KELP, Blocks.SEAGRASS, Blocks.SEAGRASS};
+            for (int x = 0; x < row.length; x++) {
+                helper.getLevel().setBlock(helper.absolutePos(corner.east(x)), row[x].defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+            }
+        });
+        ServerPlayer player = holding(helper, draft(DeepNullTier.IRON));
+        store(helper, player.getMainHandItem(), "Reef", build);
+        player.getInventory().add(new ItemStack(Items.KELP, 4));
+        player.getInventory().add(new ItemStack(Items.SEAGRASS, 4));
+        for (int x = 1; x <= 3; x++) {
+            helper.setBlock(new BlockPos(x, 0, 1), Blocks.DIRT);
+        }
+        // Water for the last one only
+        for (BlockPos wall : new BlockPos[]{new BlockPos(4, 1, 1), new BlockPos(3, 1, 0), new BlockPos(3, 1, 2)}) {
+            helper.setBlock(wall, Blocks.STONE);
+        }
+        helper.getLevel().setBlock(helper.absolutePos(new BlockPos(3, 1, 1)), Blocks.WATER.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+        anchor(helper, player, new BlockPos(1, 1, 1));
+        rightClick(helper, player);
+        helper.succeedWhen(() -> {
+            helper.assertFalse(DraftPlacing.isPlacing(player), "Done");
+            helper.assertBlockPresent(Blocks.SEAGRASS, new BlockPos(3, 1, 1));
+            helper.assertTrue(helper.getBlockState(new BlockPos(1, 1, 1)).getFluidState().isEmpty() && !helper.getBlockState(new BlockPos(1, 1, 1)).is(Blocks.KELP)
+                    && !helper.getBlockState(new BlockPos(2, 1, 1)).is(Blocks.SEAGRASS), "Nothing grows on dry land");
+            helper.assertTrue(player.getInventory().countItem(Items.KELP) == 4 && player.getInventory().countItem(Items.SEAGRASS) == 3, "Only the placed one is paid for");
+        });
+    }
+
+    static void nothingStaysInUse(GameTestHelper helper) {
+        BlockState bed = Blocks.BLUE_BED.defaultBlockState().setValue(BlockStateProperties.OCCUPIED, true);
+        helper.assertFalse(BuildRules.placed(bed).getValue(BlockStateProperties.OCCUPIED), "Nobody sleeps in the new bed");
+        helper.assertFalse(BuildRules.placed(Blocks.STONE_BUTTON.defaultBlockState().setValue(BlockStateProperties.POWERED, true)).getValue(BlockStateProperties.POWERED), "The button isn't pressed");
+        helper.assertTrue(BuildRules.placed(Blocks.LEVER.defaultBlockState().setValue(BlockStateProperties.POWERED, true)).getValue(BlockStateProperties.POWERED), "A lever stays on");
+        helper.assertFalse(BuildRules.placed(Blocks.FURNACE.defaultBlockState().setValue(BlockStateProperties.LIT, true)).getValue(BlockStateProperties.LIT), "The furnace is out");
+        helper.assertTrue(BuildRules.placed(Blocks.CAMPFIRE.defaultBlockState()).getValue(BlockStateProperties.LIT), "A campfire burns");
+        Build build = copied(helper, new Vec3i(4, 2, 2), corner -> {
+            BlockState[] row = {bed, Blocks.REDSTONE_LAMP.defaultBlockState().setValue(BlockStateProperties.LIT, true),
+                    Blocks.REDSTONE_WIRE.defaultBlockState().setValue(BlockStateProperties.POWER, 15),
+                    Blocks.IRON_DOOR.defaultBlockState().setValue(BlockStateProperties.OPEN, true).setValue(BlockStateProperties.POWERED, true)};
+            for (int x = 0; x < row.length; x++) {
+                helper.setBlock(corner.offset(x, -1, 1), Blocks.STONE);
+                helper.getLevel().setBlock(helper.absolutePos(corner.offset(x, 0, 1)), row[x], Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+            }
+        });
+        ServerPlayer player = holding(helper, draft(DeepNullTier.IRON));
+        store(helper, player.getMainHandItem(), "Room", build);
+        for (Item item : new Item[]{Items.BLUE_BED, Items.REDSTONE_LAMP, Items.REDSTONE, Items.IRON_DOOR}) {
+            player.getInventory().add(new ItemStack(item));
+        }
+        for (BlockPos floor : BlockPos.betweenClosed(1, 0, 1, 4, 0, 2)) {
+            helper.setBlock(floor.immutable(), Blocks.STONE);
+        }
+        anchor(helper, player, new BlockPos(1, 1, 1));
+        rightClick(helper, player);
+        helper.succeedWhen(() -> {
+            helper.assertFalse(DraftPlacing.isPlacing(player), "Done");
+            helper.assertBlockPresent(Blocks.BLUE_BED, new BlockPos(1, 1, 2));
+            helper.assertBlockPresent(Blocks.REDSTONE_LAMP, new BlockPos(2, 1, 2));
+            helper.assertBlockPresent(Blocks.REDSTONE_WIRE, new BlockPos(3, 1, 2));
+            helper.assertBlockPresent(Blocks.IRON_DOOR, new BlockPos(4, 1, 2));
+            helper.assertFalse(helper.getBlockState(new BlockPos(1, 1, 2)).getValue(BlockStateProperties.OCCUPIED), "The bed is free");
+            helper.assertFalse(helper.getBlockState(new BlockPos(2, 1, 2)).getValue(BlockStateProperties.LIT), "The lamp has no power");
+            helper.assertTrue(helper.getBlockState(new BlockPos(3, 1, 2)).getValue(BlockStateProperties.POWER) == 0, "The wire has no power");
+            helper.assertFalse(helper.getBlockState(new BlockPos(4, 1, 2)).getValue(BlockStateProperties.OPEN), "The iron door closed");
+        });
+    }
+
     static void placingTakesFromInventoryAndDeepNulls(GameTestHelper helper) {
         ItemStack stack = draft(DeepNullTier.REDSTONE);
         ServerPlayer player = holding(helper, stack);

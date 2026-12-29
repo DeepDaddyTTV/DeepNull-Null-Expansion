@@ -13,6 +13,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.SolidBucketItem;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
@@ -49,6 +51,7 @@ public final class DraftPlacing {
         WAITS("unsupported"),
         NOT_ENOUGH("not_enough"),
         IN_THE_WAY("in_the_way"),
+        NEEDS_WATER("needs_water"),
         MISSING_MOD("missing"),
         FORBIDDEN("forbidden");
 
@@ -190,6 +193,9 @@ public final class DraftPlacing {
         if (isInTheWay(level, block, pos) || !level.isUnobstructed(state, pos, CollisionContext.empty())) {
             return Result.IN_THE_WAY;
         }
+        if (BuildRules.growsInWater(state) && !(level.getFluidState(pos).is(Fluids.WATER) && (other == null || level.getFluidState(other).is(Fluids.WATER)))) {
+            return Result.NEEDS_WATER;
+        }
         if (!state.canSurvive(level, pos)) {
             return Result.WAITS;
         }
@@ -218,6 +224,9 @@ public final class DraftPlacing {
         for (ItemStack needed : cost) {
             for (int taken = 0; taken < needed.getCount(); taken++) {
                 materials.takeOne(stack -> isPlain(stack, needed.getItem()));
+                if (needed.getItem() instanceof SolidBucketItem) {
+                    user.getInventory().placeItemBackInInventory(new ItemStack(Items.BUCKET));
+                }
             }
         }
         // Lets the block set its owner, and doors and beds add their other half.
@@ -261,6 +270,7 @@ public final class DraftPlacing {
                 BlockState state = level.getBlockState(pos);
                 Block.updateOrDestroy(state, Block.updateFromNeighbourShapes(state, level, pos), level, pos, WITHOUT_NEIGHBOURS);
                 level.updateNeighborsAt(pos, state.getBlock());
+                level.neighborChanged(pos, state.getBlock(), null);
             }
         }
         return unsettled.isEmpty();
@@ -269,7 +279,7 @@ public final class DraftPlacing {
     /** "Placed 175 blocks. Not enough items: 19. In the way: 2." */
     private Component summary() {
         MutableComponent text = Component.translatable(Result.PLACED.key, String.format("%,d", results[Result.PLACED.ordinal()]));
-        for (Result result : new Result[]{Result.THERE, Result.NOT_ENOUGH, Result.IN_THE_WAY, Result.MISSING_MOD, Result.WAITS, Result.FORBIDDEN}) {
+        for (Result result : new Result[]{Result.THERE, Result.NOT_ENOUGH, Result.IN_THE_WAY, Result.NEEDS_WATER, Result.MISSING_MOD, Result.WAITS, Result.FORBIDDEN}) {
             if (results[result.ordinal()] > 0) {
                 text.append(" ").append(Component.translatable(result.key, String.format("%,d", results[result.ordinal()])));
             }

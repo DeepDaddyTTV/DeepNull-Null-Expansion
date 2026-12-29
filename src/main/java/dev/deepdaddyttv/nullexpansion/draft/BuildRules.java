@@ -7,9 +7,11 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.AbstractCauldronBlock;
+import net.minecraft.world.level.block.AbstractFurnaceBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.FlowerPotBlock;
+import net.minecraft.world.level.block.LeverBlock;
 import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.MultifaceBlock;
 import net.minecraft.world.level.block.VineBlock;
@@ -40,6 +42,8 @@ public final class BuildRules {
     private static final Set<String> NOT_PAID_FOR = Set.of("age", "berries", "bloom", "can_summon", "charges", "extended", "eye", "has_book", "has_bottle_0", "has_bottle_1",
             "has_bottle_2", "has_record", "hatch", "honey_level", "hydration", "natural", "stage", "slot_0_occupied", "slot_1_occupied", "slot_2_occupied",
             "slot_3_occupied", "slot_4_occupied", "slot_5_occupied");
+    /** What was going on at the block for a moment. Nothing would end it at the new place. */
+    private static final Set<String> MOMENTARY = Set.of("crafting", "occupied", "power", "sculk_sensor_phase", "shrieking", "tilt", "triggered");
 
     private BuildRules() {
     }
@@ -101,8 +105,13 @@ public final class BuildRules {
         return list;
     }
 
-    /** The block as it is after placing it by hand: empty, not grown, and dry. */
-    static BlockState placed(BlockState state) {
+    /** Plants such as kelp, which are full of water. They can only be placed in water, or they would bring it along for free. */
+    static boolean growsInWater(BlockState state) {
+        return !state.hasProperty(BlockStateProperties.WATERLOGGED) && !state.getFluidState().isEmpty();
+    }
+
+    /** The block as it is after placing it by hand: empty, not grown, dry, and not in use. */
+    public static BlockState placed(BlockState state) {
         if (state.getBlock() instanceof AbstractCauldronBlock) {
             return Blocks.CAULDRON.defaultBlockState();
         }
@@ -111,9 +120,16 @@ public final class BuildRules {
         }
         BlockState placed = state.trySetValue(BlockStateProperties.WATERLOGGED, false).trySetValue(BlockStateProperties.PERSISTENT, true);
         for (Property<?> property : state.getProperties()) {
-            if (NOT_PAID_FOR.contains(property.getName()) || property == BlockStateProperties.LEVEL_COMPOSTER) {
+            if (NOT_PAID_FOR.contains(property.getName()) || MOMENTARY.contains(property.getName()) || property == BlockStateProperties.LEVEL_COMPOSTER) {
                 placed = withFirstValue(placed, property);
             }
+        }
+        if (state.getBlock() instanceof AbstractFurnaceBlock) {
+            placed = placed.trySetValue(BlockStateProperties.LIT, false);
+        }
+        // Doors and the like find out by themselves whether they still have power, and close if not.
+        if (!(state.getBlock() instanceof LeverBlock) && !state.hasProperty(BlockStateProperties.OPEN)) {
+            placed = placed.trySetValue(BlockStateProperties.POWERED, false);
         }
         return placed;
     }
