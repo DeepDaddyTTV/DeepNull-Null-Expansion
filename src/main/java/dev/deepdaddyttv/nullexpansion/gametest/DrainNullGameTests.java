@@ -17,6 +17,7 @@ import dev.deepdaddyttv.nullexpansion.registry.ModItems;
 import net.fabricmc.fabric.api.tag.convention.v2.ConventionalFluidTags;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorage;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariantAttributes;
 import net.fabricmc.fabric.api.transfer.v1.storage.SlottedStorage;
 import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 import net.minecraft.core.BlockPos;
@@ -324,6 +325,7 @@ final class DrainNullGameTests {
         var other = dock(helper, new BlockPos(2, 1, 1), drain(DeepNullTier.IRON, 5));
         FluidVariant xp = FluidVariant.of(ModFluids.LIQUID_XP.get());
         helper.assertTrue(xp.getFluid().builtInRegistryHolder().is(ConventionalFluidTags.EXPERIENCE), "Other mods know it as theirs");
+        helper.assertValueEqual(FluidVariantAttributes.getName(xp).getString(), "Liquid XP", "Its name");
         var pipe = (SlottedStorage<FluidVariant>) FluidStorage.SIDED.find(helper.getLevel(), dock.getBlockPos(), Direction.UP);
         helper.assertTrue(pipe.getSlot(0).getResource().equals(xp) && pipe.getSlot(0).getAmount() == 1200 * 81, "Pipes see what is stored");
         try (Transaction transaction = Transaction.openOuter()) {
