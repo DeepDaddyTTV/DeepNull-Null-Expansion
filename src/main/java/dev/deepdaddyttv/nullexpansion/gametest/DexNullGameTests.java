@@ -429,6 +429,16 @@ final class DexNullGameTests {
             NeoForge.EVENT_BUS.unregister(guard);
             NeoForge.EVENT_BUS.unregister(land);
         }
+        // Some only look at mobs, since no block is placed.
+        Consumer<PlayerInteractEvent.EntityInteract> mobsOnly = event -> event.setCanceled(event.isCanceled() || event.getTarget().blockPosition().equals(claimed));
+        cow.setPos(cow.position().add(2.0D, 0.0D, 0.0D));
+        NeoForge.EVENT_BUS.addListener(PlayerInteractEvent.EntityInteract.class, mobsOnly);
+        try {
+            clickFloor(helper, player, MOB);
+            helper.assertTrue(count(vault(helper, stack)) == 1, "Not when the claim only protects mobs either");
+        } finally {
+            NeoForge.EVENT_BUS.unregister(mobsOnly);
+        }
         run(helper, player, stack, NullUpgrade.NET);
         helper.assertTrue(cow.isRemoved() && bait.getCount() == 1 && count(vault(helper, stack)) == 2, "Without the claim it is caught");
         clickFloor(helper, player, MOB);

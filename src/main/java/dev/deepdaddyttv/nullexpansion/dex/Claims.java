@@ -38,9 +38,15 @@ final class Claims {
         }
     }
 
-    /** Whether this player could build there. */
-    static boolean mayRelease(ServerPlayer player, BlockPos pos) {
+    /**
+     * Whether this player could build there, and use an item on the mob once it is there. Some claims mods only answer
+     * the second question, because no block is placed.
+     *
+     * @param mob the mob at the place it would get, not in the world yet
+     */
+    static boolean mayRelease(ServerPlayer player, Mob mob) {
         ServerLevel level = player.level();
-        return level.mayInteract(player, pos) && !EventHooks.onBlockPlace(player, BlockSnapshot.create(level.dimension(), level, pos), Direction.UP);
+        BlockPos pos = mob.blockPosition();
+        return mayCatch(level, player.getGameProfile(), player.position(), mob) && !EventHooks.onBlockPlace(player, BlockSnapshot.create(level.dimension(), level, pos), Direction.UP);
     }
 }

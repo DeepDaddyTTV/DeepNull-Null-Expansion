@@ -131,7 +131,7 @@ public final class MobTransfer {
         mob.setYHeadRot(facing);
         mob.setYBodyRot(facing);
         mob.setPersistenceRequired();
-        if (!Claims.mayRelease(player, mob.blockPosition())) {
+        if (!Claims.mayRelease(player, mob)) {
             return message("not_allowed", name);
         }
         if (!level.addFreshEntity(mob)) {
