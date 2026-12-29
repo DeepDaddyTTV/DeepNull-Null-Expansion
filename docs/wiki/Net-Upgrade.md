@@ -4,7 +4,7 @@ The Net Upgrade catches wild mobs within 5 blocks of the [DexNull](DexNull), up 
 
 ## Settings
 
-A button in the **Upgrades** tab switches what it catches:
+A button on the **Upgrades** page switches what it catches:
 
 | Setting | What it catches |
 | --- | --- |
@@ -16,6 +16,7 @@ A button in the **Upgrades** tab switches what it catches:
 
 - Mobs that are tamed, named or on a lead
 - Villagers and traders, unless some of that kind are already stored
+- Hostile mobs, without a [Danger Upgrade](Danger-Upgrade)
 - Everything the DexNull can't catch by hand, such as bosses
 
 ## Crafting

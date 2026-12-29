@@ -37,4 +37,4 @@ At the Null Workbench, an empty DeepNull, the item for the middle and four corne
 
 The contents of these Nulls are saved with the world, and the item only carries an ID. That keeps the item small however much it holds. If a mod is removed, the items it added are kept and come back with the mod.
 
-The [DrainNull](DrainNull) is the exception. Its XP is on the item itself.
+The [DrainNull](DrainNull) is the exception. Its XP is on the item itself, unless it shares it through an [Ender Upgrade](Ender-Upgrade).

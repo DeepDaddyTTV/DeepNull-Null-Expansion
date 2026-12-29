@@ -24,6 +24,7 @@ Right-click a mob with the DexNull. Each catch uses one [Bait](Bait) from your i
 
 Some mobs can't be caught:
 
+- Hostile mobs, without a [Danger Upgrade](Danger-Upgrade)
 - Bosses
 - Pets that belong to someone else
 - Mobs that are riding or being ridden
@@ -39,19 +40,21 @@ Hostile mobs can't be released on Peaceful.
 
 ## The Screen
 
-The list on the left shows every kind you have, with a search box above it. The details on the right show the selected mob and what sets it apart, such as its age, wool, color, job or owner.
+The list on the left shows every kind you have, with a search box above it. The details on the right show the selected mob and what sets it apart, such as its age, wool, color, job or owner. With a [Farm](Farm-Upgrade) or [Duplicator Upgrade](Duplicator-Upgrade), you also set its amounts there.
 
 ## Upgrades
 
-![The DexNull upgrades tab](images/dexnull-upgrades.png)
-
-| Upgrade | What it does |
-| --- | --- |
-| [Net](Net-Upgrade) | Catches wild mobs around you |
-| [Breeding](Breeding-Upgrade) | Breeds stored animals |
-| [Milk](Milk-Upgrade) | Sends milk to a DampNull |
-| [Shear](Shear-Upgrade) | Sends wool to a DeepNull |
-
-Every tier has room for all four. They work while you carry the DexNull and while it sits in a dock.
+| Upgrade | From | What it does |
+| --- | --- | --- |
+| [Net](Net-Upgrade) | Redstone | Catches wild mobs around you |
+| [Breeding](Breeding-Upgrade) | Redstone | Breeds stored animals |
+| [Milk](Milk-Upgrade) | Redstone | Sends milk to a DampNull |
+| [Shear](Shear-Upgrade) | Redstone | Sends wool to a DeepNull |
+| [Ender](Ender-Upgrade) | Redstone | Shares its mobs with another DexNull |
+| [Farm](Farm-Upgrade) | Gold | Turns mobs into their drops, in a dock |
+| [Energy](Energy-Upgrade) | Gold | Stores energy for Farm and Duplicator |
+| [Duplicator](Duplicator-Upgrade) | Diamond | Copies hostile mobs, in a dock |
+| [Danger](Danger-Upgrade) | Diamond | Lets it catch hostile mobs |
+| [Beheading](Beheading-Upgrade) | Diamond | Makes farmed mobs drop their heads more often |
 
 ## Crafting

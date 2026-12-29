@@ -38,4 +38,8 @@ It uses one plain book, the books behind each level, and XP. Higher levels cost 
 
 When you upgrade a Gold DeskNull to Diamond, the books in it are taken apart for you.
 
+## Upgrades
+
+The DeskNull takes the [Ender Upgrade](Ender-Upgrade), which shares its books with another DeskNull.
+
 ## Crafting

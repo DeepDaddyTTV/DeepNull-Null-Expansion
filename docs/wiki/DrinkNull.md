@@ -1,6 +1,6 @@
 # DrinkNull
 
-The DrinkNull stores potions by kind. It also drinks or throws them for you, by hand or by itself when you need one.
+The DrinkNull stores potions by kind. You drink or throw them straight from it, and upgrades can do that and the brewing for you.
 
 ![The DrinkNull screen](images/drinknull-screen.png)
 
@@ -26,19 +26,15 @@ Normal, splash and lingering potions go in, other mods' too. A strong or long ve
 
 Empty bottles go to your inventory.
 
-## Drinking by Itself
+## Upgrades
 
-Select a potion in the screen and click the button under **Drink it for me** until it shows when you want it. The DrinkNull then drinks it for you while you carry it.
+| Upgrade | From | What it does |
+| --- | --- | --- |
+| [Auto-Drink](Auto-Drink-Upgrade) | Redstone | Drinks potions for you when you need them |
+| [Auto-Throw](Auto-Throw-Upgrade) | Redstone | Throws splash and lingering potions for you |
+| [Auto-Brew](Auto-Brew-Upgrade) | Diamond | Brews a potion you pick, in a dock |
+| [Ender](Ender-Upgrade) | Redstone | Shares its potions with another DrinkNull |
 
-| Rule | When it drinks |
-| --- | --- |
-| Never | Only when you do it yourself |
-| Below 4 hearts | You have less than 4 hearts |
-| When burning | You are on fire |
-| When underwater | Your head is under water |
-| When falling | You fall more than 3 blocks |
-| Keep it active | Again and again, just before the effect ends |
-
-It doesn't drink a potion whose effect you already have. Potions with a rule have a small square in the list.
+You can always drink and throw potions by hand, without any of these.
 
 ## Crafting

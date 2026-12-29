@@ -12,7 +12,7 @@ DeepNull: Null Expansion is an optional add-on for [DeepNull Reforged](https://d
 | [DexNull](DexNull) | Mobs | Catches them, stores them and lets them out again |
 | [DIYNull](DIYNull) | Tools and wrenches | Turns into the tool that fits the block you pick |
 | [DepotNull](DepotNull) | Gear and other things that don't stack | Keeps them in one searchable list |
-| [DrinkNull](DrinkNull) | Potions | Drinks them for you, also by itself |
+| [DrinkNull](DrinkNull) | Potions | Drinks, throws and brews them for you |
 | [DeskNull](DeskNull) | Enchanted books | Makes new books with the enchantments you pick |
 | [DrainNull](DrainNull) | XP | Collects orbs and is spent like your own levels |
 | [DiscNull](DiscNull) | Music discs | Plays them while you walk around |
@@ -21,6 +21,7 @@ DeepNull: Null Expansion is an optional add-on for [DeepNull Reforged](https://d
 ## Start Here
 
 - [Getting Started](Getting-Started) covers what you need and what to craft first.
+- [Upgrades](Upgrades) lists what each Null can learn.
 - [Controls](Controls) lists every click and key in one table.
 - [Docking and Controllers](Docking-and-Controllers) explains what each Null does in a dock.
 - [Configuration](Configuration) is for server owners and pack makers.

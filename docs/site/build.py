@@ -44,6 +44,9 @@ ICONS = {
     "DraftNull": "media/nulls/draft-diamond.png", "Blueprint": "blueprint_filled",
     "Mend-Upgrade": "mend_upgrade", "Net-Upgrade": "dex_net_upgrade", "Breeding-Upgrade": "dex_breeding_upgrade",
     "Milk-Upgrade": "dex_milk_upgrade", "Shear-Upgrade": "dex_shear_upgrade", "Bait": "bait",
+    "Farm-Upgrade": "dex_farm_upgrade", "Duplicator-Upgrade": "dex_duplicator_upgrade", "Danger-Upgrade": "dex_danger_upgrade",
+    "Beheading-Upgrade": "dex_beheading_upgrade", "Auto-Drink-Upgrade": "drink_auto_drink_upgrade", "Auto-Throw-Upgrade": "drink_auto_throw_upgrade",
+    "Auto-Brew-Upgrade": "drink_auto_brew_upgrade",
     "Colors-and-Trims": "media/nulls/drip-creative.png", "Getting-Started": "media/nulls/diy-redstone.png",
 }
 LINK = re.compile(r'(href|src)="([^"]+)"')

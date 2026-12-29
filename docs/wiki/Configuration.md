@@ -18,6 +18,23 @@ Every Null with a list or a tank has a `capacity` section with one number for ea
 
 Making a number smaller never deletes anything. The Null only takes nothing new until there is room again.
 
+## DexNull
+
+| Setting | What it sets |
+| --- | --- |
+| `farm_speed` | Mobs a second for the [Farm Upgrade](Farm-Upgrade), one number for each tier from Gold |
+| `duplicator_speed` | Copies a second for the [Duplicator Upgrade](Duplicator-Upgrade), one number for each tier from Diamond |
+| `cost` | `AUTO` uses energy with an Energy Upgrade and XP without one. `ENERGY` and `XP` always use that one. |
+| `farm_energy`, `farm_xp` | The cost of each farmed mob |
+| `duplicator_energy`, `duplicator_xp` | The cost of each copy |
+| `gold_energy` | How much FE a Gold DexNull holds |
+| `beheading` | How much more often heads drop with the [Beheading Upgrade](Beheading-Upgrade). 0.3 is 30%. |
+| `beheading_head_chance` | The chance for the head of a Zombie, Skeleton, Creeper or Piglin |
+
+## DrinkNull
+
+`brew_ticks` is how long the [Auto-Brew Upgrade](Auto-Brew-Upgrade) takes for one step, for Diamond, Emerald and Creative. A Brewing Stand takes 400 ticks.
+
 ## DepotNull
 
 - `accept` lists items every DepotNull takes on top of the usual ones.

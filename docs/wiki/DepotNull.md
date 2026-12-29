@@ -32,8 +32,25 @@ It takes everything that doesn't stack, with a few exceptions:
 - Books and potions stay out. They have the [DeskNull](DeskNull) and the [DrinkNull](DrinkNull).
 - Nulls, shulker boxes and filled containers never go in.
 
-From Iron up, a Filter Upgrade from DeepNull Reforged gives the DepotNull two lists of 9 items each: what it also takes, and what it leaves out.
-
 Pack makers can change what every DepotNull takes. See [Configuration](Configuration#depotnull).
+
+## Upgrades
+
+| Upgrade | From | What it does |
+| --- | --- | --- |
+| Filter | Iron | Adds a list of 9 items it also takes, and one of 9 it leaves out |
+| Fuzzy | Redstone | Adds a list of 9 items whose worn copies it destroys |
+| [Ender](Ender-Upgrade) | Redstone | Shares its items with another DepotNull |
+
+Filter and Fuzzy are the upgrades from DeepNull Reforged. Set their lists with the **Configure Filter** button on the Upgrades page. Click a slot there with an item, which isn't used up.
+
+![The DepotNull's three lists](images/depotnull-filter.png)
+
+Fuzzy is made for mob farms, where most bows and armor come in worn. It only destroys an item that:
+
+- is on the list
+- is worn, but not enchanted, named or trimmed
+- comes in through a hopper or pipe
+- is already stored at least once
 
 ## Crafting

@@ -30,8 +30,8 @@ Once the DIYNull is a tool, clicks and Shift+Scroll belong to that tool. Only pi
 
 ## In the Screens
 
-- The tabs on the side open upgrades, Returned Items and help.
+- The tabs on the side open upgrades, Returned Items and help. In a dock there are also Dock Sides and Dock Access.
 - The last tab changes the theme. It is the same setting as in DeepNull Reforged.
 - In the lists of the DepotNull, DrinkNull, DeskNull and DiscNull, Shift-click moves a whole stack in or out.
-- Hold Shift in the DrainNull to move 5 or 100 levels.
+- Hold Shift in the DrainNull to move 5 or 100 levels, and on other **+** and **-** buttons for bigger steps.
 - The drop key over a mob in a DexNull releases it.

@@ -25,7 +25,7 @@
   </tr>
   <tr>
     <td valign="top">Stores up to 9 sets of armor and gear, and swaps your whole outfit at once.</td>
-    <td valign="top">Catches mobs and lets them out again. Upgrades net, breed, milk and shear them for you.</td>
+    <td valign="top">Catches mobs and lets them out again. Upgrades net, breed, shear, copy and farm them for you.</td>
     <td valign="top">Holds up to 20 tools and wrenches, and turns into the one that fits the block you pick.</td>
   </tr>
   <tr>
@@ -35,7 +35,7 @@
   </tr>
   <tr>
     <td valign="top">Stores tools, armor and everything else that doesn't stack in one searchable list.</td>
-    <td valign="top">Stores potions, and drinks them for you when you are hurt, burning, underwater or falling.</td>
+    <td valign="top">Stores potions. Upgrades drink, throw and brew them for you.</td>
     <td valign="top">Stores enchanted books. From Diamond up it makes new ones with the enchantments you pick.</td>
   </tr>
   <tr>
@@ -55,7 +55,7 @@
 ## Works With What You Have
 
 - They fit in the Docking Station and can be opened from a Null Controller.
-- A docked DexNull uses the DeepNulls and DampNulls around it for food, wool and milk.
+- Docked Nulls work together: a DexNull sends its drops to a DeepNull, and a DrinkNull brews with what is in one.
 - You can color and trim them in the Null Workbench.
 - Their screens follow the theme you picked in DeepNull Reforged.
 

@@ -39,4 +39,13 @@ It takes liquid XP from other mods, 20 mB for each point:
 
 It only takes liquid XP in and doesn't give any out. [Configuration](Configuration#drainnull) has the list of fluids.
 
+## Upgrades
+
+| Upgrade | What it does |
+| --- | --- |
+| [Mend](Mend-Upgrade) | Repairs what you wear and hold with the stored XP |
+| [Ender](Ender-Upgrade) | Shares its XP with another DrainNull |
+
+In a dock, it also pays for a DexNull's [Farm](Farm-Upgrade) and [Duplicator Upgrade](Duplicator-Upgrade).
+
 ## Crafting

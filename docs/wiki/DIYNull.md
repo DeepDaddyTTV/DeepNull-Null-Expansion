@@ -51,4 +51,11 @@ Click a tool in the screen to change this for that tool. **Match its own mod** t
 - If you drop the tool or put it in a chest, it becomes the DIYNull again.
 - A furnace won't burn it, even when it looks like a wooden tool.
 
+## Upgrades
+
+| Upgrade | From | What it does |
+| --- | --- | --- |
+| [Mend](Mend-Upgrade) | Redstone | Repairs its tools with the XP you pick up |
+| [Energy](Energy-Upgrade) | Diamond | Charges its tools |
+
 ## Crafting
