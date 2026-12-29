@@ -12,6 +12,7 @@ import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.player.Inventory;
 
 import java.util.List;
@@ -20,8 +21,11 @@ import java.util.Locale;
 /** The DrainNull's tank, with buttons to move levels in and out. */
 public class DrainNullScreen extends NullScreen<DrainMenu> {
     private static final Identifier LIQUID = NullExpansion.id("liquid_xp");
-    private static final int LIQUID_SIZE = 32;
+    private static final int LIQUID_SIZE = 16;
     private static final int TANK_SPRITE = 18;
+    /** How many XP orbs can glow in a full tank at once, and how many milliseconds pass from one to the next in the same turn. */
+    private static final int SPARKLES = 4;
+    private static final int SPARKLE_TIME = 3600;
     /** The first tank on DeepNull's sheets for the Legacy theme, with the dark brackets around it. */
     private static final int SHEET_X = 7;
     private static final int SHEET_Y = 17;
@@ -138,8 +142,34 @@ public class DrainNullScreen extends NullScreen<DrainMenu> {
         int tiles = Mth.positiveCeilDiv(filled, LIQUID_SIZE) * LIQUID_SIZE;
         graphics.enableScissor(left, bottom - filled, right, bottom);
         graphics.blitSprite(GuiPipeline.TEXTURED, LIQUID, left, bottom - tiles, right - left, tiles);
+        drawSparkles(graphics, left, bottom, right - left, inside, filled);
         graphics.disableScissor();
         graphics.fill(left, bottom - filled, right, bottom - filled + 1, 0xA0E4FF9C);
+    }
+
+    /** Small XP orbs that glow up and fade out, each time in another place in the liquid. */
+    private static void drawSparkles(GuiGraphicsExtractor graphics, int left, int bottom, int width, int height, int filled) {
+        long time = System.nanoTime() / 1_000_000L;
+        for (int i = 0; i < SPARKLES; i++) {
+            long now = time + (long) i * SPARKLE_TIME / SPARKLES;
+            // The last quarter of the time there is none.
+            float age = now % SPARKLE_TIME / (SPARKLE_TIME * 0.75F);
+            RandomSource random = RandomSource.create((now / SPARKLE_TIME * SPARKLES + i) * 341873128712L);
+            int x = left + 2 + random.nextInt(width - 4);
+            // Each has its own part of the height, so that they don't meet.
+            int up = 2 + (height - 4) * i / SPARKLES + random.nextInt((height - 4) / SPARKLES);
+            if (age >= 1.0F || up > filled - 3) {
+                continue;
+            }
+            float glow = Mth.sin(age * Mth.PI);
+            int y = bottom - 1 - up;
+            int edge = (int) (Math.max(0.0F, glow * 1.5F - 0.5F) * 255) << 24 | 0xB0E842;
+            graphics.fill(x - 1, y, x, y + 1, edge);
+            graphics.fill(x + 1, y, x + 2, y + 1, edge);
+            graphics.fill(x, y - 1, x + 1, y, edge);
+            graphics.fill(x, y + 1, x + 1, y + 2, edge);
+            graphics.fill(x, y, x + 1, y + 1, (int) (glow * 255) << 24 | 0xEEFC96);
+        }
     }
 
     private void drawLegacyGlass(GuiGraphicsExtractor graphics, Box box) {
