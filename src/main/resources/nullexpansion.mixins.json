@@ -16,6 +16,7 @@
   ],
   "client": [
     "EnchantmentScreenMixin",
+    "KeyMappingMixin",
     "MinecraftMixin",
     "PictureTextures"
   ],

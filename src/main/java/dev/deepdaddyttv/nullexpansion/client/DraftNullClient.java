@@ -31,6 +31,7 @@ import net.neoforged.neoforge.client.event.TextureAtlasStitchedEvent;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import net.neoforged.neoforge.client.settings.IKeyConflictContext;
+import net.neoforged.neoforge.client.settings.KeyModifier;
 import net.neoforged.neoforge.common.NeoForge;
 import org.jetbrains.annotations.Nullable;
 
@@ -42,7 +43,7 @@ import java.util.UUID;
 final class DraftNullClient {
     private static final int COUNT_TICKS = 10;
 
-    /** Only listens with a DraftNull in the hand, so it gets along with whatever else uses the same key. */
+    /** Only listens with a DraftNull in the hand. Then it takes the press from whatever else uses the same key, see {@link #claim}. */
     private static final IKeyConflictContext HOLDING = new IKeyConflictContext() {
         @Override
         public boolean isActive() {
@@ -116,6 +117,14 @@ final class DraftNullClient {
         }
         return player.getMainHandItem().getItem() instanceof DraftNullItem ? player.getMainHandItem()
                 : player.getOffhandItem().getItem() instanceof DraftNullItem ? player.getOffhandItem() : null;
+    }
+
+    /** The menu's key when this press belongs to it: with a DraftNull in the hand, nothing else bound to the same key gets it. Otherwise null. */
+    static @Nullable KeyMapping claim(InputConstants.Key key) {
+        Minecraft minecraft = Minecraft.getInstance();
+        boolean ours = minecraft.gui.screen() == null && held() != null
+                && key.equals(MENU_KEY.getKey()) && (MENU_KEY.getKeyModifier() == KeyModifier.NONE || MENU_KEY.getKeyModifier().isActive(HOLDING));
+        return ours ? MENU_KEY : null;
     }
 
     static @Nullable DraftLink heldLink() {
