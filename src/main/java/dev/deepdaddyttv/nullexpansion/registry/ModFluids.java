@@ -32,7 +32,7 @@ public final class ModFluids {
     private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(NullExpansion.MODID);
 
     /** Two sources never make a third one: that would be free XP. */
-    public static final DeferredHolder<FluidType, FluidType> LIQUID_XP_TYPE = TYPES.register("liquid_xp", () -> new FluidType(FluidType.Properties.create()
+    public static final DeferredHolder<FluidType, FluidType> LIQUID_XP_TYPE = TYPES.register("liquid_xp", () -> new LiquidXpType(FluidType.Properties.create()
             .canConvertToSource(false).canDrown(false).supportsBoating(true).fallDistanceModifier(0.0F).lightLevel(LIGHT).viscosity(1500)
             .sound(SoundActions.BUCKET_FILL, SoundEvents.BUCKET_FILL).sound(SoundActions.BUCKET_EMPTY, SoundEvents.BUCKET_EMPTY)));
     public static final DeferredHolder<Fluid, BaseFlowingFluid.Source> LIQUID_XP = FLUIDS.register("liquid_xp", () -> new BaseFlowingFluid.Source(properties()));
