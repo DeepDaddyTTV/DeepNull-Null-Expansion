@@ -13,6 +13,7 @@ import dev.deepdaddyttv.nullexpansion.gametest.ModGameTests;
 import dev.deepdaddyttv.nullexpansion.network.ModPayloads;
 import dev.deepdaddyttv.nullexpansion.recipe.NullUpgradeRecipe;
 import dev.deepdaddyttv.nullexpansion.registry.ModComponents;
+import dev.deepdaddyttv.nullexpansion.registry.ModFluids;
 import dev.deepdaddyttv.nullexpansion.registry.ModItems;
 import dev.deepdaddyttv.nullexpansion.registry.ModMenus;
 import dev.deepdaddyttv.nullexpansion.shelf.ShelfHandler;
@@ -38,6 +39,7 @@ public final class NullExpansion {
     public NullExpansion(IEventBus modEventBus, ModContainer container) {
         container.registerConfig(ModConfig.Type.LOCAL, NullExpansionConfig.SPEC, MODID + "-common.toml");
         ModComponents.COMPONENTS.register(modEventBus);
+        ModFluids.register(modEventBus);
         ModItems.ITEMS.register(modEventBus);
         ModItems.TABS.register(modEventBus);
         ModMenus.MENUS.register(modEventBus);
