@@ -13,7 +13,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.function.BooleanSupplier;
 
-/** Takes liquid XP of any mod into a DrainNull, and gives it out as this mod's own. */
+/** Takes liquid XP of any mod into a DrainNull, and gives it out as the one in the config. */
 final class DrainTank extends SnapshotJournal<Drain> implements ResourceHandler<FluidResource> {
     private final ItemStack stack;
     private final BooleanSupplier valid;
@@ -47,17 +47,18 @@ final class DrainTank extends SnapshotJournal<Drain> implements ResourceHandler<
 
     @Override
     public FluidResource getResource(int index) {
-        return stored() > 0 ? LiquidXp.own() : FluidResource.EMPTY;
+        return getAmountAsLong(index) > 0 ? LiquidXp.given() : FluidResource.EMPTY;
     }
 
     @Override
     public long getAmountAsLong(int index) {
-        return stored();
+        return LiquidXpRate.of(LiquidXp.output()).toFluid(stored());
     }
 
     @Override
     public long getCapacityAsLong(int index, FluidResource resource) {
-        return resource.isEmpty() || LiquidXp.is(resource) ? stored() + room() : 0;
+        return resource.isEmpty() || LiquidXp.is(resource)
+                ? LiquidXpRate.of(resource.isEmpty() ? LiquidXp.output() : resource.getFluid()).toFluid(stored() + room()) : 0;
     }
 
     @Override
@@ -67,22 +68,24 @@ final class DrainTank extends SnapshotJournal<Drain> implements ResourceHandler<
 
     @Override
     public int insert(int index, FluidResource resource, int amount, TransactionContext transaction) {
-        int stored = isValid(index, resource) ? (int) Math.min(amount, room()) : 0;
-        if (stored > 0) {
+        LiquidXpRate rate = LiquidXpRate.of(resource.getFluid());
+        int taken = isValid(index, resource) ? (int) Math.min(rate.toFluid(rate.toStored(amount)), rate.toFluid(room())) : 0;
+        if (taken > 0) {
             updateSnapshots(transaction);
             Drain drain = Drain.of(stack);
-            drain.withMillibuckets(drain.millibuckets() + stored).set(stack);
+            drain.withMillibuckets(drain.millibuckets() + rate.toStored(taken)).set(stack);
         }
-        return stored;
+        return taken;
     }
 
     @Override
     public int extract(int index, FluidResource resource, int amount, TransactionContext transaction) {
-        int taken = resource.equals(LiquidXp.own()) ? (int) Math.min(amount, stored()) : 0;
+        LiquidXpRate rate = LiquidXpRate.of(resource.getFluid());
+        int taken = resource.equals(LiquidXp.given()) ? (int) Math.min(rate.toFluid(rate.toStored(amount)), rate.toFluid(stored())) : 0;
         if (taken > 0) {
             updateSnapshots(transaction);
             Drain drain = Drain.of(stack);
-            drain.withMillibuckets(drain.millibuckets() - taken).set(stack);
+            drain.withMillibuckets(drain.millibuckets() - rate.toStored(taken)).set(stack);
         }
         return taken;
     }

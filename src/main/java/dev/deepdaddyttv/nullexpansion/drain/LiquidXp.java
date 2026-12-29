@@ -8,12 +8,12 @@ import dev.deepdaddyttv.nullexpansion.registry.ModFluids;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.level.material.Fluid;
+import net.minecraft.world.level.material.Fluids;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.neoforge.fluids.FluidType;
@@ -35,26 +35,24 @@ public final class LiquidXp {
         event.registerBlockEntity(Capabilities.Fluid.BLOCK, ModBlockEntities.DEEP_NULL_DOCK.get(), DrainTank::of);
     }
 
-    /** What comes out of a DrainNull. */
-    static FluidResource own() {
-        return FluidResource.of(ModFluids.LIQUID_XP.get());
+    /** The fluid that comes out of a DrainNull: the one in the config, or this mod's own when that one isn't in the game. */
+    public static Fluid output() {
+        Identifier id = Identifier.tryParse(NullExpansionConfig.LIQUID_XP_OUTPUT.get().trim());
+        Fluid fluid = id == null ? Fluids.EMPTY : BuiltInRegistries.FLUID.getOptional(id).orElse(Fluids.EMPTY);
+        return fluid.isSource(fluid.defaultFluidState()) ? fluid : ModFluids.LIQUID_XP.get();
+    }
+
+    static FluidResource given() {
+        return FluidResource.of(output());
     }
 
     static boolean is(FluidResource resource) {
         if (resource.isEmpty()) {
             return false;
-        } else if (resource.equals(own())) {
+        } else if (resource.equals(given()) || resource.getFluid() == ModFluids.LIQUID_XP.get()) {
             return true;
         }
-        var fluid = BuiltInRegistries.FLUID.wrapAsHolder(resource.getFluid());
-        for (String entry : NullExpansionConfig.LIQUID_XP.get()) {
-            boolean tag = entry.startsWith("#");
-            Identifier id = Identifier.tryParse(tag ? entry.substring(1) : entry);
-            if (id != null && (tag ? fluid.is(TagKey.create(Registries.FLUID, id)) : fluid.is(id))) {
-                return true;
-            }
-        }
-        return false;
+        return NullExpansionConfig.LIQUID_XP.get().stream().anyMatch(entry -> LiquidXpRate.matches(resource.getFluid(), entry));
     }
 
     /** Whether a bucket or another container holds some. */
@@ -89,7 +87,7 @@ public final class LiquidXp {
             return false;
         }
         try (Transaction transaction = Transaction.openRoot()) {
-            return fluids.insert(own(), FluidType.BUCKET_VOLUME, transaction) > 0;
+            return fluids.insert(given(), FluidType.BUCKET_VOLUME, transaction) > 0;
         }
     }
 
