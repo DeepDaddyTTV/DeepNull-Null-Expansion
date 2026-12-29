@@ -33,7 +33,7 @@ public final class ModFluids {
 
     public static final DeferredHolder<Block, LiquidBlock> LIQUID_XP_BLOCK = BLOCKS.register("liquid_xp", () -> new LiquidBlock(LIQUID_XP.get(), BlockBehaviour.Properties.of()
             .setId(ResourceKey.create(Registries.BLOCK, NullExpansion.id("liquid_xp")))
-            .mapColor(MapColor.COLOR_LIGHT_GREEN).replaceable().noCollision().strength(100.0F).pushReaction(PushReaction.DESTROY).noLootTable().liquid()
+            .mapColor(MapColor.COLOR_LIGHT_GREEN).replaceable().noCollision().strength(100.0F).pushReaction(PushReaction.POPPED).noLootTable().liquid()
             .sound(SoundType.EMPTY).lightLevel(state -> LIGHT)));
     public static final DeferredItem<BucketItem> LIQUID_XP_BUCKET = ModItems.ITEMS.registerItem("liquid_xp_bucket",
             properties -> new BucketItem(LIQUID_XP.get(), properties.craftRemainder(Items.BUCKET).stacksTo(1)));

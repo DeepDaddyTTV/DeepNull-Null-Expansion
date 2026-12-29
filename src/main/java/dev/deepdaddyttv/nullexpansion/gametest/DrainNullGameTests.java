@@ -17,6 +17,7 @@ import dev.deepdaddyttv.nullexpansion.registry.ModItems;
 import net.fabricmc.fabric.api.tag.convention.v2.ConventionalFluidTags;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorage;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariantAttributes;
 import net.fabricmc.fabric.api.transfer.v1.storage.SlottedStorage;
 import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 import net.minecraft.core.BlockPos;
@@ -36,7 +37,7 @@ import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.entity.item.ItemEntity;
-import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.BucketPickup;
@@ -325,6 +326,7 @@ final class DrainNullGameTests {
         var other = dock(helper, new BlockPos(2, 1, 1), drain(DeepNullTier.IRON, 5));
         FluidVariant xp = FluidVariant.of(ModFluids.LIQUID_XP.get());
         helper.assertTrue(xp.getFluid().builtInRegistryHolder().is(ConventionalFluidTags.EXPERIENCE), "Other mods know it as theirs");
+        helper.assertValueEqual(FluidVariantAttributes.getName(xp).getString(), "Liquid XP", "Its name");
         var pipe = (SlottedStorage<FluidVariant>) FluidStorage.SIDED.find(helper.getLevel(), dock.getBlockPos(), Direction.UP);
         helper.assertTrue(pipe.getSlot(0).getResource().equals(xp) && pipe.getSlot(0).getAmount() == 1200 * 81, "Pipes see what is stored");
         try (Transaction transaction = Transaction.openOuter()) {
@@ -400,7 +402,7 @@ final class DrainNullGameTests {
         for (BlockPos pos : BlockPos.betweenClosed(0, 0, 0, 2, 3, 2)) {
             helper.setBlock(pos, pos.getY() > 0 && pos.getX() == 1 && pos.getZ() == 1 ? ModFluids.LIQUID_XP_BLOCK.get() : Blocks.STONE);
         }
-        var pig = helper.spawnWithNoFreeWill(EntityType.PIG, new BlockPos(1, 4, 1));
+        var pig = helper.spawnWithNoFreeWill(EntityTypes.PIG, new BlockPos(1, 4, 1));
         pig.fallDistance = 30;
         ItemEntity item = helper.spawnItem(Items.DIAMOND, 1.5F, 1.1F, 1.5F);
         item.setDeltaMovement(Vec3.ZERO);
