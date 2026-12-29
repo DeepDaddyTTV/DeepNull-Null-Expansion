@@ -44,7 +44,7 @@ public final class NullExpansionConfig {
         BUILDER.pop();
 
         BUILDER.comment("DrainNull: stores XP").push("drain_null");
-        DRAIN_CAPACITY = new Amounts("How many XP points it holds", 5_000, 10_000, 25_000, 50_000, 125_000, 1_000_000, 1_000_000);
+        DRAIN_CAPACITY = new Amounts("capacity", "How many XP points it holds", Integer.MAX_VALUE, 32_000, 64_000, 128_000, 256_000, 512_000, Integer.MAX_VALUE, Integer.MAX_VALUE);
         LIQUID_XP = BUILDER.comment("Fluids it takes as XP, 20 mB for each point. Fluid IDs, or tags with a # in front")
                 .defineListAllowEmpty("liquid_xp", List.of("#c:experience"), () -> "#c:experience", entry -> entry instanceof String);
         BUILDER.pop();

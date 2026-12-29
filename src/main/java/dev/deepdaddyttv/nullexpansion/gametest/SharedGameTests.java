@@ -8,6 +8,9 @@ import dev.deepdaddyttv.deepnullreforged.block.entity.NullWorkbenchBlockEntity;
 import dev.deepdaddyttv.deepnullreforged.inventory.DeepNullInventory;
 import dev.deepdaddyttv.deepnullreforged.inventory.DeepNullTier;
 import dev.deepdaddyttv.deepnullreforged.inventory.NullTrimPattern;
+import dev.deepdaddyttv.deepnullreforged.item.DeepNullItem;
+import dev.deepdaddyttv.deepnullreforged.recipe.NullWorkbenchRecipe;
+import dev.deepdaddyttv.deepnullreforged.recipe.NullWorkbenchRecipes;
 import dev.deepdaddyttv.deepnullreforged.registry.ModBlocks;
 import dev.deepdaddyttv.nullexpansion.NullExpansion;
 import dev.deepdaddyttv.nullexpansion.diy.DiyForms;
@@ -81,7 +84,9 @@ final class SharedGameTests {
                 continue;
             }
             String name = holder.id().identifier().getPath();
-            CraftingRecipe recipe = (CraftingRecipe) holder.value();
+            if (!(holder.value() instanceof CraftingRecipe recipe)) {
+                continue;
+            }
             List<ItemStack> grid = new ArrayList<>();
             int width;
             int height;
@@ -104,7 +109,7 @@ final class SharedGameTests {
             var found = recipes.getRecipeFor(RecipeType.CRAFTING, input, helper.getLevel()).orElse(null);
             helper.assertTrue(found != null && found.id().equals(holder.id()), "The grid makes " + name);
             ItemStack result = recipe.assemble(input);
-            helper.assertTrue(BuiltInRegistries.ITEM.getKey(result.getItem()).equals(holder.id().identifier()), "It gives " + name + ", got " + result);
+            helper.assertTrue(BuiltInRegistries.ITEM.getKey(result.getItem()).getPath().equals(made(name)), "It gives " + name + ", got " + result);
             helper.assertTrue(!upgrades || result.getHoverName().getString().equals("Mine"), "The Null keeps its name in " + name);
             crafted.add(result.getItem());
         }
@@ -112,6 +117,45 @@ final class SharedGameTests {
             nulls.forEach((tier, item) -> helper.assertTrue(tier == DeepNullTier.CREATIVE || crafted.contains(item.get()), "Craftable: " + item.getId()));
         }
         ModItems.DEX_UPGRADES.values().forEach(item -> helper.assertTrue(crafted.contains(item.get()), "Craftable: " + item.getId()));
+        helper.succeed();
+    }
+
+    /** The item a recipe makes, by the recipe's name. */
+    private static String made(String recipe) {
+        String name = recipe.substring(recipe.lastIndexOf('/') + 1);
+        return name.contains("_null_") ? name.replace("_upgrade", "") : name;
+    }
+
+    /** Lays out every Null Workbench recipe of the mod, and turns a DeepNull into each Null only while it is empty. */
+    static void everyWorkbenchRecipeCrafts(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(2, 1, 2);
+        helper.setBlock(pos, ModBlocks.NULL_WORKBENCH.get());
+        var workbench = (NullWorkbenchBlockEntity) helper.getLevel().getBlockEntity(helper.absolutePos(pos));
+        int nulls = 0;
+        for (RecipeHolder<?> holder : helper.getLevel().getServer().getRecipeManager().getRecipes()) {
+            if (!holder.id().identifier().getNamespace().equals(NullExpansion.MODID) || !(holder.value() instanceof NullWorkbenchRecipe recipe)) {
+                continue;
+            }
+            String name = holder.id().identifier().getPath();
+            List<ItemStack> grid = new ArrayList<>(recipe.ingredients().stream().map(part -> first(part.ingredient()).copyWithCount(part.count())).toList());
+            for (ItemStack stack : grid) {
+                helper.assertTrue(stack.getCount() <= stack.getMaxStackSize(), "One slot can hold what " + name + " asks for");
+            }
+            while (grid.size() < NullWorkbenchBlockEntity.INPUT_SLOT_COUNT) {
+                grid.add(ItemStack.EMPTY);
+            }
+            var input = new NullWorkbenchRecipe.Input(grid);
+            var found = NullWorkbenchRecipes.matching(helper.getLevel(), input);
+            helper.assertTrue(!found.isEmpty() && found.getFirst().id().equals(holder.id()), "The Null Workbench makes " + name);
+            ItemStack result = workbench.previewCraft(recipe, input);
+            helper.assertTrue(BuiltInRegistries.ITEM.getKey(result.getItem()).getPath().equals(made(name)), "It gives " + name + ", got " + result);
+            if (grid.getFirst().getItem() instanceof DeepNullItem item) {
+                nulls++;
+                new DeepNullInventory(item.tier(), grid.getFirst(), helper.getLevel().registryAccess(), null).setStackInSlot(0, new ItemStack(Items.DIRT));
+                helper.assertTrue(workbench.previewCraft(recipe, input).isEmpty(), "A DeepNull with something in it isn't used up for " + name);
+            }
+        }
+        helper.assertTrue(nulls == 54, "All nine Nulls at six tiers, got " + nulls);
         helper.succeed();
     }
 
@@ -174,7 +218,7 @@ final class SharedGameTests {
             var style = DeepNullInventory.readStyleRenderData(styled);
             helper.assertTrue(style.frameColor() == 0x112233 && style.glassColor() == 0x445566 && style.trimPattern() == NullTrimPattern.SENTRY, "Colours and trim are on " + name);
             var recipe = (NullUpgradeRecipe) helper.getLevel().getServer().getRecipeManager().byKey(ResourceKey.create(Registries.RECIPE,
-                    nulls.get(DeepNullTier.LAPIS).getId())).orElseThrow().value();
+                    nulls.get(DeepNullTier.LAPIS).getId().withSuffix("_upgrade"))).orElseThrow().value();
             List<ItemStack> grid = new ArrayList<>(recipe.getIngredients().stream()
                     .map(ingredient -> ingredient.map(SharedGameTests::first).orElse(ItemStack.EMPTY)).toList());
             grid.set(4, styled);

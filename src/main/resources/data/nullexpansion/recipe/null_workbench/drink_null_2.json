@@ -1,0 +1,21 @@
+{
+  "type": "deepnullreforged:null_workbench",
+  "ingredients": [
+    {
+      "ingredient": "deepnullreforged:deep_null_2",
+      "count": 1
+    },
+    {
+      "ingredient": "minecraft:brewing_stand",
+      "count": 1
+    },
+    {
+      "ingredient": "minecraft:glass_bottle",
+      "count": 4
+    }
+  ],
+  "result": {
+    "id": "nullexpansion:drink_null_2",
+    "count": 1
+  }
+}

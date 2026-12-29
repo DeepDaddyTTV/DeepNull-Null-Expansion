@@ -1,0 +1,21 @@
+{
+  "type": "deepnullreforged:null_workbench",
+  "ingredients": [
+    {
+      "ingredient": "deepnullreforged:deep_null_2",
+      "count": 1
+    },
+    {
+      "ingredient": "minecraft:enchanting_table",
+      "count": 1
+    },
+    {
+      "ingredient": "minecraft:lapis_lazuli",
+      "count": 4
+    }
+  ],
+  "result": {
+    "id": "nullexpansion:drain_null_2",
+    "count": 1
+  }
+}

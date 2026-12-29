@@ -41,4 +41,4 @@ The block tag `nullexpansion:draft_null_ignored` lists blocks that are never cop
 
 ## Recipes
 
-Every recipe is a normal data pack recipe under `nullexpansion`, so a data pack can change or remove it.
+Every recipe is a normal data pack recipe under `nullexpansion`, so a data pack can change or remove it. The ones for the Null Workbench are in `nullexpansion:null_workbench/`.

@@ -1,5 +1,5 @@
 {
-  "type": "nullexpansion:null_upgrade",
+  "type": "minecraft:crafting_shaped",
   "category": "misc",
   "pattern": [
     "aba",
@@ -7,9 +7,9 @@
     "aba"
   ],
   "key": {
-    "a": "deepnullreforged:deep_null_panel_1",
-    "b": "minecraft:book",
-    "c": "nullexpansion:desk_null_0"
+    "a": "minecraft:book",
+    "b": "deepnullreforged:deep_null_panel_1",
+    "c": "minecraft:lectern"
   },
   "result": {
     "id": "nullexpansion:desk_null_1",

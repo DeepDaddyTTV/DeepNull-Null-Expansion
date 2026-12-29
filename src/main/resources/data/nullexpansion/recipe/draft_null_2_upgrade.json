@@ -1,0 +1,18 @@
+{
+  "type": "nullexpansion:null_upgrade",
+  "category": "misc",
+  "pattern": [
+    "aba",
+    "bcb",
+    "aba"
+  ],
+  "key": {
+    "a": "minecraft:paper",
+    "b": "deepnullreforged:deep_null_panel_2",
+    "c": "nullexpansion:draft_null_1"
+  },
+  "result": {
+    "id": "nullexpansion:draft_null_2",
+    "count": 1
+  }
+}

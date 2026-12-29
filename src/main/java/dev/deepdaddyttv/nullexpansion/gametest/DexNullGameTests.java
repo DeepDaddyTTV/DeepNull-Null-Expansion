@@ -543,7 +543,7 @@ final class DexNullGameTests {
         vault.add(id("pig"), new CompoundTag(), 5);
         ItemStack panel = new ItemStack(dev.deepdaddyttv.deepnullreforged.registry.ModItems.LAPIS_PANEL.get());
         ItemStack bait = new ItemStack(ModItems.BAIT.get());
-        CraftingInput input = CraftingInput.of(3, 3, List.of(panel, bait, panel, bait, stack, bait, panel, bait, panel));
+        CraftingInput input = CraftingInput.of(3, 3, List.of(bait, panel, bait, panel, stack, panel, bait, panel, bait));
         ItemStack result = helper.getLevel().getServer().getRecipeManager().getRecipeFor(RecipeType.CRAFTING, input, helper.getLevel())
                 .orElseThrow().value().assemble(input);
         helper.assertTrue(result.is(ModItems.DEX_NULLS.get(DeepNullTier.LAPIS).get()), "It becomes the next tier");

@@ -1,0 +1,21 @@
+{
+  "type": "deepnullreforged:null_workbench",
+  "ingredients": [
+    {
+      "ingredient": "deepnullreforged:deep_null_2",
+      "count": 1
+    },
+    {
+      "ingredient": "minecraft:smithing_table",
+      "count": 1
+    },
+    {
+      "ingredient": "minecraft:copper_ingot",
+      "count": 4
+    }
+  ],
+  "result": {
+    "id": "nullexpansion:diy_null_2",
+    "count": 1
+  }
+}

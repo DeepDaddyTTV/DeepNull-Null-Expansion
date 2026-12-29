@@ -1,5 +1,5 @@
 {
-  "type": "nullexpansion:null_upgrade",
+  "type": "minecraft:crafting_shaped",
   "category": "misc",
   "pattern": [
     "aba",
@@ -7,9 +7,9 @@
     "aba"
   ],
   "key": {
-    "a": "deepnullreforged:deep_null_panel_2",
-    "b": "minecraft:paper",
-    "c": "nullexpansion:draft_null_1"
+    "a": "minecraft:paper",
+    "b": "deepnullreforged:deep_null_panel_2",
+    "c": "minecraft:cartography_table"
   },
   "result": {
     "id": "nullexpansion:draft_null_2",

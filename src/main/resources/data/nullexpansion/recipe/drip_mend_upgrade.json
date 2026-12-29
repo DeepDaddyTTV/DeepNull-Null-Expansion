@@ -2,13 +2,14 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "pattern": [
-    "aba",
+    "ana",
     "cdc",
     "aba"
   ],
   "key": {
     "a": "minecraft:experience_bottle",
-    "b": "minecraft:iron_ingot",
+    "n": "minecraft:netherite_ingot",
+    "b": "minecraft:iron_block",
     "c": "minecraft:anvil",
     "d": "deepnullreforged:upgrade_core"
   },

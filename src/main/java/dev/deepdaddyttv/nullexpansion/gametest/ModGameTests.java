@@ -31,6 +31,7 @@ public final class ModGameTests {
     static {
         test("setup/deepnull_is_loaded", SetupGameTests::deepNullIsLoaded);
         test("shared/every_recipe_crafts", SharedGameTests::everyRecipeCrafts);
+        test("shared/every_workbench_recipe_crafts", SharedGameTests::everyWorkbenchRecipeCrafts);
         test("shared/every_kind_has_its_own_frame", SharedGameTests::everyKindHasItsOwnFrame);
         test("shared/every_null_can_be_styled", SharedGameTests::everyNullCanBeStyled);
         test("shared/two_players_share_a_docked_null", SharedGameTests::twoPlayersShareADockedNull);
@@ -121,6 +122,7 @@ public final class ModGameTests {
         test("drain_null/levels_and_points_agree", DrainNullGameTests::levelsAndPointsAgree);
         test("drain_null/store_and_take_move_levels", DrainNullGameTests::storeAndTakeMoveLevels);
         test("drain_null/a_full_drain_null_takes_no_more", DrainNullGameTests::aFullDrainNullTakesNoMore);
+        test("drain_null/a_full_emerald_drain_null_loses_nothing", DrainNullGameTests::aFullEmeraldDrainNullLosesNothing);
         test("drain_null/the_screen_shows_what_is_stored", DrainNullGameTests::theScreenShowsWhatIsStored);
         test("drain_null/orbs_go_in_first", DrainNullGameTests::orbsGoInFirst);
         test("drain_null/mending_comes_before_the_drain_null", DrainNullGameTests::mendingComesBeforeTheDrainNull);

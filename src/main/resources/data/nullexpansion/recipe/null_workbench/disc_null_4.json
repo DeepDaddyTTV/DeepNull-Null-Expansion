@@ -1,0 +1,21 @@
+{
+  "type": "deepnullreforged:null_workbench",
+  "ingredients": [
+    {
+      "ingredient": "deepnullreforged:deep_null_4",
+      "count": 1
+    },
+    {
+      "ingredient": "minecraft:jukebox",
+      "count": 1
+    },
+    {
+      "ingredient": "minecraft:note_block",
+      "count": 4
+    }
+  ],
+  "result": {
+    "id": "nullexpansion:disc_null_4",
+    "count": 1
+  }
+}

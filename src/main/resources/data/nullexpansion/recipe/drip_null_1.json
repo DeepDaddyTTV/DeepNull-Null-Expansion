@@ -1,5 +1,5 @@
 {
-  "type": "nullexpansion:null_upgrade",
+  "type": "minecraft:crafting_shaped",
   "category": "misc",
   "pattern": [
     "aba",
@@ -7,9 +7,9 @@
     "aba"
   ],
   "key": {
-    "a": "deepnullreforged:deep_null_panel_1",
-    "b": "minecraft:leather",
-    "c": "nullexpansion:drip_null_0"
+    "a": "minecraft:leather",
+    "b": "deepnullreforged:deep_null_panel_1",
+    "c": "minecraft:armor_stand"
   },
   "result": {
     "id": "nullexpansion:drip_null_1",

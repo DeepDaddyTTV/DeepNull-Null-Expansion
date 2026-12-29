@@ -118,12 +118,26 @@ final class DrainNullGameTests {
     }
 
     static void aFullDrainNullTakesNoMore(GameTestHelper helper) {
-        ItemStack drain = drain(DeepNullTier.REDSTONE, 4_900);
+        ItemStack drain = drain(DeepNullTier.REDSTONE, 31_900);
         ServerPlayer player = carrying(helper, drain);
         PlayerXp.set(player, 1000);
         DrainMenu menu = opened(helper, player);
         helper.assertTrue(menu.clickMenuButton(player, DrainMenu.BUTTON_STORE + 4), "A part still fits");
-        helper.assertTrue(points(drain) == 5_000 && PlayerXp.points(player) == 900, "The rest stays with the player");
+        helper.assertTrue(points(drain) == 32_000 && PlayerXp.points(player) == 900, "The rest stays with the player");
+        helper.succeed();
+    }
+
+    /** An Emerald DrainNull holds as much as a number in Minecraft can count. */
+    static void aFullEmeraldDrainNullLosesNothing(GameTestHelper helper) {
+        ItemStack drain = drain(DeepNullTier.EMERALD, Integer.MAX_VALUE - 1_000L);
+        ServerPlayer player = carrying(helper, drain);
+        PlayerXp.set(player, 1_500);
+        DrainMenu menu = opened(helper, player);
+        helper.assertTrue(menu.clickMenuButton(player, DrainMenu.BUTTON_STORE + 4) && points(drain) == Integer.MAX_VALUE && PlayerXp.points(player) == 500, "It fills up to the last point");
+        helper.assertTrue(CarriedXp.level(player, player.experienceLevel) == 21_863, "All of it counts as levels");
+        helper.assertTrue(CarriedXp.payLevels(player, 30, 3) && points(drain) == Integer.MAX_VALUE - 306L, "An enchantment costs what it always does");
+        helper.assertTrue(menu.clickMenuButton(player, DrainMenu.BUTTON_TAKE + 4) && points(drain) == 0, "Everything comes out at once");
+        helper.assertValueEqual(PlayerXp.points(player), Integer.MAX_VALUE - 306L + 500, "And reaches the player");
         helper.succeed();
     }
 
@@ -149,16 +163,16 @@ final class DrainNullGameTests {
     }
 
     static void orbsGoInFirst(GameTestHelper helper) {
-        ItemStack drain = drain(DeepNullTier.REDSTONE, 4_990);
+        ItemStack drain = drain(DeepNullTier.REDSTONE, 31_990);
         ServerPlayer player = carrying(helper, drain);
         Runnable orb = () -> {
             player.takeXpDelay = 0;
             new ExperienceOrb(helper.getLevel(), player.getX(), player.getY(), player.getZ(), 7).playerTouch(player);
         };
         orb.run();
-        helper.assertTrue(points(drain) == 4_997 && PlayerXp.points(player) == 0, "The orb goes in the DrainNull");
+        helper.assertTrue(points(drain) == 31_997 && PlayerXp.points(player) == 0, "The orb goes in the DrainNull");
         orb.run();
-        helper.assertTrue(points(drain) == 5_000 && PlayerXp.points(player) == 4, "The player gets what doesn't fit");
+        helper.assertTrue(points(drain) == 32_000 && PlayerXp.points(player) == 4, "The player gets what doesn't fit");
         player.giveExperiencePoints(3);
         helper.assertValueEqual(PlayerXp.points(player), 7L, "Other XP is the player's");
         new Drain(0, false, true).set(drain);
@@ -238,7 +252,7 @@ final class DrainNullGameTests {
     }
 
     static void pipesFillADockedDrainNull(GameTestHelper helper) {
-        var dock = dock(helper, new BlockPos(1, 1, 1), drain(DeepNullTier.REDSTONE, 4_999));
+        var dock = dock(helper, new BlockPos(1, 1, 1), drain(DeepNullTier.REDSTONE, 31_999));
         var pipe = helper.getLevel().getCapability(Capabilities.Fluid.BLOCK, dock.getBlockPos(), Direction.UP);
         FluidResource water = FluidResource.of(Fluids.WATER);
         try (Transaction transaction = Transaction.openRoot()) {
@@ -248,12 +262,12 @@ final class DrainNullGameTests {
             try (Transaction transaction = Transaction.openRoot()) {
                 helper.assertValueEqual(pipe.insert(water, 7, transaction), 7, "Small amounts count too");
             }
-            helper.assertValueEqual(Drain.of(dock.getStoredDeepNull()).millibuckets(), 4_999L * 20, "A cancelled transfer leaves nothing");
+            helper.assertValueEqual(Drain.of(dock.getStoredDeepNull()).millibuckets(), 31_999L * 20, "A cancelled transfer leaves nothing");
             try (Transaction transaction = Transaction.openRoot()) {
                 helper.assertValueEqual(pipe.insert(water, 7, transaction) + pipe.insert(water, 100, transaction), 20, "Until it is full");
                 transaction.commit();
             }
-            helper.assertValueEqual(points(dock.getStoredDeepNull()), 5_000L, "20 mB are 1 point");
+            helper.assertValueEqual(points(dock.getStoredDeepNull()), 32_000L, "20 mB are 1 point");
             dock.setSideMode(Direction.UP, DockSideMode.BLOCKED);
             helper.assertTrue(helper.getLevel().getCapability(Capabilities.Fluid.BLOCK, dock.getBlockPos(), Direction.UP) == null && pipe.size() == 0, "Not through a blocked side");
         });

@@ -152,6 +152,7 @@ td[data-tier]::before { content: ""; display: inline-block; width: 10px; height:
 .craft figcaption { font: 600 13px/1.2 "Pixelify Sans", Inter, sans-serif; color: #3f3f3f; }
 .craft-row { display: flex; align-items: center; gap: 10px; position: relative; }
 .grid3 { display: grid; grid-template-columns: repeat(3, 36px); grid-auto-rows: 36px; }
+.grid4 { display: grid; grid-template-columns: repeat(4, 36px); grid-auto-rows: 36px; }
 .craft .slot { width: 36px; height: 36px; display: grid; place-items: center; position: relative; background: #8b8b8b;
   box-shadow: inset 2px 2px 0 #373737, inset -2px -2px 0 #fff; }
 .doc .craft .slot img { width: 32px; height: 32px; max-width: none; image-rendering: pixelated; grid-area: 1 / 1; border: 0; border-radius: 0; display: block; }

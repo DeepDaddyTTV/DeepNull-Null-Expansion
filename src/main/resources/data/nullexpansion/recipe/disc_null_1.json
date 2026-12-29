@@ -1,5 +1,5 @@
 {
-  "type": "nullexpansion:null_upgrade",
+  "type": "minecraft:crafting_shaped",
   "category": "misc",
   "pattern": [
     "aba",
@@ -7,9 +7,9 @@
     "aba"
   ],
   "key": {
-    "a": "deepnullreforged:deep_null_panel_1",
-    "b": "minecraft:note_block",
-    "c": "nullexpansion:disc_null_0"
+    "a": "minecraft:note_block",
+    "b": "deepnullreforged:deep_null_panel_1",
+    "c": "minecraft:jukebox"
   },
   "result": {
     "id": "nullexpansion:disc_null_1",

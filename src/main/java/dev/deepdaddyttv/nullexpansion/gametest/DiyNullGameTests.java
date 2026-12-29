@@ -461,7 +461,7 @@ final class DiyNullGameTests {
         vault.setTool(0, new ItemStack(Items.SHEARS));
         ItemStack panel = new ItemStack(dev.deepdaddyttv.deepnullreforged.registry.ModItems.LAPIS_PANEL.get());
         ItemStack copper = new ItemStack(Items.COPPER_INGOT);
-        CraftingInput input = CraftingInput.of(3, 3, List.of(panel, copper, panel, copper, stack, copper, panel, copper, panel));
+        CraftingInput input = CraftingInput.of(3, 3, List.of(copper, panel, copper, panel, stack, panel, copper, panel, copper));
         ItemStack result = helper.getLevel().getServer().getRecipeManager().getRecipeFor(RecipeType.CRAFTING, input, helper.getLevel())
                 .orElseThrow().value().assemble(input);
         helper.assertTrue(result.is(ModItems.DIY_NULLS.get(DeepNullTier.LAPIS).get()), "It becomes the next tier");

@@ -374,7 +374,7 @@ final class DripNullGameTests {
         DripVault vault = DripVaults.open(player, stack);
         ItemStack panel = new ItemStack(dev.deepdaddyttv.deepnullreforged.registry.ModItems.LAPIS_PANEL.get());
         ItemStack leather = new ItemStack(Items.LEATHER);
-        CraftingInput input = CraftingInput.of(3, 3, List.of(panel, leather, panel, leather, stack, leather, panel, leather, panel));
+        CraftingInput input = CraftingInput.of(3, 3, List.of(leather, panel, leather, panel, stack, panel, leather, panel, leather));
         ItemStack result = helper.getLevel().getServer().getRecipeManager().getRecipeFor(RecipeType.CRAFTING, input, helper.getLevel())
                 .orElseThrow().value().assemble(input);
         helper.assertTrue(result.is(ModItems.DRIP_NULLS.get(DeepNullTier.LAPIS).get()), "It becomes the next tier");

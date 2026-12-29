@@ -1,5 +1,5 @@
 {
-  "type": "nullexpansion:null_upgrade",
+  "type": "minecraft:crafting_shaped",
   "category": "misc",
   "pattern": [
     "aba",
@@ -7,9 +7,9 @@
     "aba"
   ],
   "key": {
-    "a": "deepnullreforged:deep_null_panel_2",
-    "b": "minecraft:glass_bottle",
-    "c": "nullexpansion:drink_null_1"
+    "a": "minecraft:glass_bottle",
+    "b": "deepnullreforged:deep_null_panel_2",
+    "c": "minecraft:brewing_stand"
   },
   "result": {
     "id": "nullexpansion:drink_null_2",

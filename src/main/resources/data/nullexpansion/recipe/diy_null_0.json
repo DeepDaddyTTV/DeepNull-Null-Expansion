@@ -7,9 +7,9 @@
     "aba"
   ],
   "key": {
-    "a": "deepnullreforged:deep_null_panel_0",
-    "b": "minecraft:copper_ingot",
-    "c": "minecraft:crafting_table"
+    "a": "minecraft:copper_ingot",
+    "b": "deepnullreforged:deep_null_panel_0",
+    "c": "minecraft:smithing_table"
   },
   "result": {
     "id": "nullexpansion:diy_null_0",

@@ -1,0 +1,21 @@
+{
+  "type": "deepnullreforged:null_workbench",
+  "ingredients": [
+    {
+      "ingredient": "deepnullreforged:deep_null_5",
+      "count": 1
+    },
+    {
+      "ingredient": "minecraft:enchanting_table",
+      "count": 1
+    },
+    {
+      "ingredient": "minecraft:sculk_catalyst",
+      "count": 4
+    }
+  ],
+  "result": {
+    "id": "nullexpansion:drain_null_5",
+    "count": 1
+  }
+}

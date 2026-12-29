@@ -20,6 +20,7 @@ TIERS = ["redstone", "lapis", "iron", "gold", "diamond", "emerald", "creative"]
 TAG_NAMES = {"minecraft:wool": "Any Wool"}
 OTHER_NAMES = {f"{DEEPNULL}:upgrade_core": "Upgrade Core"}
 OTHER_NAMES |= {f"{DEEPNULL}:deep_null_panel_{n}": f"{t.title()} DeepNull Panel" for n, t in enumerate(TIERS[:6])}
+OTHER_NAMES |= {f"{DEEPNULL}:deep_null_{n}": f"Empty {t.title()} DeepNull" for n, t in enumerate(TIERS[:6])}
 
 # Which recipes each wiki page shows, under its Crafting heading.
 PAGES = {
@@ -127,7 +128,8 @@ class Grids:
         cache = os.environ.get("DN_MC_CACHE", str(Path.home() / ".cache" / "deepnull-site"))
         self.vanilla = Vanilla(mc, cache)
         self.lang = json.loads((self.res / f"assets/{MOD}/lang/en_us.json").read_text())
-        self.recipes = {p.stem: json.loads(p.read_text()) for p in (self.res / f"data/{MOD}/recipe").glob("*.json")}
+        folder = self.res / f"data/{MOD}/recipe"
+        self.recipes = {str(p.relative_to(folder).with_suffix("")): json.loads(p.read_text()) for p in folder.rglob("*.json")}
         self.icons = {}
 
     # ---------- names and pictures ----------
@@ -199,6 +201,8 @@ class Grids:
 
     def recipe(self, rel, key, caption=None):
         r = self.recipes[key]
+        if r["type"] == f"{DEEPNULL}:null_workbench":
+            return self.workbench(rel, r)
         cells = [([], None)] * 9
         if "pattern" in r:
             for y, row in enumerate(r["pattern"]):
@@ -215,14 +219,25 @@ class Grids:
         return (f'<figure class="craft">{cap}<div class="craft-row"><div class="grid3">{slots}</div>'
                 f'<span class="arrow" aria-hidden="true"></span>{result}</div></figure>')
 
+    def workbench(self, rel, r):
+        slots = "".join(self.slot(rel, *self.ingredient(i["ingredient"]), count=i.get("count", 1)) for i in r["ingredients"])
+        slots += self.slot(rel, []) * (4 - len(r["ingredients"]))
+        result = self.slot(rel, [r["result"]["id"]], out=True)
+        return (f'<figure class="craft"><figcaption>Null Workbench</figcaption><div class="craft-row"><div class="grid4">{slots}</div>'
+                f'<span class="arrow" aria-hidden="true"></span>{result}</div></figure>')
+
     def tiered(self, rel, kind):
         tabs, panes = [], []
         for n, tier in enumerate(TIERS[:6]):
-            caption = "New" if n == 0 else f"Upgrade from {TIERS[n - 1].title()}, keeping everything in it"
+            key = f"{kind}_null_{n}"
+            crafts = self.recipe(rel, key, "New")
+            if n:
+                crafts = self.recipe(rel, key + "_upgrade", f"Upgrade from {TIERS[n - 1].title()}, keeping everything in it") + crafts
+            crafts += self.recipe(rel, "null_workbench/" + key)
             tabs.append(f'<button type="button" role="tab" aria-selected="{"false" if n else "true"}" data-tier-tab="{n}" style="--tc:var(--tier-{tier})">{tier.title()}</button>')
-            panes.append(f'<div class="craft-set" data-tier-pane="{n}" role="tabpanel"{" hidden" if n else ""}>{self.recipe(rel, f"{kind}_null_{n}", caption)}</div>')
+            panes.append(f'<div class="craft-set" data-tier-pane="{n}" role="tabpanel"{" hidden" if n else ""}>{crafts}</div>')
         return f'<div class="craft-tiers"><div class="craft-tabs" role="tablist" aria-label="Tier">{"".join(tabs)}</div>{"".join(panes)}</div>'
 
     def html_for(self, slug, rel):
-        return "".join(self.tiered(rel, k[6:]) if k.startswith("tiers:") else f'<div class="crafts">{self.recipe(rel, k)}</div>'
+        return "".join(self.tiered(rel, k[6:]) if k.startswith("tiers:") else f'<div class="crafts">{"".join(self.recipe(rel, r, "Crafting Table" if "null_workbench/" + k in self.recipes else None) for r in (k, "null_workbench/" + k) if r in self.recipes)}</div>'
                        for k in PAGES.get(slug, []))

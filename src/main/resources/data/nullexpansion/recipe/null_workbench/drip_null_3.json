@@ -1,0 +1,21 @@
+{
+  "type": "deepnullreforged:null_workbench",
+  "ingredients": [
+    {
+      "ingredient": "deepnullreforged:deep_null_3",
+      "count": 1
+    },
+    {
+      "ingredient": "minecraft:armor_stand",
+      "count": 1
+    },
+    {
+      "ingredient": "minecraft:gold_block",
+      "count": 4
+    }
+  ],
+  "result": {
+    "id": "nullexpansion:drip_null_3",
+    "count": 1
+  }
+}

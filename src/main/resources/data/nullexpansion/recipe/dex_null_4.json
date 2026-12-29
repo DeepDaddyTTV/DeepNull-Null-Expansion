@@ -1,5 +1,5 @@
 {
-  "type": "nullexpansion:null_upgrade",
+  "type": "minecraft:crafting_shaped",
   "category": "misc",
   "pattern": [
     "aba",
@@ -7,9 +7,9 @@
     "aba"
   ],
   "key": {
-    "a": "deepnullreforged:deep_null_panel_4",
-    "b": "nullexpansion:bait",
-    "c": "nullexpansion:dex_null_3"
+    "a": "minecraft:golden_carrot",
+    "b": "deepnullreforged:deep_null_panel_4",
+    "c": "minecraft:lead"
   },
   "result": {
     "id": "nullexpansion:dex_null_4",

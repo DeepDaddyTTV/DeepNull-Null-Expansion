@@ -1,0 +1,18 @@
+{
+  "type": "nullexpansion:null_upgrade",
+  "category": "misc",
+  "pattern": [
+    "aba",
+    "bcb",
+    "aba"
+  ],
+  "key": {
+    "a": "minecraft:ender_pearl",
+    "b": "deepnullreforged:deep_null_panel_4",
+    "c": "nullexpansion:draft_null_3"
+  },
+  "result": {
+    "id": "nullexpansion:draft_null_4",
+    "count": 1
+  }
+}

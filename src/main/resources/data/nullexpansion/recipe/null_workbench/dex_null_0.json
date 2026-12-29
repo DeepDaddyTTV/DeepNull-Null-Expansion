@@ -1,0 +1,21 @@
+{
+  "type": "deepnullreforged:null_workbench",
+  "ingredients": [
+    {
+      "ingredient": "deepnullreforged:deep_null_0",
+      "count": 1
+    },
+    {
+      "ingredient": "minecraft:lead",
+      "count": 1
+    },
+    {
+      "ingredient": "nullexpansion:bait",
+      "count": 4
+    }
+  ],
+  "result": {
+    "id": "nullexpansion:dex_null_0",
+    "count": 1
+  }
+}

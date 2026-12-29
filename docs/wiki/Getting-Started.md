@@ -9,13 +9,13 @@ DeepNull Reforged 5.0.0 isn't released yet either. Until it is, you can build bo
 
 ## Your First Null
 
-Every Null here is made from DeepNull panels, so start with those. Each one also needs one item in the middle of the grid:
+Every Null here is made from DeepNull panels, so start with those. For a Redstone Null, put four Redstone panels on the sides, one item in the middle and four in the corners:
 
-| Null | Middle | Sides |
+| Null | Middle | Corners |
 | --- | --- | --- |
 | [DripNull](DripNull#crafting) | Armor Stand | Leather |
 | [DexNull](DexNull#crafting) | Lead | [Bait](Bait) |
-| [DIYNull](DIYNull#crafting) | Crafting Table | Copper Ingot |
+| [DIYNull](DIYNull#crafting) | Smithing Table | Copper Ingot |
 | [DepotNull](DepotNull#crafting) | Barrel | Chest |
 | [DrinkNull](DrinkNull#crafting) | Brewing Stand | Glass Bottle |
 | [DeskNull](DeskNull#crafting) | Lectern | Book |
@@ -25,7 +25,13 @@ Every Null here is made from DeepNull panels, so start with those. Each one also
 
 ## Upgrading a Tier
 
-Put the Null in the middle of the grid with four panels of the next tier in the corners, and the same side items as before. Everything in it stays, including its name, colors and trim.
+Put the Null in the middle of the grid, four panels of the next tier on the sides and that tier's items in the corners. Higher tiers ask for better corner items, which each Null's page shows. Everything in the Null stays, including its name, colors and trim.
+
+You can also start at a higher tier. Use the item that starts a Redstone Null in the middle, with the panels and corner items of the tier you want.
+
+## Turning a DeepNull Into One
+
+At the Null Workbench, an empty DeepNull, the item for the middle and four corner items make a Null of the same tier. Upgrades in the DeepNull come back out.
 
 ## Where Your Things Are Kept
 

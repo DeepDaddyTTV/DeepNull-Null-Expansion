@@ -7,8 +7,8 @@
     "aba"
   ],
   "key": {
-    "a": "deepnullreforged:deep_null_panel_0",
-    "b": "minecraft:leather",
+    "a": "minecraft:leather",
+    "b": "deepnullreforged:deep_null_panel_0",
     "c": "minecraft:armor_stand"
   },
   "result": {

@@ -8,13 +8,13 @@ The DrainNull is a tank for XP. While you carry it, you can spend what is inside
 
 | Tier | XP | From empty to level |
 | --- | ---: | ---: |
-| Redstone | 5,000 | 48 |
-| Lapis | 10,000 | 63 |
-| Iron | 25,000 | 91 |
-| Gold | 50,000 | 122 |
-| Diamond | 125,000 | 184 |
-| Emerald | 1,000,000 | 489 |
-| Creative | 1,000,000 | 489 |
+| Redstone | 32,000 | 101 |
+| Lapis | 64,000 | 136 |
+| Iron | 128,000 | 186 |
+| Gold | 256,000 | 256 |
+| Diamond | 512,000 | 355 |
+| Emerald | 2,147,483,647 | 21,863 |
+| Creative | 2,147,483,647 | 21,863 |
 
 ## Storing and Taking
 

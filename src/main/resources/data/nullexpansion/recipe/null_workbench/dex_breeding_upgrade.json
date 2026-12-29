@@ -1,0 +1,25 @@
+{
+  "type": "deepnullreforged:null_workbench",
+  "ingredients": [
+    {
+      "ingredient": "minecraft:hay_block",
+      "count": 2
+    },
+    {
+      "ingredient": "minecraft:wheat_seeds",
+      "count": 2
+    },
+    {
+      "ingredient": "minecraft:carrot",
+      "count": 1
+    },
+    {
+      "ingredient": "deepnullreforged:upgrade_core",
+      "count": 1
+    }
+  ],
+  "result": {
+    "id": "nullexpansion:dex_breeding_upgrade",
+    "count": 1
+  }
+}
