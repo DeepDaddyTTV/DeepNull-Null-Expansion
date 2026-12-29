@@ -1,5 +1,6 @@
 package dev.deepdaddyttv.nullexpansion.client;
 
+import dev.deepdaddyttv.deepnullreforged.client.render.StoredFluidVisual;
 import dev.deepdaddyttv.deepnullreforged.DeepNullReforged;
 import dev.deepdaddyttv.nullexpansion.drain.DrainMenu;
 import dev.deepdaddyttv.nullexpansion.drain.PlayerXp;
@@ -7,12 +8,15 @@ import dev.deepdaddyttv.nullexpansion.NullExpansion;
 import dev.deepdaddyttv.deepnullreforged.client.gui.GuiGraphicsExtractor;
 import dev.deepdaddyttv.deepnullreforged.client.gui.MouseButtonEvent;
 import dev.deepdaddyttv.deepnullreforged.client.gui.RenderPipelines;
+import dev.deepdaddyttv.nullexpansion.registry.ModFluids;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.player.Inventory;
+import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.FluidType;
 
 import java.util.List;
 import java.util.Locale;
@@ -138,10 +142,20 @@ public class DrainNullScreen extends NullScreen<DrainMenu> {
         int bottom = tank.y() + tank.height() - 1;
         int tiles = Mth.positiveCeilDiv(filled, LIQUID_SIZE) * LIQUID_SIZE;
         graphics.enableScissor(left, bottom - filled, right, bottom);
-        graphics.blitSprite(RenderPipelines.GUI_TEXTURED, LIQUID, left, bottom - tiles, right - left, tiles);
-        drawSparkles(graphics, left, bottom, right - left, inside, filled);
+        if (menu.fluid() == ModFluids.LIQUID_XP.get()) {
+            graphics.blitSprite(RenderPipelines.GUI_TEXTURED, LIQUID, left, bottom - tiles, right - left, tiles);
+            drawSparkles(graphics, left, bottom, right - left, inside, filled);
+            graphics.disableScissor();
+            graphics.fill(left, bottom - filled, right, bottom - filled + 1, 0xA0E4FF9C);
+            return;
+        }
+        StoredFluidVisual liquid = StoredFluidVisual.of(new FluidStack(menu.fluid(), FluidType.BUCKET_VOLUME));
+        for (int y = bottom - LIQUID_SIZE; y > bottom - tiles - LIQUID_SIZE; y -= LIQUID_SIZE) {
+            for (int x = left; x < right; x += LIQUID_SIZE) {
+                graphics.blitSprite(RenderPipelines.GUI_TEXTURED, liquid.sprite(), x, y, LIQUID_SIZE, LIQUID_SIZE, liquid.tint());
+            }
+        }
         graphics.disableScissor();
-        graphics.fill(left, bottom - filled, right, bottom - filled + 1, 0xA0E4FF9C);
     }
 
     /** Small XP orbs that glow up and fade out, each time in another place in the liquid. */
@@ -210,8 +224,9 @@ public class DrainNullScreen extends NullScreen<DrainMenu> {
     private List<Component> tooltipAt(int mouseX, int mouseY) {
         RailTab rail = railAt(mouseX, mouseY);
         if (rail != null) {
+            Component liquid = new FluidStack(menu.fluid(), FluidType.BUCKET_VOLUME).getHoverName();
             return List.of(Component.translatable("nullexpansion.drain.info.store"), CommonComponents.SPACE,
-                    Component.translatable("nullexpansion.drain.info.liquid"), CommonComponents.SPACE, Component.translatable("nullexpansion.drain.info.dock"));
+                    Component.translatable("nullexpansion.drain.info.liquid", liquid), CommonComponents.SPACE, Component.translatable("nullexpansion.drain.info.dock", liquid));
         }
         if (tank().contains(mouseX, mouseY)) {
             return List.of(Component.translatable("nullexpansion.drain.amount", String.format(Locale.ROOT, "%,d", menu.drain().points()), String.format(Locale.ROOT, "%,d", menu.capacity())));

@@ -11,7 +11,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.function.BooleanSupplier;
 
-/** Takes liquid XP of any mod into a DrainNull, and gives it out as this mod's own. */
+/** Takes liquid XP of any mod into a DrainNull, and gives it out as the one in the config. */
 final class DrainTank implements IFluidHandler {
     private final ItemStack stack;
     private final BooleanSupplier valid;
@@ -39,18 +39,23 @@ final class DrainTank implements IFluidHandler {
         return valid.getAsBoolean() ? 1 : 0;
     }
 
+    /** The rate of what comes out. */
+    private static LiquidXpRate given() {
+        return LiquidXpRate.of(LiquidXp.output());
+    }
+
     private long stored() {
         return valid.getAsBoolean() ? Drain.of(stack).millibuckets() : 0;
     }
 
     @Override
     public FluidStack getFluidInTank(int tank) {
-        return LiquidXp.own((int) Math.min(Integer.MAX_VALUE, stored()));
+        return LiquidXp.given((int) Math.min(Integer.MAX_VALUE, given().toFluid(stored())));
     }
 
     @Override
     public int getTankCapacity(int tank) {
-        return (int) Math.min(Integer.MAX_VALUE, stored() + room());
+        return (int) Math.min(Integer.MAX_VALUE, given().toFluid(stored() + room()));
     }
 
     @Override
@@ -60,28 +65,29 @@ final class DrainTank implements IFluidHandler {
 
     @Override
     public int fill(FluidStack fluid, FluidAction action) {
-        int stored = isFluidValid(0, fluid) ? (int) Math.min(fluid.getAmount(), room()) : 0;
-        if (stored > 0 && action.execute()) {
+        LiquidXpRate rate = LiquidXpRate.of(fluid.getFluid());
+        int taken = isFluidValid(0, fluid) ? (int) Math.min(rate.toFluid(rate.toStored(fluid.getAmount())), rate.toFluid(room())) : 0;
+        if (taken > 0 && action.execute()) {
             Drain drain = Drain.of(stack);
-            drain.withMillibuckets(drain.millibuckets() + stored).set(stack);
+            drain.withMillibuckets(drain.millibuckets() + rate.toStored(taken)).set(stack);
             onChange.run();
         }
-        return stored;
+        return taken;
     }
 
     @Override
     public FluidStack drain(FluidStack fluid, FluidAction action) {
-        return FluidStack.isSameFluidSameComponents(fluid, LiquidXp.own(1)) ? drain(fluid.getAmount(), action) : FluidStack.EMPTY;
+        return FluidStack.isSameFluidSameComponents(fluid, LiquidXp.given(1)) ? drain(fluid.getAmount(), action) : FluidStack.EMPTY;
     }
 
     @Override
     public FluidStack drain(int amount, FluidAction action) {
-        int taken = (int) Math.min(amount, stored());
+        int taken = (int) Math.min(given().toFluid(given().toStored(amount)), given().toFluid(stored()));
         if (taken > 0 && action.execute()) {
             Drain drain = Drain.of(stack);
-            drain.withMillibuckets(drain.millibuckets() - taken).set(stack);
+            drain.withMillibuckets(drain.millibuckets() - given().toStored(taken)).set(stack);
             onChange.run();
         }
-        return LiquidXp.own(taken);
+        return LiquidXp.given(taken);
     }
 }

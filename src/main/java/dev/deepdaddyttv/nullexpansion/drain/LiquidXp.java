@@ -9,11 +9,11 @@ import dev.deepdaddyttv.nullexpansion.registry.ModFluids;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.material.Fluid;
+import net.minecraft.world.level.material.Fluids;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
@@ -32,26 +32,24 @@ public final class LiquidXp {
         event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, ModBlockEntities.DEEP_NULL_DOCK.get(), DrainTank::of);
     }
 
-    /** What comes out of a DrainNull. */
-    static FluidStack own(int amount) {
-        return amount <= 0 ? FluidStack.EMPTY : new FluidStack(ModFluids.LIQUID_XP.get(), amount);
+    /** The fluid that comes out of a DrainNull: the one in the config, or this mod's own when that one isn't in the game. */
+    public static Fluid output() {
+        ResourceLocation id = ResourceLocation.tryParse(NullExpansionConfig.LIQUID_XP_OUTPUT.get().trim());
+        Fluid fluid = id == null ? Fluids.EMPTY : BuiltInRegistries.FLUID.getOptional(id).orElse(Fluids.EMPTY);
+        return fluid.isSource(fluid.defaultFluidState()) ? fluid : ModFluids.LIQUID_XP.get();
+    }
+
+    static FluidStack given(int amount) {
+        return amount <= 0 ? FluidStack.EMPTY : new FluidStack(output(), amount);
     }
 
     static boolean is(FluidStack fluidStack) {
         if (fluidStack.isEmpty()) {
             return false;
-        } else if (FluidStack.isSameFluidSameComponents(fluidStack, own(1))) {
+        } else if (FluidStack.isSameFluidSameComponents(fluidStack, given(1)) || fluidStack.getFluid() == ModFluids.LIQUID_XP.get()) {
             return true;
         }
-        var fluid = BuiltInRegistries.FLUID.wrapAsHolder(fluidStack.getFluid());
-        for (String entry : NullExpansionConfig.LIQUID_XP.get()) {
-            boolean tag = entry.startsWith("#");
-            ResourceLocation id = ResourceLocation.tryParse(tag ? entry.substring(1) : entry);
-            if (id != null && (tag ? fluid.is(TagKey.create(Registries.FLUID, id)) : fluid.is(id))) {
-                return true;
-            }
-        }
-        return false;
+        return NullExpansionConfig.LIQUID_XP.get().stream().anyMatch(entry -> LiquidXpRate.matches(fluidStack.getFluid(), entry));
     }
 
     /** Whether a bucket or another container holds some. */
@@ -80,7 +78,7 @@ public final class LiquidXp {
     /** Whether a container has room for liquid XP. */
     static boolean fitsIn(ItemStack container) {
         IFluidHandlerItem fluids = container.isEmpty() ? null : container.copyWithCount(1).getCapability(Capabilities.FluidHandler.ITEM);
-        return fluids != null && fluids.fill(own(FluidType.BUCKET_VOLUME), IFluidHandler.FluidAction.SIMULATE) > 0;
+        return fluids != null && fluids.fill(given(FluidType.BUCKET_VOLUME), IFluidHandler.FluidAction.SIMULATE) > 0;
     }
 
     /** The dock's Push and Pull sides, which DeepNull only runs for its own Nulls. */
