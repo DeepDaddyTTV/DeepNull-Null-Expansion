@@ -49,6 +49,7 @@ public final class NullExpansionClient {
         Screens.TYPES.register(modEventBus);
         DraftMenu.setClientWidth(DraftScreen::fittingWidth);
         DripNullClient.register();
+        LiquidXpClient.register(modEventBus);
         DiyNullClient.register(modEventBus);
         DraftNullClient.register(modEventBus);
         // Before DeepNull's own Shift+Scroll, which would otherwise also act on a DeepNull in the offhand.
