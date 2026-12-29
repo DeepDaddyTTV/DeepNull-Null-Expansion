@@ -103,7 +103,7 @@ public class DexNullItem extends Item implements DockableNull, StyleableNull, Up
             BlockPos clicked = context.getClickedPos();
             boolean inside = context.getLevel().getBlockState(clicked).getCollisionShape(context.getLevel(), clicked).isEmpty();
             BlockPos target = inside ? clicked : clicked.relative(context.getClickedFace());
-            releaseSelected(player, context.getItemInHand(), target.getBottomCenter());
+            releaseSelected(player, context.getItemInHand(), target.getBottomCenter(), false);
         }
         return InteractionResult.SUCCESS_SERVER;
     }
@@ -114,7 +114,7 @@ public class DexNullItem extends Item implements DockableNull, StyleableNull, Up
             if (player.isShiftKeyDown()) {
                 open(player, hand);
             } else {
-                releaseSelected(player, player.getItemInHand(hand), MobTransfer.inFrontOf(player));
+                releaseSelected(player, player.getItemInHand(hand), MobTransfer.inFrontOf(player), true);
             }
         }
         return InteractionResult.SUCCESS;
@@ -125,20 +125,20 @@ public class DexNullItem extends Item implements DockableNull, StyleableNull, Up
         DexMenu.open(player, new NullPlace.Held(player, slot));
     }
 
-    private void releaseSelected(ServerPlayer player, ItemStack stack, Vec3 position) {
+    private void releaseSelected(ServerPlayer player, ItemStack stack, Vec3 position, boolean inFront) {
         DexVault vault = DexVaults.open(player.level().getServer(), stack);
         StoredMob selected = vault.selected();
         if (selected == null) {
             player.sendOverlayMessage(MobTransfer.message("empty"));
             return;
         }
-        player.sendOverlayMessage(release(player, stack, vault, tier, selected, position));
+        player.sendOverlayMessage(release(player, stack, vault, tier, selected, position, inFront));
     }
 
     /** Releases one mob and says how it went. */
-    static Component release(ServerPlayer player, ItemStack stack, DexVault vault, DeepNullTier tier, StoredMob mob, Vec3 position) {
+    static Component release(ServerPlayer player, ItemStack stack, DexVault vault, DeepNullTier tier, StoredMob mob, Vec3 position, boolean inFront) {
         Component name = Mobs.view(player.level(), mob).name();
-        Component problem = MobTransfer.release(vault, tier, mob, player, position);
+        Component problem = MobTransfer.release(vault, tier, mob, player, position, inFront);
         DexVaults.save(player.level().getServer(), stack, vault);
         return problem != null ? problem : MobTransfer.message("released", name, Math.max(0, mob.count()));
     }

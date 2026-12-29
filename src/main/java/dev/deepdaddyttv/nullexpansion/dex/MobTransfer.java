@@ -101,8 +101,12 @@ public final class MobTransfer {
         return null;
     }
 
-    /** Lets one mob out with its feet at a position, or up to a block above it when the floor is in the way. */
-    static @Nullable Component release(DexVault vault, DeepNullTier tier, StoredMob stored, ServerPlayer player, Vec3 position) {
+    /**
+     * Lets one mob out with its feet at a position, or up to a block above it when the floor is in the way.
+     *
+     * @param inFront the position is {@link #inFrontOf} the player, so the mob may also come out closer to them
+     */
+    static @Nullable Component release(DexVault vault, DeepNullTier tier, StoredMob stored, ServerPlayer player, Vec3 position, boolean inFront) {
         ServerLevel level = player.level();
         EntityType<?> type = stored.type();
         Component name = Mobs.view(level, stored).name();
@@ -120,12 +124,7 @@ public final class MobTransfer {
             return message("not_released", name);
         }
         float facing = player.getYRot() + 180.0F;
-        boolean fits = false;
-        for (double up = 0.0D; up <= 1.0D && !fits; up += 0.25D) {
-            mob.snapTo(position.x, position.y + up, position.z, facing, 0.0F);
-            fits = level.noCollision(mob, mob.getBoundingBox());
-        }
-        if (!fits) {
+        if (!fits(level, mob, position, facing) && !(inFront && fitsCloser(level, mob, player, position, facing))) {
             return message("no_room", name);
         }
         mob.setYHeadRot(facing);
@@ -143,6 +142,28 @@ public final class MobTransfer {
             vault.removeOne(stored);
         }
         return null;
+    }
+
+    private static boolean fits(ServerLevel level, Mob mob, Vec3 position, float facing) {
+        for (double up = 0.0D; up <= 1.0D; up += 0.25D) {
+            mob.snapTo(position.x, position.y + up, position.z, facing, 0.0F);
+            if (level.noCollision(mob, mob.getBoundingBox())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** At a slant to a wall, or with a wide mob, the spot in front of the player can be too close to it. */
+    private static boolean fitsCloser(ServerLevel level, Mob mob, ServerPlayer player, Vec3 position, float facing) {
+        Vec3 back = player.position().subtract(position);
+        double distance = back.length();
+        for (double closer = 0.25D; closer < distance; closer += 0.25D) {
+            if (fits(level, mob, position.add(back.scale(closer / distance)), facing)) {
+                return true;
+            }
+        }
+        return fits(level, mob, player.position(), facing);
     }
 
     /** Up to 2.5 blocks in front of the player, on this side of any wall. */
