@@ -37,7 +37,7 @@ Stored XP is also a fluid, [Liquid XP](Liquid-XP), at 20 mB for each point. It g
 - Right-click a docked DrainNull with an empty bucket to fill it, or with a full one to empty it.
 - Connect a pipe to the dock. The **Dock Sides** tab sets which sides are open, and which ones push or pull by themselves.
 
-It takes the liquid XP of other mods too. What comes out is always Liquid XP. [Configuration](Configuration#drainnull) has the list of fluids it takes.
+It takes the liquid XP of other mods too. What comes out is Liquid XP, unless the [configuration](Configuration#drainnull) names another mod's fluid. The list of fluids it takes is there too, and how much XP each one holds.
 
 ## Upgrades
 
