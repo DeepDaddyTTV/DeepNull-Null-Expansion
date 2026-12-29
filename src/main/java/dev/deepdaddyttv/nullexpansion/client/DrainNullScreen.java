@@ -256,8 +256,8 @@ public class DrainNullScreen extends NullScreen<DrainMenu> {
                 }
             }
         }
-        if ((event.button() == 0 || event.button() == 1) && tank().contains(x, y) && !menu.getCarried().isEmpty()) {
-            return press(event.button() == 0 ? DrainMenu.BUTTON_FILL : DrainMenu.BUTTON_POUR);
+        if ((event.button() == InputConstants.MOUSE_BUTTON_LEFT || event.button() == InputConstants.MOUSE_BUTTON_RIGHT) && tank().contains(x, y) && !menu.getCarried().isEmpty()) {
+            return press(event.button() == InputConstants.MOUSE_BUTTON_LEFT ? DrainMenu.BUTTON_FILL : DrainMenu.BUTTON_POUR);
         }
         return super.click(event, doubleClick);
     }
