@@ -2,12 +2,14 @@ package dev.deepdaddyttv.nullexpansion.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.deepdaddyttv.deepnullreforged.client.DeepNullCountFormatter;
+import dev.deepdaddyttv.deepnullreforged.client.gui.GuiGraphicsExtractor;
 import dev.deepdaddyttv.nullexpansion.draft.BuildRef;
 import dev.deepdaddyttv.nullexpansion.draft.DraftLink;
 import dev.deepdaddyttv.nullexpansion.draft.DraftNullItem;
-import net.minecraft.client.gui.GuiGraphics;
+import java.util.Locale;
+import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.minecraft.client.Minecraft;
-import dev.deepdaddyttv.deepnullreforged.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.Vec3i;
@@ -17,8 +19,6 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.FormattedCharSequence;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
-
-import java.util.Locale;
 
 /** The see-through menu over the game for as long as its key is held: picks, anchors, turns and moves the build in the preview. */
 class DraftHoldScreen extends Screen {
@@ -234,7 +234,7 @@ class DraftHoldScreen extends Screen {
     /** Also catches the key when it was let go of before this screen was open. */
     @Override
     public void tick() {
-        InputConstants.Key key = DraftNullClient.MENU_KEY.getKey();
+        InputConstants.Key key = KeyBindingHelper.getBoundKeyOf(DraftNullClient.MENU_KEY);
         long window = minecraft.getWindow().getWindow();
         boolean down = key.getType() == InputConstants.Type.MOUSE ? GLFW.glfwGetMouseButton(window, key.getValue()) == GLFW.GLFW_PRESS
                 : key.getType() != InputConstants.Type.KEYSYM || GLFW.glfwGetKey(window, key.getValue()) == GLFW.GLFW_PRESS;

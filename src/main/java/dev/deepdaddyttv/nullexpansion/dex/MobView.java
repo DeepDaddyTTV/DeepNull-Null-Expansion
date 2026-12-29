@@ -1,15 +1,14 @@
 package dev.deepdaddyttv.nullexpansion.dex;
 
 import dev.deepdaddyttv.nullexpansion.compat.MoreCodecs;
+import java.util.List;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
-
-import java.util.List;
 
 /**
  * What the DexNull screen shows for one stored kind.

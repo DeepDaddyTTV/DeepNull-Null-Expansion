@@ -1,14 +1,19 @@
 package dev.deepdaddyttv.nullexpansion.desk;
 
 import dev.deepdaddyttv.deepnullreforged.block.entity.DeepNullDockBlockEntity;
+import dev.deepdaddyttv.nullexpansion.shelf.Shelf;
 import dev.deepdaddyttv.nullexpansion.shelf.ShelfHandler;
 import dev.deepdaddyttv.nullexpansion.shelf.ShelfVault;
 import dev.deepdaddyttv.nullexpansion.shelf.ShelfVaults;
+import dev.deepdaddyttv.nullexpansion.shelf.SlotStorage;
+import java.util.HashMap;
+import java.util.Map;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
+import net.fabricmc.fabric.api.transfer.v1.transaction.TransactionContext;
 import net.minecraft.core.Direction;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.neoforged.neoforge.items.IItemHandler;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -16,9 +21,12 @@ import org.jetbrains.annotations.Nullable;
  * Nothing comes out this way, since making a book costs XP. An enchanted book also has to leave its plain book behind,
  * so without room for that it is refused.
  */
-final class DeskHandler implements IItemHandler {
+final class DeskHandler extends SlotStorage<ItemVariant, DeskHandler.State> {
     private static final int ENCHANTED = 0;
     private static final int PLAIN = 1;
+
+    record State(Map<ItemVariant, Integer> enchantments, int plainBooks) {
+    }
 
     private final DeepNullDockBlockEntity dock;
     private final MinecraftServer server;
@@ -40,48 +48,66 @@ final class DeskHandler implements IItemHandler {
         return ShelfHandler.stillDocked(dock, docked, side);
     }
 
-    private int room() {
-        return valid() ? Math.max(0, item.capacity() - vault.desk().plainBooks()) : 0;
-    }
-
     @Override
-    public int getSlots() {
+    public int getSlotCount() {
         return valid() ? 2 : 0;
     }
 
     @Override
-    public ItemStack getStackInSlot(int slot) {
-        int books = slot == PLAIN && valid() ? vault.desk().plainBooks() : 0;
-        return books > 0 ? new ItemStack(Items.BOOK, books) : ItemStack.EMPTY;
+    protected ItemVariant resource(int index) {
+        return index == PLAIN && amount(index) > 0 ? ItemVariant.of(Items.BOOK) : ItemVariant.blank();
     }
 
     @Override
-    public int getSlotLimit(int slot) {
-        return valid() ? item.capacity() : 0;
+    protected long amount(int index) {
+        return index == PLAIN && valid() ? vault.desk().plainBooks() : 0L;
     }
 
     @Override
-    public boolean isItemValid(int slot, ItemStack stack) {
-        return valid() && !stack.isEmpty() && (slot == ENCHANTED ? Books.isEnchantedBook(stack) : Books.isPlainBook(stack));
+    protected long capacity(int index) {
+        return valid() ? item.capacity() : 0L;
+    }
+
+    private boolean isValid(int index, ItemVariant resource) {
+        return valid() && !resource.isBlank() && (index == ENCHANTED ? Books.isEnchantedBook(resource.toStack(1)) : Books.isPlainBook(resource.toStack(1)));
     }
 
     @Override
-    public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
-        int stored = isItemValid(slot, stack) ? Math.min(stack.getCount(), room()) : 0;
+    protected long insert(int index, ItemVariant resource, long amount, TransactionContext transaction) {
+        int room = item.capacity() - vault.desk().plainBooks();
+        int stored = isValid(index, resource) ? (int) Math.min(amount, room) : 0;
         if (stored <= 0) {
-            return stack;
+            return 0;
         }
-        if (!simulate) {
-            item.store(vault, stack.copyWithCount(stored), stored);
-            if (ShelfVaults.save(server, docked, vault)) {
-                dock.markStoredDeepNullChanged();
-            }
-        }
-        return stack.copyWithCount(stack.getCount() - stored);
+        updateSnapshots(transaction);
+        item.store(vault, resource.toStack(stored), stored);
+        return stored;
     }
 
     @Override
-    public ItemStack extractItem(int slot, int amount, boolean simulate) {
-        return ItemStack.EMPTY;
+    protected long extract(int index, ItemVariant resource, long amount, TransactionContext transaction) {
+        return 0;
+    }
+
+    @Override
+    protected State createSnapshot() {
+        Map<ItemVariant, Integer> enchantments = new HashMap<>();
+        vault.shelf().entries().forEach(entry -> enchantments.put(entry.item(), entry.count()));
+        return new State(enchantments, vault.desk().plainBooks());
+    }
+
+    @Override
+    protected void readSnapshot(State before) {
+        for (Shelf.Entry entry : vault.shelf().entries()) {
+            vault.shelf().remove(entry.item(), entry.count() - before.enchantments.getOrDefault(entry.item(), 0));
+        }
+        vault.desk().setPlainBooks(before.plainBooks);
+    }
+
+    @Override
+    protected void onFinalCommit() {
+        if (ShelfVaults.save(server, docked, vault)) {
+            dock.markStoredDeepNullChanged();
+        }
     }
 }

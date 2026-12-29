@@ -3,12 +3,11 @@ package dev.deepdaddyttv.nullexpansion.drip;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.netty.buffer.ByteBuf;
+import java.util.UUID;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
-
-import java.util.UUID;
 
 /** What a DripNull item carries: the ID of its vault, and the few facts its tooltip shows. */
 public record DripLink(UUID id, int selected, String name, boolean worn, int returned) {

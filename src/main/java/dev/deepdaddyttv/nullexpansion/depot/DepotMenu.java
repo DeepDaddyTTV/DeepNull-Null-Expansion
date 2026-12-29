@@ -2,27 +2,27 @@ package dev.deepdaddyttv.nullexpansion.depot;
 
 import dev.deepdaddyttv.deepnullreforged.inventory.DeepNullTier;
 import dev.deepdaddyttv.deepnullreforged.menu.NullLayout;
+import dev.deepdaddyttv.nullexpansion.NullExpansionConfig;
+import dev.deepdaddyttv.nullexpansion.menu.MenuOpening;
 import dev.deepdaddyttv.nullexpansion.menu.NullPlace;
 import dev.deepdaddyttv.nullexpansion.menu.VaultContainer;
-import dev.deepdaddyttv.nullexpansion.NullExpansionConfig;
 import dev.deepdaddyttv.nullexpansion.registry.ModMenus;
 import dev.deepdaddyttv.nullexpansion.shelf.ShelfMenu;
 import dev.deepdaddyttv.nullexpansion.shelf.ShelfVault;
 import dev.deepdaddyttv.nullexpansion.shelf.ShelfVaults;
 import dev.deepdaddyttv.nullexpansion.upgrade.NullUpgrade;
+import java.util.List;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.SimpleContainer;
-import net.minecraft.world.SimpleMenuProvider;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.List;
 
 /** A DepotNull's screens: what it holds, and the lists of its Filter and Fuzzy Upgrades. */
 public class DepotMenu extends ShelfMenu {
@@ -71,7 +71,7 @@ public class DepotMenu extends ShelfMenu {
             return;
         }
         int capacity = NullExpansionConfig.DEPOT_CAPACITY.of(item.tier());
-        player.openMenu(new SimpleMenuProvider((containerId, inventory, ignored) ->
+        MenuOpening.open(player, new SimpleMenuProvider((containerId, inventory, ignored) ->
                 new DepotMenu(containerId, inventory, view, item.tier(), place.lockedSlot(), capacity, filter, fuzzy, place, vault, NullLayout.LEGACY),
                 stack.getHoverName()), buffer -> {
             buffer.writeEnum(view);

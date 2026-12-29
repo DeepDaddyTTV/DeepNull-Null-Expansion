@@ -1,35 +1,37 @@
 package dev.deepdaddyttv.nullexpansion.client;
 
-import dev.deepdaddyttv.deepnullreforged.client.DeepNullCountFormatter;
-import dev.deepdaddyttv.nullexpansion.dex.DexMenu;
-import dev.deepdaddyttv.nullexpansion.dex.Mobs;
-import dev.deepdaddyttv.nullexpansion.dex.MobView;
-import dev.deepdaddyttv.nullexpansion.network.ModPayloads;
-import dev.deepdaddyttv.nullexpansion.upgrade.NullUpgrade;
-import net.minecraft.client.gui.components.EditBox;
-import dev.deepdaddyttv.deepnullreforged.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import dev.deepdaddyttv.deepnullreforged.client.EditBoxTextShadow;
+import dev.deepdaddyttv.deepnullreforged.client.DeepNullCountFormatter;
+import dev.deepdaddyttv.deepnullreforged.client.gui.GuiGraphicsExtractor;
 import dev.deepdaddyttv.deepnullreforged.client.gui.KeyEvent;
 import dev.deepdaddyttv.deepnullreforged.client.gui.MouseButtonEvent;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.network.chat.CommonComponents;
-import net.minecraft.network.chat.Component;
-import net.minecraft.util.Mth;
-import net.minecraft.world.entity.animal.Chicken;
-import net.minecraft.world.entity.animal.horse.AbstractHorse;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.phys.Vec3;
-import dev.deepdaddyttv.deepnullreforged.client.gui.ClientPacketDistributor;
-import org.jetbrains.annotations.Nullable;
-
+import dev.deepdaddyttv.nullexpansion.dex.DexMenu;
+import dev.deepdaddyttv.nullexpansion.dex.MobView;
+import dev.deepdaddyttv.nullexpansion.dex.Mobs;
+import dev.deepdaddyttv.nullexpansion.network.ModPayloads;
+import dev.deepdaddyttv.nullexpansion.upgrade.NullUpgrade;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.CommonComponents;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.animal.Chicken;
+import net.minecraft.world.entity.animal.horse.AbstractHorse;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
 
 /** The DexNull screen: a searchable list of the stored mobs with the selected one's details. */
 public class DexNullScreen extends NullScreen<DexMenu> {
@@ -55,7 +57,7 @@ public class DexNullScreen extends NullScreen<DexMenu> {
         searchBox = addRenderableWidget(new EditBox(font, box.x() + 4, box.y() + (box.height() - 7) / 2, box.width() - 8, 10,
                 Component.translatable("nullexpansion.dex.search")));
         searchBox.setBordered(false);
-        searchBox.setTextShadow(false);
+        EditBoxTextShadow.set(searchBox, false);
         searchBox.setTextColor(vanillaTextField() ? 0xFFFFFFFF : theme.textColor());
         searchBox.setHint(Component.translatable("nullexpansion.dex.search").withColor(vanillaTextField() ? 0xA0A0A0 : hintColor() & 0xFFFFFF));
         searchBox.setValue(search);
@@ -314,8 +316,22 @@ public class DexNullScreen extends NullScreen<DexMenu> {
         // Their heads reach above their hitbox.
         float fill = mob instanceof AbstractHorse || mob instanceof Chicken ? 0.58F : 0.78F;
         float size = Math.min(box.height() * fill / mob.getBbHeight(), box.width() * 0.62F / mob.getBbWidth());
-        InventoryScreen.renderEntityInInventoryFollowsAngle(graphics.raw(), box.x(), box.y(), box.x() + box.width(), box.y() + box.height(),
-                Math.max(1, Math.round(size)), 0.03F, 1.6F, -0.5F, mob);
+        drawTurned(graphics, box, Math.max(1, Math.round(size)), mob);
+    }
+
+    /** Like the player in Minecraft's inventory, but always looking the same way. */
+    private static void drawTurned(GuiGraphicsExtractor graphics, Box box, int size, LivingEntity mob) {
+        Quaternionf tilt = new Quaternionf().rotateX(-10.0F * Mth.DEG_TO_RAD);
+        Quaternionf pose = new Quaternionf().rotateZ(Mth.PI).mul(tilt);
+        mob.yBodyRot = 212.0F;
+        mob.setYRot(244.0F);
+        mob.setXRot(10.0F);
+        mob.yHeadRot = mob.getYRot();
+        mob.yHeadRotO = mob.getYRot();
+        graphics.raw().enableScissor(box.x(), box.y(), box.x() + box.width(), box.y() + box.height());
+        InventoryScreen.renderEntityInInventory(graphics.raw(), box.x() + box.width() / 2.0F, box.y() + box.height() / 2.0F, size / mob.getScale(),
+                new Vector3f(0.0F, mob.getBbHeight() / 2.0F + 0.03F * mob.getScale(), 0.0F), pose, tilt, mob);
+        graphics.raw().disableScissor();
     }
 
     @Override
@@ -394,7 +410,7 @@ public class DexNullScreen extends NullScreen<DexMenu> {
         if (mob != null) {
             clickSound();
             menu.select(mob.id());
-            ClientPacketDistributor.sendToServer(new ModPayloads.PickMob(menu.containerId, mob.id(), false));
+            ClientPlayNetworking.send(new ModPayloads.PickMob(menu.containerId, mob.id(), false));
             return true;
         }
         if (release().contains(x, y) && menu.selected() != null) {
@@ -422,7 +438,7 @@ public class DexNullScreen extends NullScreen<DexMenu> {
                 if (now == 0 || wanted == 0) {
                     clickSound();
                 }
-                ClientPacketDistributor.sendToServer(new ModPayloads.SetMobAmount(menu.containerId, mob.id(), copies, wanted));
+                ClientPlayNetworking.send(new ModPayloads.SetMobAmount(menu.containerId, mob.id(), copies, wanted));
             }
             return true;
         }
@@ -436,7 +452,7 @@ public class DexNullScreen extends NullScreen<DexMenu> {
     }
 
     private void letOut(MobView mob) {
-        ClientPacketDistributor.sendToServer(new ModPayloads.PickMob(menu.containerId, mob.id(), true));
+        ClientPlayNetworking.send(new ModPayloads.PickMob(menu.containerId, mob.id(), true));
     }
 
     @Override

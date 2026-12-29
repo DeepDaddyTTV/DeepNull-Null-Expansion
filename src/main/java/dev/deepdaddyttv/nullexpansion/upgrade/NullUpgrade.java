@@ -4,13 +4,12 @@ import com.mojang.serialization.Codec;
 import dev.deepdaddyttv.deepnullreforged.inventory.DeepNullTier;
 import dev.deepdaddyttv.deepnullreforged.inventory.DisabledItems;
 import dev.deepdaddyttv.nullexpansion.registry.ModItems;
+import java.util.List;
+import java.util.Locale;
+import java.util.function.Supplier;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-
-import java.util.function.Supplier;
-import java.util.List;
-import java.util.Locale;
 
 /** Every upgrade a Null of this mod can have. Some are DeepNull's own cards. */
 public enum NullUpgrade implements StringRepresentable {

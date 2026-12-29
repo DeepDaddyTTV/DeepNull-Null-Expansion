@@ -1,5 +1,8 @@
 package dev.deepdaddyttv.nullexpansion.registry;
 
+import dev.deepdaddyttv.nullexpansion.NullExpansion;
+import dev.deepdaddyttv.nullexpansion.compat.DeferredHolder;
+import dev.deepdaddyttv.nullexpansion.compat.DeferredRegister;
 import dev.deepdaddyttv.nullexpansion.dex.DexLink;
 import dev.deepdaddyttv.nullexpansion.diy.DiyLink;
 import dev.deepdaddyttv.nullexpansion.diy.ToolForm;
@@ -7,14 +10,11 @@ import dev.deepdaddyttv.nullexpansion.draft.BuildRef;
 import dev.deepdaddyttv.nullexpansion.draft.DraftLink;
 import dev.deepdaddyttv.nullexpansion.drain.Drain;
 import dev.deepdaddyttv.nullexpansion.drip.DripLink;
-import dev.deepdaddyttv.nullexpansion.NullExpansion;
 import dev.deepdaddyttv.nullexpansion.shelf.ShelfLink;
 import dev.deepdaddyttv.nullexpansion.upgrade.Ender;
-import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.GlobalPos;
+import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
-import net.neoforged.neoforge.registries.DeferredHolder;
-import net.neoforged.neoforge.registries.DeferredRegister;
 
 public final class ModComponents {
     public static final DeferredRegister<DataComponentType<?>> COMPONENTS =

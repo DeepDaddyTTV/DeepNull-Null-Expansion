@@ -4,13 +4,12 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.deepdaddyttv.nullexpansion.registry.ModComponents;
 import io.netty.buffer.ByteBuf;
+import java.util.Optional;
+import java.util.UUID;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.item.ItemStack;
-
-import java.util.Optional;
-import java.util.UUID;
 
 /**
  * What a DrainNull holds, kept on the item itself so that the client knows it too.

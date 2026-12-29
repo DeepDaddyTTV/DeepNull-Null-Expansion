@@ -4,15 +4,14 @@ import com.mojang.datafixers.util.Either;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.Dynamic;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import net.minecraft.world.item.ItemStack;
-import dev.deepdaddyttv.nullexpansion.compat.ItemKey;
-import org.jetbrains.annotations.Nullable;
-
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Predicate;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
+import net.minecraft.world.item.ItemStack;
+import org.jetbrains.annotations.Nullable;
 
 /** A list of items, each kind once with a count that may be far above a stack. */
 public final class Shelf {
@@ -29,10 +28,10 @@ public final class Shelf {
     /** One kind of item. The ID stays the same while the world is loaded. */
     public static final class Entry {
         private final int id;
-        private final ItemKey item;
+        private final ItemVariant item;
         private int count;
 
-        private Entry(int id, ItemKey item) {
+        private Entry(int id, ItemVariant item) {
             this.id = id;
             this.item = item;
         }
@@ -41,7 +40,7 @@ public final class Shelf {
             return id;
         }
 
-        public ItemKey item() {
+        public ItemVariant item() {
             return item;
         }
 
@@ -51,7 +50,7 @@ public final class Shelf {
     }
 
     private final List<Entry> entries = new ArrayList<>();
-    private final Map<ItemKey, Entry> byItem = new HashMap<>();
+    private final Map<ItemVariant, Entry> byItem = new HashMap<>();
     private final List<Dynamic<?>> unreadable = new ArrayList<>();
     private int nextId;
     private int total;
@@ -61,7 +60,7 @@ public final class Shelf {
     }
 
     private Shelf(List<Either<Saved, Dynamic<?>>> saved) {
-        saved.forEach(entry -> entry.ifLeft(read -> add(ItemKey.of(read.item), read.count)).ifRight(unreadable::add));
+        saved.forEach(entry -> entry.ifLeft(read -> add(ItemVariant.of(read.item), read.count)).ifRight(unreadable::add));
     }
 
     private List<Either<Saved, Dynamic<?>>> save() {
@@ -97,7 +96,7 @@ public final class Shelf {
         return (int) entries.stream().filter(entry -> entry.count > 0).count();
     }
 
-    public int count(ItemKey item) {
+    public int count(ItemVariant item) {
         Entry entry = byItem.get(item);
         return entry == null ? 0 : entry.count;
     }
@@ -111,12 +110,12 @@ public final class Shelf {
         return null;
     }
 
-    public @Nullable Entry entry(ItemKey item) {
+    public @Nullable Entry entry(ItemVariant item) {
         Entry entry = byItem.get(item);
         return entry == null || entry.count <= 0 ? null : entry;
     }
 
-    public @Nullable Entry first(Predicate<ItemKey> wanted) {
+    public @Nullable Entry first(Predicate<ItemVariant> wanted) {
         for (Entry entry : entries) {
             if (entry.count > 0 && wanted.test(entry.item)) {
                 return entry;
@@ -126,8 +125,8 @@ public final class Shelf {
     }
 
     /** Changes a count without asking about room. Kinds that reach zero stay in place until {@link #tidy()}. */
-    void change(ItemKey item, int amount) {
-        if (item.isEmpty() || amount == 0) {
+    void change(ItemVariant item, int amount) {
+        if (item.isBlank() || amount == 0) {
             return;
         }
         Entry entry = byItem.computeIfAbsent(item, added -> {
@@ -140,14 +139,14 @@ public final class Shelf {
         revision++;
     }
 
-    public void add(ItemKey item, int amount) {
+    public void add(ItemVariant item, int amount) {
         if (amount > 0) {
             change(item, amount);
         }
     }
 
     /** Takes up to this many out and returns how many there were. */
-    public int remove(ItemKey item, int amount) {
+    public int remove(ItemVariant item, int amount) {
         int taken = Math.min(count(item), amount);
         if (taken > 0) {
             change(item, -taken);

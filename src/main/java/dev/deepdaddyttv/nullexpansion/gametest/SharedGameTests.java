@@ -1,8 +1,5 @@
 package dev.deepdaddyttv.nullexpansion.gametest;
 
-import dev.deepdaddyttv.nullexpansion.compat.ItemKey;
-import net.neoforged.neoforge.items.ItemHandlerHelper;
-import net.neoforged.neoforge.items.IItemHandler;
 import com.mojang.authlib.GameProfile;
 import dev.deepdaddyttv.deepnullreforged.api.DockableNull;
 import dev.deepdaddyttv.deepnullreforged.api.StyleableNull;
@@ -15,46 +12,50 @@ import dev.deepdaddyttv.deepnullreforged.item.DeepNullItem;
 import dev.deepdaddyttv.deepnullreforged.recipe.NullWorkbenchRecipe;
 import dev.deepdaddyttv.deepnullreforged.recipe.NullWorkbenchRecipes;
 import dev.deepdaddyttv.deepnullreforged.registry.ModBlocks;
+import dev.deepdaddyttv.nullexpansion.NullExpansion;
 import dev.deepdaddyttv.nullexpansion.diy.DiyForms;
 import dev.deepdaddyttv.nullexpansion.diy.DiyVaults;
-import dev.deepdaddyttv.nullexpansion.NullExpansion;
 import dev.deepdaddyttv.nullexpansion.recipe.NullUpgradeRecipe;
 import dev.deepdaddyttv.nullexpansion.registry.ModItems;
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.component.DataComponents;
-import net.minecraft.core.Direction;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.network.chat.Component;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.InteractionHand;
-import net.minecraft.world.inventory.ClickType;
-import net.minecraft.world.item.crafting.CraftingInput;
-import net.minecraft.world.item.crafting.CraftingRecipe;
-import net.minecraft.world.item.crafting.Ingredient;
-import net.minecraft.world.item.crafting.RecipeHolder;
-import net.minecraft.world.item.crafting.RecipeType;
-import net.minecraft.world.item.crafting.ShapedRecipe;
-import net.minecraft.world.item.Item;
-import net.minecraft.world.item.Items;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.MenuProvider;
-import net.minecraft.world.phys.BlockHitResult;
-import net.neoforged.neoforge.common.util.FakePlayer;
-
 import java.awt.image.BufferedImage;
-import java.io.InputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.util.ArrayList;
-import java.util.function.Consumer;
 import java.util.HashSet;
 import java.util.List;
 import java.util.OptionalInt;
 import java.util.Set;
 import java.util.UUID;
 import javax.imageio.ImageIO;
+import net.fabricmc.fabric.api.entity.FakePlayer;
+import net.fabricmc.fabric.api.event.player.UseEntityCallback;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.MenuProvider;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.item.crafting.CraftingRecipe;
+import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.item.crafting.ShapedRecipe;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.EntityHitResult;
+import net.neoforged.neoforge.items.IItemHandler;
+import net.neoforged.neoforge.items.ItemHandlerHelper;
 
 /** What holds for every Null of this mod. */
 final class SharedGameTests {
@@ -63,11 +64,18 @@ final class SharedGameTests {
     private SharedGameTests() {
     }
 
+    /** Right-clicks a mob the way the server does for a real player. */
+    static void click(ServerPlayer player, Entity target) {
+        if (UseEntityCallback.EVENT.invoker().interact(player, player.level(), InteractionHand.MAIN_HAND, target, new EntityHitResult(target)) == InteractionResult.PASS) {
+            player.interactOn(target, InteractionHand.MAIN_HAND);
+        }
+    }
+
     static ServerPlayer player(GameTestHelper helper, String name) {
         ServerPlayer player = new FakePlayer(helper.getLevel(), new GameProfile(UUID.randomUUID(), name)) {
             /** A fake player normally ignores this; these tests click in the opened menu. */
             @Override
-            public OptionalInt openMenu(MenuProvider provider, Consumer<RegistryFriendlyByteBuf> extraData) {
+            public OptionalInt openMenu(MenuProvider provider) {
                 containerMenu = provider.createMenu(1, getInventory(), this);
                 return OptionalInt.of(1);
             }
@@ -161,7 +169,7 @@ final class SharedGameTests {
     }
 
     /** What a pipe gets into a docked Null. */
-    static int insert(IItemHandler pipe, ItemKey key, int count, boolean simulate) {
+    static int insert(IItemHandler pipe, ItemVariant key, int count, boolean simulate) {
         return count - ItemHandlerHelper.insertItem(pipe, key.toStack(count), simulate).getCount();
     }
 

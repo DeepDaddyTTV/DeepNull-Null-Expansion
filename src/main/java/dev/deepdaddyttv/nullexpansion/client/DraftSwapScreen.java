@@ -1,31 +1,30 @@
 package dev.deepdaddyttv.nullexpansion.client;
 
 import dev.deepdaddyttv.deepnullreforged.client.DeepNullCountFormatter;
+import dev.deepdaddyttv.deepnullreforged.client.gui.GuiGraphicsExtractor;
 import dev.deepdaddyttv.nullexpansion.draft.Build;
 import dev.deepdaddyttv.nullexpansion.draft.BuildBlock;
 import dev.deepdaddyttv.nullexpansion.draft.BuildRef;
 import dev.deepdaddyttv.nullexpansion.draft.BuildRules;
 import dev.deepdaddyttv.nullexpansion.draft.DraftMenu;
 import dev.deepdaddyttv.nullexpansion.network.ModPayloads;
-import dev.deepdaddyttv.deepnullreforged.client.gui.GuiGraphicsExtractor;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.Mth;
-import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.item.BlockItem;
-import net.minecraft.world.item.Items;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.Block;
-import dev.deepdaddyttv.deepnullreforged.client.gui.ClientPacketDistributor;
-import org.jetbrains.annotations.Nullable;
-
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Block;
+import org.jetbrains.annotations.Nullable;
 
 /** Turns every block of one kind in a build into another, for blocks of missing mods or just a different look. */
 public class DraftSwapScreen extends DraftScreen {
@@ -287,7 +286,7 @@ public class DraftSwapScreen extends DraftScreen {
         }
         if (canSwapNow() && swap().contains(x, y)) {
             clickSound();
-            ClientPacketDistributor.sendToServer(new ModPayloads.SwapBlocks(menu.containerId, menu.subject(), from, BuiltInRegistries.BLOCK.getKey(to)));
+            ClientPlayNetworking.send(new ModPayloads.SwapBlocks(menu.containerId, menu.subject(), from, BuiltInRegistries.BLOCK.getKey(to)));
             return true;
         }
         return false;

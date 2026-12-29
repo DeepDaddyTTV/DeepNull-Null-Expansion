@@ -1,15 +1,15 @@
 package dev.deepdaddyttv.nullexpansion.drain;
 
 import com.mojang.serialization.Codec;
-import dev.deepdaddyttv.nullexpansion.compat.WorldData;
-import dev.deepdaddyttv.nullexpansion.NullExpansion;
-import net.minecraft.core.UUIDUtil;
 import net.neoforged.neoforge.server.ServerLifecycleHooks;
-import org.jetbrains.annotations.Nullable;
-
+import dev.deepdaddyttv.nullexpansion.NullExpansion;
+import dev.deepdaddyttv.nullexpansion.compat.WorldData;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
+import net.minecraft.core.UUIDUtil;
+
+import org.jetbrains.annotations.Nullable;
 
 /** The XP of DrainNulls that an Ender Upgrade was linked at, by ID, in mB. All others keep their XP on the item. */
 final class DrainPools extends WorldData<DrainPools> {

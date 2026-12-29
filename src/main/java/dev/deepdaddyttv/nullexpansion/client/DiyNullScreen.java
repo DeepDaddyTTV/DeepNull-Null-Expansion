@@ -1,9 +1,11 @@
 package dev.deepdaddyttv.nullexpansion.client;
 
-import dev.deepdaddyttv.nullexpansion.diy.DiyMenu;
-import dev.deepdaddyttv.nullexpansion.diy.ToolMatch;
 import dev.deepdaddyttv.deepnullreforged.client.gui.GuiGraphicsExtractor;
 import dev.deepdaddyttv.deepnullreforged.client.gui.MouseButtonEvent;
+import dev.deepdaddyttv.nullexpansion.diy.DiyMenu;
+import dev.deepdaddyttv.nullexpansion.diy.ToolMatch;
+import java.util.List;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
@@ -11,9 +13,6 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.fml.ModList;
-
-import java.util.List;
 
 /** The DIYNull screen: its tools, with what the selected one is picked for beside them. */
 public class DiyNullScreen extends NullScreen<DiyMenu> {
@@ -94,7 +93,7 @@ public class DiyNullScreen extends NullScreen<DiyMenu> {
 
     private static Component modName(ItemStack tool) {
         String mod = BuiltInRegistries.ITEM.getKey(tool.getItem()).getNamespace();
-        return Component.literal(ModList.get().getModContainerById(mod).map(container -> container.getModInfo().getDisplayName()).orElse(mod));
+        return Component.literal(FabricLoader.getInstance().getModContainer(mod).map(container -> container.getMetadata().getName()).orElse(mod));
     }
 
     @Override

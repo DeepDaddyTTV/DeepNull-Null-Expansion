@@ -3,17 +3,22 @@ package dev.deepdaddyttv.nullexpansion.drip;
 import com.mojang.datafixers.util.Pair;
 import dev.deepdaddyttv.deepnullreforged.inventory.DeepNullTier;
 import dev.deepdaddyttv.deepnullreforged.menu.NullLayout;
+import dev.deepdaddyttv.nullexpansion.menu.MenuOpening;
 import dev.deepdaddyttv.nullexpansion.menu.NullMenu;
 import dev.deepdaddyttv.nullexpansion.menu.NullPlace;
 import dev.deepdaddyttv.nullexpansion.menu.VaultContainer;
 import dev.deepdaddyttv.nullexpansion.registry.ModComponents;
 import dev.deepdaddyttv.nullexpansion.registry.ModItems;
 import dev.deepdaddyttv.nullexpansion.registry.ModMenus;
-import net.minecraft.network.chat.Component;
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -22,12 +27,7 @@ import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.inventory.SimpleContainerData;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.SimpleContainer;
-import net.minecraft.world.SimpleMenuProvider;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.ArrayList;
-import java.util.List;
 
 /**
  * A DripNull's screen. The loadout view shows one loadout at a time; while that loadout is worn its slots are the
@@ -137,7 +137,7 @@ public class DripMenu extends NullMenu {
             names.add(vault.loadout(i).name());
         }
         // Slot positions only matter on the client, which picks them from its own theme.
-        player.openMenu(new SimpleMenuProvider((containerId, inventory, ignored) ->
+        MenuOpening.open(player, new SimpleMenuProvider((containerId, inventory, ignored) ->
                 new DripMenu(containerId, inventory, view, tier, place.lockedSlot(), place, opened, names, NullLayout.LEGACY), stack.getHoverName()), buffer -> {
             buffer.writeEnum(view);
             buffer.writeVarInt(tier.ordinalId());
@@ -416,7 +416,7 @@ public class DripMenu extends NullMenu {
             if (!covers(Loadout.Part.of(inventorySlot)) || stack.getItem() instanceof DripNullItem || getItem().getItem() instanceof DripNullItem) {
                 return false;
             }
-            return index >= OFFHAND_SLOT || stack.canEquip(ARMOR[index], player);
+            return index >= OFFHAND_SLOT || player.getEquipmentSlotForItem(stack) == ARMOR[index];
         }
 
         @Override

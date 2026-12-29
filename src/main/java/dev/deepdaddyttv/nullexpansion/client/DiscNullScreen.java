@@ -1,16 +1,15 @@
 package dev.deepdaddyttv.nullexpansion.client;
 
+import dev.deepdaddyttv.deepnullreforged.client.gui.GuiGraphicsExtractor;
 import dev.deepdaddyttv.nullexpansion.disc.DiscMenu;
 import dev.deepdaddyttv.nullexpansion.disc.Discs;
 import dev.deepdaddyttv.nullexpansion.shelf.ShelfView;
-import dev.deepdaddyttv.deepnullreforged.client.gui.GuiGraphicsExtractor;
+import java.util.Comparator;
+import java.util.List;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.Comparator;
-import java.util.List;
 
 /** The DiscNull's screen: its discs on the left, the selected one and the music controls on the right. */
 public class DiscNullScreen extends SplitScreen<DiscMenu> {

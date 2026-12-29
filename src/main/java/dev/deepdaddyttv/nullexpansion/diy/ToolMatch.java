@@ -1,5 +1,8 @@
 package dev.deepdaddyttv.nullexpansion.diy;
 
+import net.minecraft.world.item.Item;
+import net.minecraft.tags.TagKey;
+import net.minecraft.core.registries.Registries;
 import dev.deepdaddyttv.deepnullreforged.api.DockableNull;
 import dev.deepdaddyttv.deepnullreforged.item.DeepNullItem;
 import dev.deepdaddyttv.nullexpansion.registry.ModComponents;
@@ -11,14 +14,16 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.BucketItem;
 import net.minecraft.world.item.Equipable;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.UseAnim;
 import net.minecraft.world.item.ProjectileItem;
+import net.minecraft.world.item.UseAnim;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.common.Tags;
 
 /** Which items a DIYNull holds, and which of them suits a block. */
 public final class ToolMatch {
+    /** Fabric API has no name for this common tag yet. */
+    private static final TagKey<Item> WRENCHES = TagKey.create(Registries.ITEM, ResourceLocation.fromNamespaceAndPath("c", "tools/wrench"));
+
     private ToolMatch() {
     }
 
@@ -78,7 +83,7 @@ public final class ToolMatch {
             if (own < 0 && modded && vault.ownMod(slot) && mod.startsWith(BuiltInRegistries.ITEM.getKey(tool.getItem()).getNamespace())) {
                 own = slot;
             }
-            if (wrench < 0 && modded && state.hasBlockEntity() && tool.is(Tags.Items.TOOLS_WRENCH)) {
+            if (wrench < 0 && modded && state.hasBlockEntity() && tool.is(WRENCHES)) {
                 wrench = slot;
             }
             if (!digs(tool)) {
@@ -106,7 +111,7 @@ public final class ToolMatch {
             return true;
         }
         BlockState stone = Blocks.STONE.defaultBlockState();
-        return !tool.is(Tags.Items.TOOLS_WRENCH) && (tool.has(DataComponents.TOOL)
+        return !tool.is(WRENCHES) && (tool.has(DataComponents.TOOL)
                 || tool.getDestroySpeed(stone) <= 1.0F || tool.isCorrectToolForDrops(stone));
     }
 }

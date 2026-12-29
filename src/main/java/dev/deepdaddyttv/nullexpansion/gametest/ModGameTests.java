@@ -1,17 +1,15 @@
 package dev.deepdaddyttv.nullexpansion.gametest;
 
 import dev.deepdaddyttv.nullexpansion.NullExpansion;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.List;
+import java.util.function.Consumer;
 import net.minecraft.gametest.framework.GameTestGenerator;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.TestFunction;
 import net.minecraft.world.level.block.Rotation;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.event.RegisterGameTestsEvent;
 
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.function.Consumer;
-import java.util.List;
 
 public final class ModGameTests {
     private static final String EMPTY_STRUCTURE = NullExpansion.MODID + ":empty";
@@ -190,14 +188,10 @@ public final class ModGameTests {
         test("draft_null/builds_are_saved", DraftNullGameTests::buildsAreSaved);
     }
 
-    private ModGameTests() {
-    }
-
-    public static void register(IEventBus modEventBus) {
-        DiyNullGameTests.registerItem(modEventBus);
-        DexNullGameTests.registerMob(modEventBus);
-        UpgradeGameTests.register(modEventBus);
-        modEventBus.addListener((RegisterGameTestsEvent event) -> event.register(ModGameTests.class));
+    public static void register() {
+        DiyNullGameTests.register();
+        DexNullGameTests.register();
+        UpgradeGameTests.register();
     }
 
     private static void test(String path, Consumer<GameTestHelper> body) {

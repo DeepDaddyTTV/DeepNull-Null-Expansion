@@ -4,36 +4,35 @@ import dev.deepdaddyttv.deepnullreforged.api.DockableNull;
 import dev.deepdaddyttv.deepnullreforged.api.StyleableNull;
 import dev.deepdaddyttv.deepnullreforged.block.entity.DeepNullDockBlockEntity;
 import dev.deepdaddyttv.deepnullreforged.inventory.DeepNullTier;
+import dev.deepdaddyttv.nullexpansion.NullExpansionConfig;
 import dev.deepdaddyttv.nullexpansion.item.FrameColors;
 import dev.deepdaddyttv.nullexpansion.menu.NullPlace;
-import dev.deepdaddyttv.nullexpansion.NullExpansionConfig;
 import dev.deepdaddyttv.nullexpansion.upgrade.NullUpgrade;
 import dev.deepdaddyttv.nullexpansion.upgrade.UpgradableNull;
 import dev.deepdaddyttv.nullexpansion.upgrade.Upgrades;
-import net.minecraft.ChatFormatting;
-import net.minecraft.core.BlockPos;
-import net.minecraft.network.chat.Component;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.MinecraftServer;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResult;
-import net.minecraft.world.InteractionResultHolder;
-import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.ItemUtils;
-import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.level.Level;
-import org.jetbrains.annotations.Nullable;
-
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import net.fabricmc.fabric.api.transfer.v1.context.ContainerItemContext;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.level.Level;
+import org.jetbrains.annotations.Nullable;
 
 /** Stores XP, picks up orbs, and is spent like the player's own levels while carried. */
 public class DrainNullItem extends Item implements DockableNull, StyleableNull, UpgradableNull {
@@ -96,10 +95,7 @@ public class DrainNullItem extends Item implements DockableNull, StyleableNull, 
             return installDocked(player, held, dock);
         }
         if (player instanceof ServerPlayer) {
-            ItemStack emptied = LiquidXp.empty(held, DrainTank.of(dock, null));
-            if (emptied != null) {
-                player.setItemInHand(hand, ItemUtils.createFilledResult(held, player, emptied));
-            }
+            LiquidXp.empty(ContainerItemContext.forPlayerInteraction(player, hand), DrainTank.of(dock, null));
         }
         return InteractionResult.SUCCESS;
     }
@@ -235,8 +231,8 @@ public class DrainNullItem extends Item implements DockableNull, StyleableNull, 
 
     /** Its XP changes while it is held; that should not replay the equip animation. */
     @Override
-    public boolean shouldCauseReequipAnimation(ItemStack oldStack, ItemStack newStack, boolean slotChanged) {
-        return slotChanged || !ItemStack.isSameItem(oldStack, newStack);
+    public boolean allowComponentsUpdateAnimation(Player player, InteractionHand hand, ItemStack oldStack, ItemStack newStack) {
+        return !ItemStack.isSameItem(oldStack, newStack);
     }
 
     @Override

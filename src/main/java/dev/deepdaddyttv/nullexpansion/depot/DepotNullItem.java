@@ -1,28 +1,27 @@
 package dev.deepdaddyttv.nullexpansion.depot;
 
 import dev.deepdaddyttv.deepnullreforged.inventory.DeepNullTier;
+import dev.deepdaddyttv.nullexpansion.NullExpansionConfig;
 import dev.deepdaddyttv.nullexpansion.item.FrameColors;
 import dev.deepdaddyttv.nullexpansion.menu.NullPlace;
-import dev.deepdaddyttv.nullexpansion.NullExpansionConfig;
 import dev.deepdaddyttv.nullexpansion.registry.ModComponents;
 import dev.deepdaddyttv.nullexpansion.shelf.ShelfLink;
 import dev.deepdaddyttv.nullexpansion.shelf.ShelfNullItem;
 import dev.deepdaddyttv.nullexpansion.shelf.ShelfVault;
 import dev.deepdaddyttv.nullexpansion.upgrade.NullUpgrade;
+import java.util.List;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
-import dev.deepdaddyttv.nullexpansion.compat.ItemKey;
-
-import java.util.List;
 
 /** Holds gear and everything else that doesn't stack. */
 public class DepotNullItem extends ShelfNullItem {
@@ -38,17 +37,17 @@ public class DepotNullItem extends ShelfNullItem {
     }
 
     @Override
-    public boolean accepts(ShelfVault vault, ItemKey item) {
+    public boolean accepts(ShelfVault vault, ItemVariant item) {
         return DepotRules.accepts(vault, item.toStack(1));
     }
 
     @Override
-    public boolean destroys(ShelfVault vault, ItemKey item) {
+    public boolean destroys(ShelfVault vault, ItemVariant item) {
         return DepotRules.destroys(vault, item.toStack(1));
     }
 
     @Override
-    public int room(ShelfVault vault, ItemKey item) {
+    public int room(ShelfVault vault, ItemVariant item) {
         return Math.max(0, NullExpansionConfig.DEPOT_CAPACITY.of(tier()) - vault.shelf().total());
     }
 

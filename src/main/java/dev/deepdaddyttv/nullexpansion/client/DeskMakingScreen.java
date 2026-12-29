@@ -1,12 +1,16 @@
 package dev.deepdaddyttv.nullexpansion.client;
 
 import dev.deepdaddyttv.deepnullreforged.client.DeepNullCountFormatter;
+import dev.deepdaddyttv.deepnullreforged.client.gui.GuiGraphicsExtractor;
 import dev.deepdaddyttv.nullexpansion.desk.Books;
 import dev.deepdaddyttv.nullexpansion.desk.DeskMenu;
 import dev.deepdaddyttv.nullexpansion.drain.CarriedXp;
 import dev.deepdaddyttv.nullexpansion.shelf.ShelfMenu;
 import dev.deepdaddyttv.nullexpansion.shelf.ShelfView;
-import dev.deepdaddyttv.deepnullreforged.client.gui.GuiGraphicsExtractor;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Locale;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.core.Holder;
 import net.minecraft.network.chat.CommonComponents;
@@ -18,11 +22,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantment;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.List;
-import java.util.Locale;
 
 /** The DeskNull from Diamond up: every enchantment with the highest level its books make, and the next book to make from them. */
 public class DeskMakingScreen extends DeskScreen {

@@ -1,6 +1,5 @@
 plugins {
-    id 'java-library'
-    id 'net.neoforged.gradle.userdev' version '7.1.20'
+    id 'fabric-loom' version "${fabric_loom_version}"
 }
 
 version = mod_version
@@ -12,6 +11,10 @@ repositories {
         url = 'https://maven.blamejared.com'
         content { includeGroup 'mezz.jei' }
     }
+    maven {
+        url = 'https://api.modrinth.com/maven'
+        content { includeGroup 'maven.modrinth' }
+    }
 }
 
 base {
@@ -20,55 +23,64 @@ base {
 
 // File names: deepnull-null-expansion-<mod version>-<loader>-<Minecraft version>.jar
 tasks.withType(AbstractArchiveTask).configureEach {
-    archiveVersion = "${mod_version}-neoforge-${minecraft_version}"
+    archiveVersion = "${mod_version}-fabric-${minecraft_version}"
 }
 
-// Minecraft 1.21.1 ships Java 21.
-java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+java.toolchain.languageVersion = JavaLanguageVersion.of(java_version as int)
 
-runs {
-    configureEach {
-        systemProperty 'neoforge.enabledGameTestNamespaces', "${project.mod_id},deepnullreforged"
-        modSource project.sourceSets.main
+loom {
+    runs {
+        gameTestServer {
+            inherit server
+            configName = 'GameTest Server'
+            runDir = 'run/gametest'
+            property 'fabric-api.gametest'
+            ideConfigGenerated false
+        }
     }
-    client {}
-    server {
-        argument '--nogui'
-    }
-    gameTestServer {}
 }
 
-def deepNullJar = file("libs/deepnull-reforged-${deepnull_version}-neoforge-${minecraft_version}.jar")
+def deepNullJar = file("libs/deepnull-reforged-${deepnull_version}-fabric-${minecraft_version}.jar")
 
 dependencies {
-    implementation "net.neoforged:neoforge:${neo_version}"
+    minecraft "com.mojang:minecraft:${minecraft_version}"
+    mappings loom.officialMojangMappings()
+
+    modImplementation "net.fabricmc:fabric-loader:${loader_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
     // Built from source by scripts/get-deepnull.sh until this DeepNull version is released.
-    implementation files(deepNullJar)
+    modImplementation files(deepNullJar)
+    // DeepNull brings these along.
+    modImplementation "maven.modrinth:forge-config-api-port:${forge_config_api_port_version}"
+    implementation "com.electronwill.night-config:core:${night_config_version}"
+    implementation "com.electronwill.night-config:toml:${night_config_version}"
+    modImplementation "teamreborn:energy:${team_reborn_energy_version}"
     // JEI is optional for players. Add -Pwith_jei to run the game with it.
-    compileOnly "mezz.jei:jei-${minecraft_version}-common-api:${jei_version}"
-    compileOnly "mezz.jei:jei-${minecraft_version}-neoforge-api:${jei_version}"
+    modCompileOnly "mezz.jei:jei-${minecraft_version}-common-api:${jei_version}"
+    modCompileOnly "mezz.jei:jei-${minecraft_version}-fabric-api:${jei_version}"
     if (providers.gradleProperty('with_jei').present) {
-        runtimeOnly "mezz.jei:jei-${minecraft_version}-neoforge:${jei_version}"
+        modRuntimeOnly "mezz.jei:jei-${minecraft_version}-fabric:${jei_version}"
     }
 }
 
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
+    options.release = java_version as int
 }
 
 tasks.withType(ProcessResources).configureEach {
     var replaceProperties = [
-            minecraft_version_range: minecraft_version_range,
-            neo_version            : neo_version,
-            loader_version_range   : loader_version_range,
-            deepnull_version       : deepnull_version,
-            mod_id                 : mod_id,
-            mod_name               : mod_name,
-            mod_license            : mod_license,
-            mod_version            : mod_version,
+            minecraft_version: minecraft_version,
+            loader_version   : loader_version,
+            java_version     : java_version,
+            deepnull_version : deepnull_version,
+            mod_id           : mod_id,
+            mod_name         : mod_name,
+            mod_license      : mod_license,
+            mod_version      : mod_version,
     ]
     inputs.properties replaceProperties
-    filesMatching('META-INF/neoforge.mods.toml') {
+    filesMatching('fabric.mod.json') {
         expand replaceProperties
     }
 }

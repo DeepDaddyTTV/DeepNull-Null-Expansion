@@ -1,14 +1,13 @@
 package dev.deepdaddyttv.nullexpansion.client;
 
 import dev.deepdaddyttv.nullexpansion.NullExpansion;
-import mezz.jei.api.gui.handlers.IGuiContainerHandler;
+import java.util.List;
 import mezz.jei.api.IModPlugin;
 import mezz.jei.api.JeiPlugin;
+import mezz.jei.api.gui.handlers.IGuiContainerHandler;
 import mezz.jei.api.registration.IGuiHandlerRegistration;
 import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.resources.ResourceLocation;
-
-import java.util.List;
 
 /** Keeps JEI's item list clear of the tabs, bars and panels beside the Nulls' screens. Loaded by JEI alone. */
 @JeiPlugin

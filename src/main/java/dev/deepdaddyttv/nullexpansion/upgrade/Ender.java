@@ -5,25 +5,27 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.deepdaddyttv.deepnullreforged.block.entity.DeepNullDockBlockEntity;
 import dev.deepdaddyttv.deepnullreforged.inventory.DisabledItems;
 import dev.deepdaddyttv.deepnullreforged.item.EnderUpgradeItem;
+import dev.deepdaddyttv.nullexpansion.compat.ItemStackTemplate;
 import dev.deepdaddyttv.nullexpansion.registry.ModComponents;
 import io.netty.buffer.ByteBuf;
+import java.util.UUID;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.core.UUIDUtil;
+import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import dev.deepdaddyttv.nullexpansion.compat.ItemStackTemplate;
-import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.UUID;
 
 /**
  * The Ender Upgrade in a Null of this mod. The card names the Null it was linked at, and a Null with that card shows the
@@ -86,15 +88,16 @@ public final class Ender {
     }
 
     /** Keeps a docked DeepNull from linking a card that a Null of this mod uses, or the card would be on both and work in only one. */
-    public static void onRightClickBlock(PlayerInteractEvent.RightClickBlock event) {
-        if (event.getEntity().isShiftKeyDown() && target(event.getItemStack()) != null
-                && event.getLevel().getBlockEntity(event.getPos()) instanceof DeepNullDockBlockEntity dock && dock.hasStoredDeepNull()) {
-            event.setCanceled(true);
-            event.setCancellationResult(InteractionResult.FAIL);
-            if (event.getEntity() instanceof ServerPlayer player) {
-                player.displayClientMessage(Component.translatable("nullexpansion.ender.used_by_other"), true);
-            }
+    public static InteractionResult onRightClickBlock(Player user, Level level, InteractionHand hand, BlockHitResult hit) {
+        if (!user.isShiftKeyDown() || target(user.getItemInHand(hand)) == null
+                || !(level.getBlockEntity(hit.getBlockPos()) instanceof DeepNullDockBlockEntity dock) || !dock.hasStoredDeepNull()) {
+            return InteractionResult.PASS;
         }
+        if (user instanceof ServerPlayer player) {
+            player.displayClientMessage(Component.translatable("nullexpansion.ender.used_by_other"), true);
+        }
+        // On the client, only SUCCESS lets the server know about the click.
+        return level.isClientSide() ? InteractionResult.SUCCESS : InteractionResult.FAIL;
     }
 
     private static void write(MinecraftServer server, ItemStack stack, ItemStack card) {

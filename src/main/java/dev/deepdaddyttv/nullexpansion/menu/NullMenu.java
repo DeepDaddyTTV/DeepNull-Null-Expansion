@@ -16,11 +16,14 @@ import dev.deepdaddyttv.nullexpansion.upgrade.NullUpgrade;
 import dev.deepdaddyttv.nullexpansion.upgrade.UpgradableNull;
 import dev.deepdaddyttv.nullexpansion.upgrade.Upgrades;
 import io.netty.buffer.ByteBuf;
+import java.util.Optional;
+import net.fabricmc.fabric.api.entity.FakePlayer;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -29,10 +32,7 @@ import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.Optional;
 
 /** A screen of a carried or docked Null. A carried one can't leave its inventory slot while the screen is open. */
 public abstract class NullMenu extends AbstractContainerMenu {
@@ -179,8 +179,8 @@ public abstract class NullMenu extends AbstractContainerMenu {
         Info now = currentInfo();
         if (!now.equals(info)) {
             info = now;
-            if (player instanceof ServerPlayer serverPlayer && serverPlayer.connection != null && !serverPlayer.isFakePlayer()) {
-                PacketDistributor.sendToPlayer(serverPlayer, new ModPayloads.NullInfo(containerId, now));
+            if (player instanceof ServerPlayer serverPlayer && serverPlayer.connection != null && !(serverPlayer instanceof FakePlayer)) {
+                ServerPlayNetworking.send(serverPlayer, new ModPayloads.NullInfo(containerId, now));
             }
         }
     }

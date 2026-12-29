@@ -1,17 +1,16 @@
 package dev.deepdaddyttv.nullexpansion.draft;
 
 import com.mojang.serialization.Codec;
-import dev.deepdaddyttv.nullexpansion.compat.WorldData;
 import dev.deepdaddyttv.nullexpansion.NullExpansion;
-import net.minecraft.server.MinecraftServer;
-import org.jetbrains.annotations.Nullable;
-
+import dev.deepdaddyttv.nullexpansion.compat.WorldData;
 import java.io.IOException;
 import java.lang.ref.SoftReference;
 import java.nio.ByteBuffer;
+import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.Map;
+import net.minecraft.server.MinecraftServer;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * One saved build, in a file of its own that never changes. DraftNulls and Blueprints only carry its ID. Files stay when

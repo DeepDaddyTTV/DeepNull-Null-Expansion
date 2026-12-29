@@ -1,34 +1,27 @@
 package dev.deepdaddyttv.nullexpansion.client;
 
+import dev.deepdaddyttv.deepnullreforged.client.gui.GuiGraphicsExtractor;
 import dev.deepdaddyttv.deepnullreforged.inventory.DeepNullTier;
-import dev.deepdaddyttv.nullexpansion.NullExpansion;
 import dev.deepdaddyttv.nullexpansion.diy.DiyForms;
 import dev.deepdaddyttv.nullexpansion.diy.DiyNullItem;
 import dev.deepdaddyttv.nullexpansion.diy.ToolForm;
 import dev.deepdaddyttv.nullexpansion.network.ModPayloads;
 import dev.deepdaddyttv.nullexpansion.registry.ModComponents;
+import java.util.List;
+import java.util.Optional;
+import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.minecraft.ChatFormatting;
+import net.minecraft.Util;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.Font;
-import dev.deepdaddyttv.deepnullreforged.client.gui.GuiGraphicsExtractor;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.Util;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
-import net.neoforged.neoforge.client.event.RegisterItemDecorationsEvent;
-import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
-import dev.deepdaddyttv.deepnullreforged.client.gui.ClientPacketDistributor;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
 
-import java.util.List;
-import java.util.Optional;
 
 /** The DIYNull in the hand: pick block, the strip of tools above the hotbar, and the mark on a tool it has turned into. */
 public final class DiyNullClient {
@@ -43,12 +36,9 @@ public final class DiyNullClient {
     private DiyNullClient() {
     }
 
-    static void register(IEventBus modEventBus) {
-        modEventBus.addListener((RegisterGuiLayersEvent event) ->
-                event.registerAbove(VanillaGuiLayers.SELECTED_ITEM_NAME, NullExpansion.id("tool_strip"), (raw, delta) -> drawStrip(new GuiGraphicsExtractor(raw))));
-        modEventBus.addListener((RegisterItemDecorationsEvent event) ->
-                BuiltInRegistries.ITEM.forEach(item -> event.register(item, DiyNullClient::drawMark)));
-        NeoForge.EVENT_BUS.addListener(DiyNullClient::onTooltip);
+    static void register() {
+        HudRenderCallback.EVENT.register((raw, delta) -> drawStrip(new GuiGraphicsExtractor(raw)));
+        ItemTooltipCallback.EVENT.register((stack, context, flag, lines) -> addTooltip(stack, lines));
     }
 
     /** True when the server decides what this press of pick block does. */
@@ -61,7 +51,7 @@ public final class DiyNullClient {
         if (!DiyForms.isForm(held) && !(held.getItem() instanceof DiyNullItem && hit.getType() == HitResult.Type.BLOCK)) {
             return false;
         }
-        ClientPacketDistributor.sendToServer(new ModPayloads.PickTool(
+        ClientPlayNetworking.send(new ModPayloads.PickTool(
                 hit instanceof BlockHitResult block && hit.getType() == HitResult.Type.BLOCK ? Optional.of(block.getBlockPos()) : Optional.empty(),
                 Screen.hasControlDown()));
         return true;
@@ -99,10 +89,10 @@ public final class DiyNullClient {
     }
 
     /** A small square in the tier's colour in the corner, so a tool from a DIYNull can be told from a normal one. */
-    private static boolean drawMark(GuiGraphics graphics, Font font, ItemStack stack, int x, int y) {
+    public static void drawMark(GuiGraphics graphics, ItemStack stack, int x, int y) {
         ToolForm form = stack.get(ModComponents.TOOL_FORM.get());
         if (form == null || !(form.diyNull().item() instanceof DiyNullItem diyNull)) {
-            return false;
+            return;
         }
         graphics.pose().pushPose();
         // Over the item, where its count would be.
@@ -110,7 +100,6 @@ public final class DiyNullClient {
         graphics.fill(x + 10, y + 7, x + 16, y + 13, 0xFF101418);
         graphics.fill(x + 11, y + 8, x + 15, y + 12, tierColor(diyNull.tier()));
         graphics.pose().popPose();
-        return false;
     }
 
     /** A tier's colour, bright enough to be seen over the game. */
@@ -126,10 +115,10 @@ public final class DiyNullClient {
         };
     }
 
-    private static void onTooltip(ItemTooltipEvent event) {
-        ToolForm form = event.getItemStack().get(ModComponents.TOOL_FORM.get());
+    private static void addTooltip(ItemStack stack, List<Component> lines) {
+        ToolForm form = stack.get(ModComponents.TOOL_FORM.get());
         if (form != null) {
-            event.getToolTip().add(Component.translatable("nullexpansion.diy.tooltip.form", form.diyNull().create().getHoverName()).withStyle(ChatFormatting.GRAY));
+            lines.add(Component.translatable("nullexpansion.diy.tooltip.form", form.diyNull().create().getHoverName()).withStyle(ChatFormatting.GRAY));
         }
     }
 }

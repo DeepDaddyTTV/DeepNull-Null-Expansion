@@ -1,24 +1,27 @@
 package dev.deepdaddyttv.nullexpansion.client;
 
+import dev.deepdaddyttv.deepnullreforged.DeepNullConfig;
+import dev.deepdaddyttv.deepnullreforged.DeepNullReforged;
+import dev.deepdaddyttv.deepnullreforged.UiTheme;
 import dev.deepdaddyttv.deepnullreforged.block.DockFace;
 import dev.deepdaddyttv.deepnullreforged.block.entity.DeepNullDockBlockEntity;
 import dev.deepdaddyttv.deepnullreforged.client.DeepNullCountFormatter;
 import dev.deepdaddyttv.deepnullreforged.client.DockAccessPanel;
+import dev.deepdaddyttv.deepnullreforged.client.gui.GuiGraphicsExtractor;
+import dev.deepdaddyttv.deepnullreforged.client.gui.MouseButtonEvent;
+import dev.deepdaddyttv.deepnullreforged.client.gui.RenderPipelines;
 import dev.deepdaddyttv.deepnullreforged.client.gui.ShimContainerScreen;
 import dev.deepdaddyttv.deepnullreforged.client.theme.NullTheme;
-import dev.deepdaddyttv.deepnullreforged.client.theme.ThemedParts;
 import dev.deepdaddyttv.deepnullreforged.client.theme.ThemeSwitch;
-import dev.deepdaddyttv.deepnullreforged.DeepNullConfig;
-import dev.deepdaddyttv.deepnullreforged.DeepNullReforged;
-import dev.deepdaddyttv.deepnullreforged.UiTheme;
+import dev.deepdaddyttv.deepnullreforged.client.theme.ThemedParts;
+import dev.deepdaddyttv.nullexpansion.NullExpansion;
 import dev.deepdaddyttv.nullexpansion.menu.NullMenu;
 import dev.deepdaddyttv.nullexpansion.menu.UpgradeMenu;
 import dev.deepdaddyttv.nullexpansion.network.ModPayloads;
-import dev.deepdaddyttv.nullexpansion.NullExpansion;
-import dev.deepdaddyttv.deepnullreforged.client.gui.GuiGraphicsExtractor;
-import dev.deepdaddyttv.deepnullreforged.client.gui.MouseButtonEvent;
+import java.util.ArrayList;
+import java.util.List;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.renderer.Rect2i;
-import dev.deepdaddyttv.deepnullreforged.client.gui.RenderPipelines;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -26,11 +29,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Inventory;
-import dev.deepdaddyttv.deepnullreforged.client.gui.ClientPacketDistributor;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.ArrayList;
-import java.util.List;
 
 /** What this mod's Null screens share: the panel, side tabs and parts of the player's DeepNull theme. */
 abstract class NullScreen<T extends NullMenu> extends ShimContainerScreen<T> {
@@ -276,7 +275,7 @@ abstract class NullScreen<T extends NullMenu> extends ShimContainerScreen<T> {
     /** Asks the server for something every Null can do. */
     protected void act(NullMenu.Action action, int value) {
         clickSound();
-        ClientPacketDistributor.sendToServer(new ModPayloads.UseNull(menu.containerId, action, value));
+        ClientPlayNetworking.send(new ModPayloads.UseNull(menu.containerId, action, value));
     }
 
     // ---- input ----

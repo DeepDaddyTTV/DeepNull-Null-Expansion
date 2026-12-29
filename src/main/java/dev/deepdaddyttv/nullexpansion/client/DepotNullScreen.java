@@ -1,12 +1,16 @@
 package dev.deepdaddyttv.nullexpansion.client;
 
 import dev.deepdaddyttv.deepnullreforged.client.DeepNullCountFormatter;
+import dev.deepdaddyttv.deepnullreforged.client.gui.GuiGraphicsExtractor;
 import dev.deepdaddyttv.deepnullreforged.inventory.FilterList;
 import dev.deepdaddyttv.nullexpansion.depot.DepotMenu;
 import dev.deepdaddyttv.nullexpansion.menu.NullMenu;
 import dev.deepdaddyttv.nullexpansion.shelf.ShelfMenu;
 import dev.deepdaddyttv.nullexpansion.shelf.ShelfView;
-import dev.deepdaddyttv.deepnullreforged.client.gui.GuiGraphicsExtractor;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Locale;
+import net.fabricmc.fabric.api.tag.convention.v2.ConventionalItemTags;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.CommonComponents;
@@ -16,14 +20,9 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.Equipable;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.common.Tags;
+import net.minecraft.world.item.Items;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.Comparator;
-import java.util.List;
-import java.util.Locale;
 
 /** The DepotNull screens: a grid of everything it holds with tabs for each sort of gear, and its Filter Upgrade. */
 public class DepotNullScreen extends ShelfScreen<DepotMenu> {
@@ -44,11 +43,11 @@ public class DepotNullScreen extends ShelfScreen<DepotMenu> {
             if (equippable != null && (equippable.getEquipmentSlot().isArmor() || equippable.getEquipmentSlot() == EquipmentSlot.BODY)) {
                 return ARMOR;
             }
-            if (stack.is(ItemTags.SWORDS) || stack.is(Tags.Items.RANGED_WEAPON_TOOLS) || stack.is(Tags.Items.MELEE_WEAPON_TOOLS) && !stack.is(ItemTags.AXES)
+            if (stack.is(ItemTags.SWORDS) || stack.is(ConventionalItemTags.RANGED_WEAPON_TOOLS) || stack.is(ConventionalItemTags.MELEE_WEAPON_TOOLS) && !stack.is(ItemTags.AXES)
                     || stack.is(Items.TRIDENT) || stack.is(Items.MACE)) {
                 return WEAPONS;
             }
-            return stack.has(DataComponents.TOOL) || stack.is(Tags.Items.TOOLS) || stack.isDamageableItem() && equippable == null ? TOOLS : OTHER;
+            return stack.has(DataComponents.TOOL) || stack.is(ConventionalItemTags.TOOLS) || stack.isDamageableItem() && equippable == null ? TOOLS : OTHER;
         }
 
         private Component label() {

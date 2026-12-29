@@ -2,6 +2,7 @@ package dev.deepdaddyttv.nullexpansion.diy;
 
 import dev.deepdaddyttv.deepnullreforged.inventory.DeepNullTier;
 import dev.deepdaddyttv.deepnullreforged.menu.NullLayout;
+import dev.deepdaddyttv.nullexpansion.menu.MenuOpening;
 import dev.deepdaddyttv.nullexpansion.menu.NullMenu;
 import dev.deepdaddyttv.nullexpansion.menu.NullPlace;
 import dev.deepdaddyttv.nullexpansion.menu.VaultContainer;
@@ -14,16 +15,16 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.Container;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.inventory.SimpleContainerData;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.SimpleContainer;
-import net.minecraft.world.SimpleMenuProvider;
 import org.jetbrains.annotations.Nullable;
 
 /** A DIYNull's screen: its tools, and what the selected one is picked for. */
@@ -75,7 +76,7 @@ public class DiyMenu extends NullMenu {
         }
         place.changed();
         DeepNullTier tier = ((DiyNullItem) stack.getItem()).tier();
-        player.openMenu(new SimpleMenuProvider((containerId, inventory, ignored) ->
+        MenuOpening.open(player, new SimpleMenuProvider((containerId, inventory, ignored) ->
                 new DiyMenu(containerId, inventory, tier, place.lockedSlot(), place, vault, NullLayout.LEGACY), stack.getHoverName()), buffer -> {
             buffer.writeVarInt(tier.ordinalId());
             buffer.writeVarInt(place.lockedSlot());

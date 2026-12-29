@@ -1,5 +1,6 @@
 package dev.deepdaddyttv.nullexpansion.client;
 
+import net.minecraft.client.renderer.ItemBlockRenderTypes;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.ByteBufferBuilder;
@@ -9,17 +10,24 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexBuffer;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
+import dev.deepdaddyttv.nullexpansion.NullExpansion;
 import dev.deepdaddyttv.nullexpansion.draft.Build;
 import dev.deepdaddyttv.nullexpansion.draft.BuildBlock;
 import dev.deepdaddyttv.nullexpansion.draft.BuildPower;
-import dev.deepdaddyttv.nullexpansion.NullExpansion;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.block.BlockRenderDispatcher;
-import net.minecraft.client.renderer.block.ModelBlockRenderer;
 import net.minecraft.client.renderer.FogRenderer;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.ShaderInstance;
+import net.minecraft.client.renderer.block.BlockRenderDispatcher;
+import net.minecraft.client.renderer.block.ModelBlockRenderer;
 import net.minecraft.client.renderer.texture.MissingTextureAtlasSprite;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.texture.TextureAtlas;
@@ -29,23 +37,14 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Vec3i;
 import net.minecraft.util.RandomSource;
-import net.minecraft.Util;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.shapes.VoxelShape;
-import net.neoforged.neoforge.client.model.data.ModelData;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
-
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
-import java.util.concurrent.CompletableFuture;
 
 /** A build's blocks on the graphics card, put together once in the background and then drawn in the previews. */
 final class BuildMesh {
@@ -176,15 +175,12 @@ final class BuildMesh {
                 if (state.getRenderShape() == RenderShape.MODEL) {
                     long seed = state.getSeed(pos);
                     BakedModel model = models.getBlockModel(state);
-                    ModelData data = model.getModelData(view, pos, state, ModelData.EMPTY);
-                    random.setSeed(seed);
-                    for (RenderType layer : model.getRenderTypes(state, random, data)) {
-                        pose.pushPose();
-                        pose.translate(pos.getX(), pos.getY(), pos.getZ());
-                        models.getModelRenderer().tesselateBlock(view, model, state, pos, pose, (layer == RenderType.translucent() ? translucent : solid).vertices,
-                                true, random, seed, OverlayTexture.NO_OVERLAY, data, layer);
-                        pose.popPose();
-                    }
+                    boolean clear = ItemBlockRenderTypes.getChunkRenderType(state) == RenderType.translucent();
+                    pose.pushPose();
+                    pose.translate(pos.getX(), pos.getY(), pos.getZ());
+                    models.getModelRenderer().tesselateBlock(view, model, state, pos, pose, (clear ? translucent : solid).vertices,
+                            true, random, seed, OverlayTexture.NO_OVERLAY);
+                    pose.popPose();
                 } else if (!isHidden(view, pos)) {
                     // Chests, signs and the like are drawn by code that needs a world, so here they are plain boxes.
                     VoxelShape shape = state.getShape(view, pos);

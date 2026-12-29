@@ -4,13 +4,12 @@ import dev.deepdaddyttv.nullexpansion.diy.DiyForms;
 import dev.deepdaddyttv.nullexpansion.diy.DiyVault;
 import dev.deepdaddyttv.nullexpansion.diy.DiyVaults;
 import dev.deepdaddyttv.nullexpansion.upgrade.NullUpgrade;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.MinecraftServer;
-import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.item.ItemStack;
-
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.ItemStack;
 
 /**
  * The Mend Upgrade: experience from orbs repairs the gear stored in carried DripNulls and DIYNulls. Mending on worn gear takes its

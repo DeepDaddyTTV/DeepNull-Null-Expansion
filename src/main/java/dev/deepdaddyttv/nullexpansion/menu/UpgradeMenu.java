@@ -9,22 +9,21 @@ import dev.deepdaddyttv.nullexpansion.dex.NetMode;
 import dev.deepdaddyttv.nullexpansion.registry.ModMenus;
 import dev.deepdaddyttv.nullexpansion.upgrade.NullUpgrade;
 import dev.deepdaddyttv.nullexpansion.upgrade.UpgradableNull;
+import java.util.List;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.DataSlot;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.SimpleContainer;
-import net.minecraft.world.SimpleMenuProvider;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.List;
 
 /** The upgrades of any Null that takes some. They are read from the Null each time, since an Ender Upgrade switches what is in it. */
 public class UpgradeMenu extends NullMenu {
@@ -71,7 +70,7 @@ public class UpgradeMenu extends NullMenu {
         // Gives a new Null its contents, so that the first upgrade has somewhere to go.
         item.contentsId(player.level().getServer(), stack);
         place.changed();
-        player.openMenu(new SimpleMenuProvider((containerId, inventory, ignored) ->
+        MenuOpening.open(player, new SimpleMenuProvider((containerId, inventory, ignored) ->
                 new UpgradeMenu(containerId, inventory, stack.getItem(), place.lockedSlot(), place, NullLayout.LEGACY), stack.getHoverName()), buffer -> {
             buffer.writeVarInt(BuiltInRegistries.ITEM.getId(stack.getItem()));
             buffer.writeVarInt(place.lockedSlot());
@@ -225,7 +224,6 @@ public class UpgradeMenu extends NullMenu {
             ((UpgradableNull) item).setUpgrade(server(), place.stack(), upgrades.get(slot), stack);
             place.changed();
             if (place instanceof NullPlace.Docked docked) {
-                docked.dock().invalidateCapabilities();
             }
         }
     }

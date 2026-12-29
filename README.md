@@ -13,7 +13,7 @@
 </p>
 
 > [!NOTE]
-> Null Expansion is in development for Minecraft 1.21.1 on NeoForge. Nothing is released yet.
+> Null Expansion is in development for Minecraft 1.21.1 on Fabric. Nothing is released yet.
 
 ## The Nulls
 
@@ -62,7 +62,7 @@
 ## Requirements
 
 - Minecraft 1.21.1
-- NeoForge 21.1.219 or newer
+- Fabric Loader 0.18.5 or newer, and Fabric API
 - DeepNull Reforged 5.0.0 or newer, which isn't released yet either
 
 ## Building

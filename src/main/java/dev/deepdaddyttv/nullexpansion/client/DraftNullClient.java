@@ -1,7 +1,7 @@
 package dev.deepdaddyttv.nullexpansion.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
-import dev.deepdaddyttv.nullexpansion.NullExpansion;
+import dev.deepdaddyttv.deepnullreforged.client.gui.GuiGraphicsExtractor;
 import dev.deepdaddyttv.nullexpansion.draft.Build;
 import dev.deepdaddyttv.nullexpansion.draft.BuildBlock;
 import dev.deepdaddyttv.nullexpansion.draft.BuildRef;
@@ -10,48 +10,32 @@ import dev.deepdaddyttv.nullexpansion.draft.DraftNullItem;
 import dev.deepdaddyttv.nullexpansion.draft.DraftPlacing;
 import dev.deepdaddyttv.nullexpansion.network.ModPayloads;
 import dev.deepdaddyttv.nullexpansion.registry.ModComponents;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.client.rendering.v1.InvalidateRenderStateCallback;
+import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
+import net.fabricmc.fabric.api.client.rendering.v1.InvalidateRenderStateCallback;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
-import dev.deepdaddyttv.deepnullreforged.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.texture.TextureAtlas;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Vec3i;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Rotation;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
-import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
-import net.neoforged.neoforge.client.event.TextureAtlasStitchedEvent;
-import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
-import dev.deepdaddyttv.deepnullreforged.client.gui.ClientPacketDistributor;
-import net.neoforged.neoforge.client.settings.IKeyConflictContext;
-import net.neoforged.neoforge.common.NeoForge;
-import org.jetbrains.annotations.Nullable;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.UUID;
+import org.jetbrains.annotations.Nullable;
 
 /** A DraftNull in the hand: which build it previews and where, what is in its way, and the key that opens its menu. */
 final class DraftNullClient {
     private static final int COUNT_TICKS = 10;
 
-    /** Only listens with a DraftNull in the hand, so it gets along with whatever else uses the same key. */
-    private static final IKeyConflictContext HOLDING = new IKeyConflictContext() {
-        @Override
-        public boolean isActive() {
-            return Minecraft.getInstance().screen == null && held() != null;
-        }
-
-        @Override
-        public boolean conflicts(IKeyConflictContext other) {
-            return this == other;
-        }
-    };
-    static final KeyMapping MENU_KEY = new KeyMapping("key.nullexpansion.draft_menu", HOLDING, InputConstants.Type.KEYSYM, InputConstants.KEY_G, "key.category.nullexpansion.general");
+    static final KeyMapping MENU_KEY = new KeyMapping("key.nullexpansion.draft_menu", InputConstants.Type.KEYSYM, InputConstants.KEY_G, "key.category.nullexpansion.general");
 
     // The previewed build the way it is turned, kept until another one is shown
     private static @Nullable UUID turnedId;
@@ -73,17 +57,12 @@ final class DraftNullClient {
     private DraftNullClient() {
     }
 
-    static void register(IEventBus modEventBus) {
-        modEventBus.addListener((RegisterKeyMappingsEvent event) -> event.register(MENU_KEY));
-        modEventBus.addListener((RegisterGuiLayersEvent event) ->
-                event.registerAbove(VanillaGuiLayers.SELECTED_ITEM_NAME, NullExpansion.id("draft_preview"), (raw, delta) -> drawTag(new GuiGraphicsExtractor(raw))));
-        modEventBus.addListener((TextureAtlasStitchedEvent event) -> {
-            if (event.getAtlas().location().equals(TextureAtlas.LOCATION_BLOCKS)) {
-                BuildMesh.clear();
-            }
-        });
-        NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> tick());
-        NeoForge.EVENT_BUS.addListener(DraftPreview::draw);
+    static void register() {
+        KeyBindingHelper.registerKeyBinding(MENU_KEY);
+        HudRenderCallback.EVENT.register((raw, delta) -> drawTag(new GuiGraphicsExtractor(raw)));
+        // Resource packs may have moved the block textures.
+        InvalidateRenderStateCallback.EVENT.register(BuildMesh::clear);
+        ClientTickEvents.END_CLIENT_TICK.register(minecraft -> tick());
     }
 
     static void clear() {
@@ -223,7 +202,7 @@ final class DraftNullClient {
     }
 
     static void act(DraftNullItem.Action action, int amount) {
-        ClientPacketDistributor.sendToServer(new ModPayloads.HandleDraft(action, amount));
+        ClientPlayNetworking.send(new ModPayloads.HandleDraft(action, amount));
     }
 
     // ---- the text above the hotbar ----

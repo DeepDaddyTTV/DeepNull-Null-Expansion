@@ -1,6 +1,7 @@
 package dev.deepdaddyttv.nullexpansion.client;
 
 import dev.deepdaddyttv.deepnullreforged.client.DeepNullCountFormatter;
+import dev.deepdaddyttv.deepnullreforged.client.gui.GuiGraphicsExtractor;
 import dev.deepdaddyttv.nullexpansion.dex.NearbyNulls;
 import dev.deepdaddyttv.nullexpansion.draft.Build;
 import dev.deepdaddyttv.nullexpansion.draft.BuildBlock;
@@ -12,8 +13,13 @@ import dev.deepdaddyttv.nullexpansion.draft.DraftMenu;
 import dev.deepdaddyttv.nullexpansion.draft.DraftNullItem;
 import dev.deepdaddyttv.nullexpansion.draft.DraftPlacing;
 import dev.deepdaddyttv.nullexpansion.network.ModPayloads;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.gui.components.EditBox;
-import dev.deepdaddyttv.deepnullreforged.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.StringUtil;
@@ -21,14 +27,7 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Rotation;
-import dev.deepdaddyttv.deepnullreforged.client.gui.ClientPacketDistributor;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
 
 /** The DraftNull's builds, with a picture and the blocks each one needs, and the slots and buttons that bring builds in and out. */
 public class DraftNullScreen extends DraftScreen {
@@ -404,7 +403,7 @@ public class DraftNullScreen extends DraftScreen {
             } else {
                 String name = StringUtil.filterText(read.name()).strip();
                 String sent = name.length() > BuildRef.MAX_NAME ? name.substring(0, BuildRef.MAX_NAME) : name;
-                BuildParts.split(read.build()).forEach(part -> ClientPacketDistributor.sendToServer(new ModPayloads.SendBuild(menu.containerId, sent, part)));
+                BuildParts.split(read.build()).forEach(part -> ClientPlayNetworking.send(new ModPayloads.SendBuild(menu.containerId, sent, part)));
             }
         } catch (BuildCodes.BadCode bad) {
             say(bad.size != null ? DraftNullItem.tooLarge(bad.size, menu.largest()) : Component.translatable("nullexpansion.draft.notice.no_code"));
@@ -447,7 +446,7 @@ public class DraftNullScreen extends DraftScreen {
         }
         String name = nameBox.getValue().strip();
         if (!name.isEmpty() && renamed < menu.builds().size() && !name.equals(menu.builds().get(renamed).name())) {
-            ClientPacketDistributor.sendToServer(new ModPayloads.RenameBuild(menu.containerId, menu.subject(), renamed, name));
+            ClientPlayNetworking.send(new ModPayloads.RenameBuild(menu.containerId, menu.subject(), renamed, name));
         }
         removeWidget(nameBox);
         nameBox = null;

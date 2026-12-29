@@ -13,24 +13,27 @@ import dev.deepdaddyttv.nullexpansion.shelf.ShelfNullItem;
 import dev.deepdaddyttv.nullexpansion.shelf.ShelfVault;
 import dev.deepdaddyttv.nullexpansion.shelf.ShelfVaults;
 import dev.deepdaddyttv.nullexpansion.upgrade.NullUpgrade;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
+import net.fabricmc.fabric.api.transfer.v1.storage.SlottedStorage;
+import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.projectile.ThrownPotion;
-import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.alchemy.Potion;
 import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.item.alchemy.Potions;
-import net.minecraft.world.item.Item;
-import net.minecraft.world.item.Items;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
-import net.neoforged.neoforge.capabilities.Capabilities;
-import dev.deepdaddyttv.nullexpansion.compat.ItemKey;
+
 
 final class DrinkNullGameTests {
     private DrinkNullGameTests() {
@@ -40,8 +43,8 @@ final class DrinkNullGameTests {
         return new ItemStack(ModItems.DRINK_NULLS.get(tier).get());
     }
 
-    private static ItemKey potion(Item item, Holder<Potion> potion) {
-        return ItemKey.of(PotionContents.createItemStack(item, potion));
+    private static ItemVariant potion(Item item, Holder<Potion> potion) {
+        return ItemVariant.of(PotionContents.createItemStack(item, potion));
     }
 
     private static ShelfVault vault(GameTestHelper helper, ItemStack stack) {
@@ -53,7 +56,7 @@ final class DrinkNullGameTests {
     }
 
     /** A player with a DrinkNull in the main hand that holds this many of a selected potion. */
-    private static ServerPlayer holding(GameTestHelper helper, ItemStack drink, ItemKey potion, int count) {
+    private static ServerPlayer holding(GameTestHelper helper, ItemStack drink, ItemVariant potion, int count) {
         ServerPlayer player = SharedGameTests.player(helper, "Drink");
         player.setItemInHand(InteractionHand.MAIN_HAND, drink);
         ShelfVault vault = vault(helper, drink);
@@ -77,7 +80,7 @@ final class DrinkNullGameTests {
         }
         helper.assertFalse(item.accepts(vault, potion(Items.TIPPED_ARROW, Potions.SWIFTNESS)), "It leaves tipped arrows");
         for (Item other : new Item[]{Items.GLASS_BOTTLE, Items.HONEY_BOTTLE, Items.IRON_SWORD, Items.MILK_BUCKET}) {
-            helper.assertFalse(item.accepts(vault, ItemKey.of(other)), "It leaves out " + other);
+            helper.assertFalse(item.accepts(vault, ItemVariant.of(other)), "It leaves out " + other);
         }
         helper.succeed();
     }
@@ -94,7 +97,7 @@ final class DrinkNullGameTests {
 
     static void rightClickDrinksTheSelectedPotion(GameTestHelper helper) {
         ItemStack drink = drink(DeepNullTier.IRON);
-        ItemKey swiftness = potion(Items.POTION, Potions.SWIFTNESS);
+        ItemVariant swiftness = potion(Items.POTION, Potions.SWIFTNESS);
         ServerPlayer player = holding(helper, drink, swiftness, 2);
         vault(helper, drink).shelf().add(potion(Items.POTION, Potions.HARMING), 1);
         drink.getItem().use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
@@ -140,7 +143,7 @@ final class DrinkNullGameTests {
 
     static void rulesDrinkWhenNeeded(GameTestHelper helper) {
         ItemStack drink = drink(DeepNullTier.IRON);
-        ItemKey healing = potion(Items.POTION, Potions.HEALING);
+        ItemVariant healing = potion(Items.POTION, Potions.HEALING);
         ServerPlayer player = holding(helper, drink, healing, 5);
         ShelfVault vault = vault(helper, drink);
         install(vault, NullUpgrade.AUTO_DRINK);
@@ -162,7 +165,7 @@ final class DrinkNullGameTests {
 
     static void rulesDontWasteRunningEffects(GameTestHelper helper) {
         ItemStack drink = drink(DeepNullTier.IRON);
-        ItemKey fire = potion(Items.POTION, Potions.FIRE_RESISTANCE);
+        ItemVariant fire = potion(Items.POTION, Potions.FIRE_RESISTANCE);
         ServerPlayer player = holding(helper, drink, fire, 5);
         ShelfVault vault = vault(helper, drink);
         install(vault, NullUpgrade.AUTO_DRINK);
@@ -195,8 +198,8 @@ final class DrinkNullGameTests {
 
     static void theScreenSelectsDrinksAndSetsRules(GameTestHelper helper) {
         ItemStack drink = drink(DeepNullTier.IRON);
-        ItemKey swiftness = potion(Items.POTION, Potions.SWIFTNESS);
-        ItemKey splash = potion(Items.SPLASH_POTION, Potions.HARMING);
+        ItemVariant swiftness = potion(Items.POTION, Potions.SWIFTNESS);
+        ItemVariant splash = potion(Items.SPLASH_POTION, Potions.HARMING);
         ServerPlayer player = holding(helper, drink, swiftness, 5);
         ShelfVault vault = vault(helper, drink);
         install(vault, NullUpgrade.AUTO_DRINK);
@@ -229,7 +232,7 @@ final class DrinkNullGameTests {
     static void rulesAndPotionsAreSaved(GameTestHelper helper) {
         ItemStack drink = drink(DeepNullTier.IRON);
         ShelfVault vault = vault(helper, drink);
-        ItemKey healing = potion(Items.POTION, Potions.HEALING);
+        ItemVariant healing = potion(Items.POTION, Potions.HEALING);
         vault.shelf().add(healing, 3);
         vault.setDrinkRule(healing, DrinkRule.LOW_HEALTH);
         var ops = helper.getLevel().registryAccess().createSerializationContext(JsonOps.INSTANCE);
@@ -247,10 +250,13 @@ final class DrinkNullGameTests {
         helper.setBlock(pos, ModBlocks.DEEP_NULL_DOCK.get());
         var dock = (DeepNullDockBlockEntity) helper.getLevel().getBlockEntity(helper.absolutePos(pos));
         dock.setStoredDeepNull(drink(DeepNullTier.REDSTONE));
-        var pipe = helper.getLevel().getCapability(Capabilities.ItemHandler.BLOCK, helper.absolutePos(pos), Direction.UP);
-        helper.assertValueEqual(SharedGameTests.insert(pipe, potion(Items.POTION, Potions.HEALING), 100, false), 64, "Up to the limit of its kind");
-        helper.assertValueEqual(SharedGameTests.insert(pipe, potion(Items.POTION, Potions.SWIFTNESS), 5, false), 5, "Another kind too");
-        helper.assertValueEqual(SharedGameTests.insert(pipe, ItemKey.of(Items.GLASS_BOTTLE), 5, false), 0, "No empty bottles");
+        var pipe = (SlottedStorage<ItemVariant>) ItemStorage.SIDED.find(helper.getLevel(), helper.absolutePos(pos), Direction.UP);
+        try (Transaction transaction = Transaction.openOuter()) {
+            helper.assertValueEqual(pipe.insert(potion(Items.POTION, Potions.HEALING), 100, transaction), 64L, "Up to the limit of its kind");
+            helper.assertValueEqual(pipe.insert(potion(Items.POTION, Potions.SWIFTNESS), 5, transaction), 5L, "Another kind too");
+            helper.assertValueEqual(pipe.insert(ItemVariant.of(Items.GLASS_BOTTLE), 5, transaction), 0L, "No empty bottles");
+            transaction.commit();
+        }
         helper.assertTrue(dock.getStoredDeepNull().getItem() instanceof DrinkNullItem && vault(helper, dock.getStoredDeepNull()).shelf().total() == 69, "They are stored");
         helper.succeed();
     }

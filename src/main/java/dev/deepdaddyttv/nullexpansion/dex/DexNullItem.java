@@ -4,37 +4,36 @@ import dev.deepdaddyttv.deepnullreforged.api.DockableNull;
 import dev.deepdaddyttv.deepnullreforged.api.StyleableNull;
 import dev.deepdaddyttv.deepnullreforged.block.entity.DeepNullDockBlockEntity;
 import dev.deepdaddyttv.deepnullreforged.inventory.DeepNullTier;
+import dev.deepdaddyttv.nullexpansion.NullExpansionConfig;
 import dev.deepdaddyttv.nullexpansion.item.FrameColors;
 import dev.deepdaddyttv.nullexpansion.menu.NullPlace;
-import dev.deepdaddyttv.nullexpansion.NullExpansionConfig;
 import dev.deepdaddyttv.nullexpansion.registry.ModComponents;
 import dev.deepdaddyttv.nullexpansion.upgrade.NullUpgrade;
 import dev.deepdaddyttv.nullexpansion.upgrade.UpgradableNull;
 import dev.deepdaddyttv.nullexpansion.upgrade.Upgrades;
+import java.util.List;
+import java.util.UUID;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResult;
-import net.minecraft.world.InteractionResultHolder;
-import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.List;
-import java.util.UUID;
 
 /** Catches mobs and lets them out again. */
 public class DexNullItem extends Item implements DockableNull, StyleableNull, UpgradableNull {
@@ -68,16 +67,15 @@ public class DexNullItem extends Item implements DockableNull, StyleableNull, Up
      * Right-clicking a mob catches it. This comes before the mob's own reaction, so a villager is caught rather than
      * traded with and a horse is caught rather than ridden.
      */
-    public static void onEntityInteract(PlayerInteractEvent.EntityInteract event) {
-        ItemStack stack = event.getItemStack();
-        if (!(stack.getItem() instanceof DexNullItem item) || !(event.getTarget() instanceof Mob mob)) {
-            return;
+    public static InteractionResult onEntityInteract(Player user, Level level, InteractionHand hand, Entity target, @Nullable EntityHitResult hit) {
+        ItemStack stack = user.getItemInHand(hand);
+        if (!(stack.getItem() instanceof DexNullItem item) || !(target instanceof Mob mob)) {
+            return InteractionResult.PASS;
         }
-        event.setCanceled(true);
-        event.setCancellationResult(event.getLevel().isClientSide() ? InteractionResult.SUCCESS : InteractionResult.SUCCESS);
-        if (event.getEntity() instanceof ServerPlayer player && !player.isSpectator()) {
+        if (user instanceof ServerPlayer player && !player.isSpectator()) {
             item.catchByHand(player, stack, mob);
         }
+        return InteractionResult.sidedSuccess(level.isClientSide());
     }
 
     private void catchByHand(ServerPlayer player, ItemStack stack, Mob mob) {
@@ -276,8 +274,8 @@ public class DexNullItem extends Item implements DockableNull, StyleableNull, Up
 
     /** The link's tooltip facts change while it is held; that should not replay the equip animation. */
     @Override
-    public boolean shouldCauseReequipAnimation(ItemStack oldStack, ItemStack newStack, boolean slotChanged) {
-        return slotChanged || !ItemStack.isSameItem(oldStack, newStack);
+    public boolean allowComponentsUpdateAnimation(Player player, InteractionHand hand, ItemStack oldStack, ItemStack newStack) {
+        return !ItemStack.isSameItem(oldStack, newStack);
     }
 
     @Override

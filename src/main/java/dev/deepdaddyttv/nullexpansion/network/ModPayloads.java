@@ -1,8 +1,10 @@
 package dev.deepdaddyttv.nullexpansion.network;
 
+import dev.deepdaddyttv.nullexpansion.NullExpansion;
 import dev.deepdaddyttv.nullexpansion.client.ClientBuilds;
 import dev.deepdaddyttv.nullexpansion.client.DiscSounds;
 import dev.deepdaddyttv.nullexpansion.client.DiyNullClient;
+import dev.deepdaddyttv.nullexpansion.compat.PayloadRegistrar;
 import dev.deepdaddyttv.nullexpansion.dex.DexMenu;
 import dev.deepdaddyttv.nullexpansion.dex.DexNullItem;
 import dev.deepdaddyttv.nullexpansion.dex.MobView;
@@ -17,38 +19,34 @@ import dev.deepdaddyttv.nullexpansion.drip.DripMenu;
 import dev.deepdaddyttv.nullexpansion.drip.DripNullItem;
 import dev.deepdaddyttv.nullexpansion.drip.Loadout;
 import dev.deepdaddyttv.nullexpansion.menu.NullMenu;
-import dev.deepdaddyttv.nullexpansion.NullExpansion;
 import dev.deepdaddyttv.nullexpansion.shelf.ShelfMenu;
 import dev.deepdaddyttv.nullexpansion.shelf.ShelfNullItem;
 import dev.deepdaddyttv.nullexpansion.shelf.ShelfView;
 import io.netty.buffer.ByteBuf;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.UUIDUtil;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.JukeboxSong;
-import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 
-import java.util.List;
-import java.util.Optional;
-import java.util.UUID;
-
-/** The mod's messages. Handlers run on the main thread, NeoForge's default. */
+/** The mod's messages. Handlers run on the main thread. */
 public final class ModPayloads {
     private ModPayloads() {
     }
 
-    public static void register(RegisterPayloadHandlersEvent event) {
-        var registrar = event.registrar("1");
+    public static void register(PayloadRegistrar registrar) {
         registrar.playToServer(CycleSelection.TYPE, CycleSelection.STREAM_CODEC, (payload, context) -> {
             if (context.player() instanceof ServerPlayer player && !player.isSpectator()) {
                 if (player.getMainHandItem().getItem() instanceof DraftNullItem) {

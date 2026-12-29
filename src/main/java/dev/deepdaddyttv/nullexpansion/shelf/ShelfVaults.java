@@ -1,16 +1,15 @@
 package dev.deepdaddyttv.nullexpansion.shelf;
 
-import dev.deepdaddyttv.nullexpansion.compat.WorldData;
 import dev.deepdaddyttv.nullexpansion.NullExpansion;
+import dev.deepdaddyttv.nullexpansion.compat.WorldData;
 import dev.deepdaddyttv.nullexpansion.registry.ModComponents;
-import net.minecraft.server.MinecraftServer;
-import net.minecraft.world.item.ItemStack;
-import org.jetbrains.annotations.Nullable;
-
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.item.ItemStack;
+import org.jetbrains.annotations.Nullable;
 
 /** The contents of the world's Nulls that hold a list of items, by ID. */
 public final class ShelfVaults extends WorldData<ShelfVaults> {

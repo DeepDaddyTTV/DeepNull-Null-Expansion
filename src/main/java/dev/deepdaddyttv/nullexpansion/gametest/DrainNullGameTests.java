@@ -1,43 +1,43 @@
 package dev.deepdaddyttv.nullexpansion.gametest;
 
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.fluids.FluidStack;
 import dev.deepdaddyttv.deepnullreforged.block.DockFace;
 import dev.deepdaddyttv.deepnullreforged.block.DockSideMode;
 import dev.deepdaddyttv.deepnullreforged.block.entity.DeepNullDockBlockEntity;
 import dev.deepdaddyttv.deepnullreforged.inventory.DeepNullTier;
 import dev.deepdaddyttv.deepnullreforged.registry.ModBlocks;
+import dev.deepdaddyttv.nullexpansion.NullExpansionConfig;
 import dev.deepdaddyttv.nullexpansion.drain.CarriedXp;
 import dev.deepdaddyttv.nullexpansion.drain.Drain;
 import dev.deepdaddyttv.nullexpansion.drain.DrainMenu;
 import dev.deepdaddyttv.nullexpansion.drain.DrainNullItem;
 import dev.deepdaddyttv.nullexpansion.drain.PlayerXp;
 import dev.deepdaddyttv.nullexpansion.menu.NullMenu;
-import dev.deepdaddyttv.nullexpansion.NullExpansionConfig;
 import dev.deepdaddyttv.nullexpansion.registry.ModItems;
+import java.util.List;
+import java.util.Optional;
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorage;
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
+import net.fabricmc.fabric.api.transfer.v1.storage.SlottedStorage;
+import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.inventory.AnvilMenu;
 import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.inventory.EnchantmentMenu;
-import net.minecraft.world.item.enchantment.Enchantments;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.material.Fluids;
-import net.neoforged.neoforge.capabilities.Capabilities;
-
-import java.util.List;
-import java.util.Optional;
 
 final class DrainNullGameTests {
     private DrainNullGameTests() {
@@ -148,7 +148,7 @@ final class DrainNullGameTests {
         ServerPlayer player = carrying(helper, drain);
         DrainMenu menu = opened(helper, player);
         helper.assertTrue(menu.clickMenuButton(player, DrainMenu.BUTTON_SPEND), "The option can be turned off");
-        var buffer = new net.minecraft.network.RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.buffer(), helper.getLevel().registryAccess(), net.neoforged.neoforge.network.connection.ConnectionType.NEOFORGE);
+        var buffer = new net.minecraft.network.RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.buffer(), helper.getLevel().registryAccess());
         buffer.writeVarInt(menu.tier().ordinalId()).writeVarInt(0).writeVarLong(menu.capacity()).writeBoolean(false);
         DrainMenu client = new DrainMenu(1, player.getInventory(), buffer);
         for (int i = 0; i < 5; i++) {
@@ -255,16 +255,23 @@ final class DrainNullGameTests {
 
     static void pipesFillADockedDrainNull(GameTestHelper helper) {
         var dock = dock(helper, new BlockPos(1, 1, 1), drain(DeepNullTier.REDSTONE, 31_999));
-        var pipe = helper.getLevel().getCapability(Capabilities.FluidHandler.BLOCK, dock.getBlockPos(), Direction.UP);
-        helper.assertValueEqual(pipe.fill(new FluidStack(Fluids.WATER, 100), IFluidHandler.FluidAction.EXECUTE), 0, "Water is no liquid XP");
+        var pipe = (SlottedStorage<FluidVariant>) FluidStorage.SIDED.find(helper.getLevel(), dock.getBlockPos(), Direction.UP);
+        FluidVariant water = FluidVariant.of(Fluids.WATER);
+        try (Transaction transaction = Transaction.openOuter()) {
+            helper.assertValueEqual(pipe.insert(water, 100, transaction), 0L, "Water is no liquid XP");
+        }
         withWaterAsXp(() -> {
-            helper.assertValueEqual(pipe.fill(new FluidStack(Fluids.WATER, 7), IFluidHandler.FluidAction.SIMULATE), 7, "Small amounts count too");
-            helper.assertValueEqual(Drain.of(dock.getStoredDeepNull()).millibuckets(), 31_999L * 20, "Asking first leaves nothing");
-            helper.assertValueEqual(pipe.fill(new FluidStack(Fluids.WATER, 7), IFluidHandler.FluidAction.EXECUTE)
-                    + pipe.fill(new FluidStack(Fluids.WATER, 100), IFluidHandler.FluidAction.EXECUTE), 20, "Until it is full");
+            try (Transaction transaction = Transaction.openOuter()) {
+                helper.assertValueEqual(pipe.insert(water, 7 * 81, transaction), 7L * 81, "Small amounts count too");
+            }
+            helper.assertValueEqual(Drain.of(dock.getStoredDeepNull()).millibuckets(), 31_999L * 20, "A cancelled transfer leaves nothing");
+            try (Transaction transaction = Transaction.openOuter()) {
+                helper.assertValueEqual(pipe.insert(water, 7 * 81, transaction) + pipe.insert(water, 100 * 81, transaction), 20L * 81, "Until it is full");
+                transaction.commit();
+            }
             helper.assertValueEqual(points(dock.getStoredDeepNull()), 32_000L, "20 mB are 1 point");
             dock.setSideMode(Direction.UP, DockSideMode.BLOCKED);
-            helper.assertTrue(helper.getLevel().getCapability(Capabilities.FluidHandler.BLOCK, dock.getBlockPos(), Direction.UP) == null && pipe.getTanks() == 0, "Not through a blocked side");
+            helper.assertTrue((SlottedStorage<FluidVariant>) FluidStorage.SIDED.find(helper.getLevel(), dock.getBlockPos(), Direction.UP) == null && pipe.getSlotCount() == 0, "Not through a blocked side");
         });
         helper.succeed();
     }

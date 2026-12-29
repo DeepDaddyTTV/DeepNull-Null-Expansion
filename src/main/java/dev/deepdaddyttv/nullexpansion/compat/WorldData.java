@@ -2,6 +2,7 @@ package dev.deepdaddyttv.nullexpansion.compat;
 
 import com.mojang.serialization.Codec;
 import dev.deepdaddyttv.nullexpansion.NullExpansion;
+import java.util.function.Supplier;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
@@ -10,8 +11,6 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.storage.DimensionDataStorage;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.function.Supplier;
 
 /** Data that is saved with the world through a codec. */
 public abstract class WorldData<T extends WorldData<T>> extends SavedData {

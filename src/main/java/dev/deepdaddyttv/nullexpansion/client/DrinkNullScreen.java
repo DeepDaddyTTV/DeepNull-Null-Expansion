@@ -1,6 +1,9 @@
 package dev.deepdaddyttv.nullexpansion.client;
 
 import dev.deepdaddyttv.deepnullreforged.client.DeepNullCountFormatter;
+import dev.deepdaddyttv.deepnullreforged.client.gui.GuiGraphicsExtractor;
+import dev.deepdaddyttv.deepnullreforged.client.gui.KeyEvent;
+import dev.deepdaddyttv.deepnullreforged.client.gui.MouseButtonEvent;
 import dev.deepdaddyttv.nullexpansion.drink.Brewing;
 import dev.deepdaddyttv.nullexpansion.drink.DrinkMenu;
 import dev.deepdaddyttv.nullexpansion.drink.DrinkRule;
@@ -9,25 +12,6 @@ import dev.deepdaddyttv.nullexpansion.network.ModPayloads;
 import dev.deepdaddyttv.nullexpansion.shelf.ShelfMenu;
 import dev.deepdaddyttv.nullexpansion.shelf.ShelfView;
 import dev.deepdaddyttv.nullexpansion.upgrade.NullUpgrade;
-import dev.deepdaddyttv.deepnullreforged.client.gui.GuiGraphicsExtractor;
-import dev.deepdaddyttv.deepnullreforged.client.gui.KeyEvent;
-import dev.deepdaddyttv.deepnullreforged.client.gui.MouseButtonEvent;
-import net.minecraft.core.component.DataComponents;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.network.chat.CommonComponents;
-import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.effect.MobEffects;
-import net.minecraft.world.effect.MobEffectUtil;
-import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.item.alchemy.PotionContents;
-import net.minecraft.world.item.ItemStack;
-import dev.deepdaddyttv.deepnullreforged.client.gui.ClientPacketDistributor;
-import dev.deepdaddyttv.nullexpansion.compat.ItemKey;
-import net.minecraft.world.item.LingeringPotionItem;
-import org.jetbrains.annotations.Nullable;
-
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
@@ -36,6 +20,21 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.CommonComponents;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffectUtil;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.LingeringPotionItem;
+import net.minecraft.world.item.alchemy.PotionContents;
+import org.jetbrains.annotations.Nullable;
 
 /** The DrinkNull's screen: its potions on the left, what the selected one does and when to drink it on the right. */
 public class DrinkNullScreen extends SplitScreen<DrinkMenu> {
@@ -102,9 +101,9 @@ public class DrinkNullScreen extends SplitScreen<DrinkMenu> {
             return menu.views();
         }
         List<ShelfView> all = new ArrayList<>(menu.views());
-        Set<ItemKey> stored = all.stream().map(view -> ItemKey.of(view.item())).collect(Collectors.toSet());
+        Set<ItemVariant> stored = all.stream().map(view -> ItemVariant.of(view.item())).collect(Collectors.toSet());
         int id = -2;
-        for (ItemKey potion : Brewing.brewable(minecraft.level.potionBrewing())) {
+        for (ItemVariant potion : Brewing.brewable(minecraft.level.potionBrewing())) {
             if (!stored.contains(potion)) {
                 all.add(new ShelfView(id, potion.toStack(1), 0, 0));
             }
@@ -149,7 +148,7 @@ public class DrinkNullScreen extends SplitScreen<DrinkMenu> {
     // ---- Auto-Brew ----
 
     private void ask(boolean confirmed) {
-        ClientPacketDistributor.sendToServer(new ModPayloads.AskBrew(menu.containerId, asked, amount, confirmed));
+        ClientPlayNetworking.send(new ModPayloads.AskBrew(menu.containerId, asked, amount, confirmed));
     }
 
     private void openBrew(ItemStack potion) {
@@ -404,7 +403,7 @@ public class DrinkNullScreen extends SplitScreen<DrinkMenu> {
     }
 
     private boolean canBrew(@Nullable ShelfView selected) {
-        return selected != null && minecraft.level != null && Brewing.brewable(minecraft.level.potionBrewing()).contains(ItemKey.of(selected.item()));
+        return selected != null && minecraft.level != null && Brewing.brewable(minecraft.level.potionBrewing()).contains(ItemVariant.of(selected.item()));
     }
 
     private static PotionContents contents(ItemStack potion) {

@@ -3,10 +3,9 @@ package dev.deepdaddyttv.nullexpansion.upgrade;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.deepdaddyttv.nullexpansion.shelf.LenientItems;
-import net.minecraft.world.item.ItemStack;
-
 import java.util.EnumMap;
 import java.util.Map;
+import net.minecraft.world.item.ItemStack;
 
 /** The upgrades in a Null, saved with its contents, and the energy an Energy Upgrade stores. The Ender Upgrade is kept on the item instead. */
 public final class Upgrades {

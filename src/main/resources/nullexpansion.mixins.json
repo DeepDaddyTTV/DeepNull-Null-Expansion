@@ -5,8 +5,12 @@
   "compatibilityLevel": "JAVA_21",
   "mixins": [
     "AbstractContainerMenuMixin",
+    "AbstractFurnaceBlockEntityMixin",
     "AnvilMenuMixin",
+    "DeepNullDockBlockEntityMixin",
     "EnchantmentMenuMixin",
+    "EntityMixin",
+    "ExperienceOrbMixin",
     "GrowingPlantBlockAccessor",
     "ItemStackMixin",
     "LivingEntityAccessor",
@@ -16,7 +20,11 @@
   ],
   "client": [
     "EnchantmentScreenMixin",
-    "MinecraftMixin"
+    "EntityRendererMixin",
+    "GameRendererMixin",
+    "GuiGraphicsMixin",
+    "MinecraftMixin",
+    "MouseHandlerMixin"
   ],
   "injectors": {
     "defaultRequire": 1

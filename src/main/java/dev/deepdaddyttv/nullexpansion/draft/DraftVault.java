@@ -3,14 +3,13 @@ package dev.deepdaddyttv.nullexpansion.draft;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.deepdaddyttv.nullexpansion.shelf.LenientItems;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.ArrayList;
-import java.util.List;
-import java.util.UUID;
 
 /** The builds in one DraftNull, and what lies in its In and Out slots. */
 public final class DraftVault {

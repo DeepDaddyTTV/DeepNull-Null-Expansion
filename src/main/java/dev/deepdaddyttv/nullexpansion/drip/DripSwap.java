@@ -1,5 +1,6 @@
 package dev.deepdaddyttv.nullexpansion.drip;
 
+import java.util.List;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -9,8 +10,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.EnchantmentEffectComponents;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
-
-import java.util.List;
 
 /**
  * Moves gear between the player and a DripNull. Every change is worked out on copies first and only then applied, so

@@ -1,14 +1,13 @@
 package dev.deepdaddyttv.nullexpansion.client;
 
+import dev.deepdaddyttv.deepnullreforged.client.gui.GuiGraphicsExtractor;
 import dev.deepdaddyttv.nullexpansion.shelf.ShelfMenu;
 import dev.deepdaddyttv.nullexpansion.shelf.ShelfView;
 import dev.deepdaddyttv.nullexpansion.shelf.SplitMenu;
-import dev.deepdaddyttv.deepnullreforged.client.gui.GuiGraphicsExtractor;
+import java.util.List;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.List;
 
 /** A wide screen with the list on the left and the selected kind on the right. */
 abstract class SplitScreen<T extends SplitMenu> extends ShelfScreen<T> {

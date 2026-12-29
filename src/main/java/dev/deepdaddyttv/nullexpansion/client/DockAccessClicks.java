@@ -3,11 +3,10 @@ package dev.deepdaddyttv.nullexpansion.client;
 import dev.deepdaddyttv.deepnullreforged.block.DockAccess;
 import dev.deepdaddyttv.deepnullreforged.block.entity.DeepNullDockBlockEntity;
 import dev.deepdaddyttv.nullexpansion.menu.NullMenu;
+import java.util.function.BiConsumer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.function.BiConsumer;
 
 /** The buttons of DeepNull's Dock Access panel. Its own clicks only work for a DeepNull, so they are sent as this mod's here. */
 final class DockAccessClicks {

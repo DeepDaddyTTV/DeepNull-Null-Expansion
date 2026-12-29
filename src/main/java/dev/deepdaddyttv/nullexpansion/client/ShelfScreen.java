@@ -1,24 +1,24 @@
 package dev.deepdaddyttv.nullexpansion.client;
 
+import dev.deepdaddyttv.deepnullreforged.client.EditBoxTextShadow;
 import dev.deepdaddyttv.deepnullreforged.client.DeepNullCountFormatter;
-import dev.deepdaddyttv.nullexpansion.network.ModPayloads;
-import dev.deepdaddyttv.nullexpansion.shelf.ShelfMenu;
-import dev.deepdaddyttv.nullexpansion.shelf.ShelfView;
-import net.minecraft.client.gui.components.EditBox;
 import dev.deepdaddyttv.deepnullreforged.client.gui.GuiGraphicsExtractor;
 import dev.deepdaddyttv.deepnullreforged.client.gui.KeyEvent;
 import dev.deepdaddyttv.deepnullreforged.client.gui.MouseButtonEvent;
-import net.minecraft.network.chat.Component;
-import net.minecraft.util.Mth;
-import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.item.ItemStack;
-import dev.deepdaddyttv.deepnullreforged.client.gui.ClientPacketDistributor;
-import org.jetbrains.annotations.Nullable;
-
+import dev.deepdaddyttv.nullexpansion.network.ModPayloads;
+import dev.deepdaddyttv.nullexpansion.shelf.ShelfMenu;
+import dev.deepdaddyttv.nullexpansion.shelf.ShelfView;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.ItemStack;
+import org.jetbrains.annotations.Nullable;
 
 /** A Null screen with a searchable, scrolling grid of what it holds. */
 abstract class ShelfScreen<T extends ShelfMenu> extends NullScreen<T> {
@@ -65,7 +65,7 @@ abstract class ShelfScreen<T extends ShelfMenu> extends NullScreen<T> {
         Component hint = Component.translatable("nullexpansion.dex.search");
         searchBox = addRenderableWidget(new EditBox(font, box.x() + 4, box.y() + (box.height() - 7) / 2, box.width() - 8, 10, hint));
         searchBox.setBordered(false);
-        searchBox.setTextShadow(false);
+        EditBoxTextShadow.set(searchBox, false);
         searchBox.setTextColor(vanillaTextField() ? 0xFFFFFFFF : theme.textColor());
         searchBox.setHint(hint.copy().withColor(vanillaTextField() ? 0xA0A0A0 : hintColor() & 0xFFFFFF));
         searchBox.setValue(search);
@@ -239,7 +239,7 @@ abstract class ShelfScreen<T extends ShelfMenu> extends NullScreen<T> {
     // ---- input ----
 
     protected void send(@Nullable ShelfView view, ShelfMenu.Click click) {
-        ClientPacketDistributor.sendToServer(new ModPayloads.ClickShelf(menu.containerId, view == null ? -1 : view.id(), click));
+        ClientPlayNetworking.send(new ModPayloads.ClickShelf(menu.containerId, view == null ? -1 : view.id(), click));
     }
 
     protected boolean press(int button) {

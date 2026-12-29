@@ -1,5 +1,6 @@
 package dev.deepdaddyttv.nullexpansion.gametest;
 
+import net.minecraft.world.level.chunk.LevelChunk;
 import com.mojang.serialization.JsonOps;
 import dev.deepdaddyttv.deepnullreforged.block.entity.DeepNullDockBlockEntity;
 import dev.deepdaddyttv.deepnullreforged.inventory.DeepNullInventory;
@@ -22,6 +23,15 @@ import dev.deepdaddyttv.nullexpansion.draft.DraftVaults;
 import dev.deepdaddyttv.nullexpansion.menu.NullPlace;
 import dev.deepdaddyttv.nullexpansion.registry.ModComponents;
 import dev.deepdaddyttv.nullexpansion.registry.ModItems;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.util.Arrays;
+import java.util.Base64;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
@@ -41,15 +51,14 @@ import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.StairBlock;
-import net.minecraft.world.level.block.state.properties.AttachFace;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.AttachFace;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.block.state.properties.Half;
@@ -57,16 +66,6 @@ import net.minecraft.world.level.block.state.properties.RedstoneSide;
 import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraft.world.level.block.state.properties.WallSide;
 import net.minecraft.world.phys.BlockHitResult;
-
-import java.io.ByteArrayOutputStream;
-import java.io.IOException;
-import java.util.Arrays;
-import java.util.Base64;
-import java.util.List;
-import java.util.Optional;
-import java.util.UUID;
-import java.util.function.Consumer;
-import java.util.function.Supplier;
 
 final class DraftNullGameTests {
     /** A shortened build from Minecraft 1.12: planks and stairs of vanilla, and a block of a mod that isn't here. */
@@ -159,9 +158,8 @@ final class DraftNullGameTests {
         helper.setBlock(corner.offset(1, 0, 0), Blocks.WATER);
         ServerPlayer player = holding(helper, new ItemStack(ModItems.BLUEPRINT.get(), 3));
         for (BlockPos pos : new BlockPos[]{corner.offset(2, 1, 1), corner}) {
-            ItemStack stack = player.getMainHandItem();
-            stack.getItem().onItemUseFirst(stack, new UseOnContext(helper.getLevel(), player, InteractionHand.MAIN_HAND, stack,
-                    BlockHitResult.miss(helper.absolutePos(pos).getCenter(), Direction.UP, helper.absolutePos(pos))));
+            player.gameMode.useItemOn(player, helper.getLevel(), player.getMainHandItem(), InteractionHand.MAIN_HAND,
+                    new BlockHitResult(helper.absolutePos(pos).getCenter(), Direction.UP, helper.absolutePos(pos), false));
         }
         helper.assertTrue(player.containerMenu == player.inventoryMenu, "The chest stays closed");
         ItemStack filled = player.getInventory().items.stream().filter(stack -> stack.has(ModComponents.BLUEPRINT.get())).findFirst().orElse(ItemStack.EMPTY);
@@ -395,6 +393,13 @@ final class DraftNullGameTests {
         });
     }
 
+    /** Wires would work out their power again when they are placed the normal way. */
+    private static void putSilently(GameTestHelper helper, BlockPos relative, BlockState state) {
+        BlockPos pos = helper.absolutePos(relative);
+        LevelChunk chunk = helper.getLevel().getChunkAt(pos);
+        chunk.getSection(chunk.getSectionIndex(pos.getY())).setBlockState(pos.getX() & 15, pos.getY() & 15, pos.getZ() & 15, state);
+    }
+
     /** The preview shows a door as it will stand. */
     static void previewKnowsWhatPowersADoor(GameTestHelper helper) {
         BlockState door = Blocks.IRON_DOOR.defaultBlockState().setValue(BlockStateProperties.OPEN, true).setValue(BlockStateProperties.POWERED, true);
@@ -404,22 +409,17 @@ final class DraftNullGameTests {
         BlockState lever = Blocks.LEVER.defaultBlockState().setValue(BlockStateProperties.ATTACH_FACE, AttachFace.FLOOR).setValue(BlockStateProperties.POWERED, true);
         BlockState button = Blocks.STONE_BUTTON.defaultBlockState().setValue(BlockStateProperties.ATTACH_FACE, AttachFace.FLOOR).setValue(BlockStateProperties.POWERED, true);
         BlockState[][] rows = {{gate, wire, wire, lever}, {gate, wire, wire}, {gate, button}, {gate.setValue(BlockStateProperties.POWERED, false)}, {door, lever}};
-        int flags = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
         boolean[] open = {true, false, false, true, true};
         for (int row = 0; row < rows.length; row++) {
             BlockState[] blocks = rows[row];
             Build build = copied(helper, new Vec3i(4, 2, 1), corner -> {
-                // Wires would work out their power again when they are placed the normal way
-                helper.getLevel().captureBlockSnapshots = true;
                 for (int x = 0; x < blocks.length; x++) {
                     helper.setBlock(corner.offset(x, -1, 0), Blocks.STONE);
-                    helper.getLevel().setBlock(helper.absolutePos(corner.offset(x, 0, 0)), blocks[x], flags);
+                    putSilently(helper, corner.offset(x, 0, 0), blocks[x]);
                 }
                 if (blocks[0].is(Blocks.IRON_DOOR)) {
-                    helper.getLevel().setBlock(helper.absolutePos(corner.above()), blocks[0].setValue(BlockStateProperties.DOUBLE_BLOCK_HALF, DoubleBlockHalf.UPPER), flags);
+                    putSilently(helper, corner.above(), blocks[0].setValue(BlockStateProperties.DOUBLE_BLOCK_HALF, DoubleBlockHalf.UPPER));
                 }
-                helper.getLevel().captureBlockSnapshots = false;
-                helper.getLevel().capturedBlockSnapshots.clear();
             });
             BuildPower power = new BuildPower(build);
             for (int y = 0; y <= (blocks[0].is(Blocks.IRON_DOOR) ? 1 : 0); y++) {

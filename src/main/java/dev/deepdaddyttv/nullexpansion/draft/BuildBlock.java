@@ -1,6 +1,9 @@
 package dev.deepdaddyttv.nullexpansion.draft;
 
 import com.mojang.serialization.Dynamic;
+import java.util.Map;
+import java.util.TreeMap;
+import net.minecraft.SharedConstants;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
@@ -9,14 +12,10 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.datafix.DataFixers;
 import net.minecraft.util.datafix.fixes.BlockStateData;
 import net.minecraft.util.datafix.fixes.References;
-import net.minecraft.SharedConstants;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.Property;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.Map;
-import java.util.TreeMap;
 
 /**
  * One kind of block in a build, by name, so that blocks of a missing mod aren't lost.

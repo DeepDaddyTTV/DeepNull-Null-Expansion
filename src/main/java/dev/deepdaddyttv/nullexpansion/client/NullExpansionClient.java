@@ -1,12 +1,12 @@
 package dev.deepdaddyttv.nullexpansion.client;
 
-import dev.deepdaddyttv.nullexpansion.registry.ModComponents;
-import dev.deepdaddyttv.nullexpansion.registry.ModItems;
-import net.minecraft.client.renderer.item.ItemProperties;
-import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
+import dev.deepdaddyttv.nullexpansion.disc.Discs;
 import dev.deepdaddyttv.deepnullreforged.DeepNullConfig;
+import dev.deepdaddyttv.nullexpansion.NullExpansion;
+import dev.deepdaddyttv.nullexpansion.compat.PayloadRegistrar;
 import dev.deepdaddyttv.nullexpansion.desk.DeskMenu;
 import dev.deepdaddyttv.nullexpansion.dex.DexNullItem;
+import dev.deepdaddyttv.nullexpansion.dex.Milk;
 import dev.deepdaddyttv.nullexpansion.disc.DiscNullItem;
 import dev.deepdaddyttv.nullexpansion.diy.DiyNullItem;
 import dev.deepdaddyttv.nullexpansion.draft.DraftMenu;
@@ -14,69 +14,85 @@ import dev.deepdaddyttv.nullexpansion.draft.DraftNullItem;
 import dev.deepdaddyttv.nullexpansion.drink.DrinkNullItem;
 import dev.deepdaddyttv.nullexpansion.drip.DripNullItem;
 import dev.deepdaddyttv.nullexpansion.network.ModPayloads;
-import dev.deepdaddyttv.nullexpansion.NullExpansion;
+import dev.deepdaddyttv.nullexpansion.registry.ModComponents;
+import dev.deepdaddyttv.nullexpansion.registry.ModItems;
 import dev.deepdaddyttv.nullexpansion.registry.ModMenus;
 import dev.deepdaddyttv.nullexpansion.upgrade.Ender;
+import java.util.List;
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.client.render.fluid.v1.FluidRenderHandlerRegistry;
+import net.fabricmc.fabric.api.client.render.fluid.v1.SimpleFluidRenderHandler;
+import net.fabricmc.fabric.api.event.Event;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.MenuScreens;
+import net.minecraft.client.renderer.item.ItemProperties;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.EventPriority;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.fml.common.Mod;
-import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
-import net.neoforged.neoforge.client.event.InputEvent;
-import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
-import dev.deepdaddyttv.deepnullreforged.client.gui.ClientPacketDistributor;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
 
-import java.util.List;
+public final class NullExpansionClient implements ClientModInitializer {
+    private static final ResourceLocation LATE = NullExpansion.id("late");
 
-@Mod(value = NullExpansion.MODID, dist = Dist.CLIENT)
-public final class NullExpansionClient {
-    public NullExpansionClient(IEventBus modEventBus) {
-        modEventBus.addListener((FMLClientSetupEvent event) -> event.enqueueWork(() -> ItemProperties.register(ModItems.BLUEPRINT.get(), NullExpansion.id("filled"),
-                (stack, level, entity, seed) -> stack.has(ModComponents.BLUEPRINT.get()) ? 1.0F : 0.0F)));
-        modEventBus.addListener((RegisterMenuScreensEvent event) -> {
-            event.register(ModMenus.DRIP_NULL.get(), DripNullScreen::new);
-            event.register(ModMenus.UPGRADES.get(), UpgradeScreen::new);
-            event.register(ModMenus.DEX_NULL.get(), DexNullScreen::new);
-            event.register(ModMenus.DIY_NULL.get(), DiyNullScreen::new);
-            event.register(ModMenus.DEPOT_NULL.get(), DepotNullScreen::new);
-            event.register(ModMenus.DRINK_NULL.get(), DrinkNullScreen::new);
-            event.register(ModMenus.DRAIN_NULL.get(), DrainNullScreen::new);
-            event.register(ModMenus.DISC_NULL.get(), DiscNullScreen::new);
-            event.<DraftMenu, DraftScreen>register(ModMenus.DRAFT_NULL.get(), DraftNullScreen::create);
-            event.<DeskMenu, DeskScreen>register(ModMenus.DESK_NULL.get(), (menu, inventory, title) ->
-                    menu.makesBooks() ? new DeskMakingScreen(menu, inventory, title) : new DeskStorageScreen(menu, inventory, title));
-        });
+    @Override
+    public void onInitializeClient() {
+        NullExpansion.PAYLOADS.toClient().forEach(NullExpansionClient::listen);
+        ItemProperties.register(ModItems.BLUEPRINT.get(), NullExpansion.id("filled"),
+                (stack, level, entity, seed) -> stack.has(ModComponents.BLUEPRINT.get()) ? 1.0F : 0.0F);
+        MenuScreens.register(ModMenus.DRIP_NULL.get(), DripNullScreen::new);
+        MenuScreens.register(ModMenus.UPGRADES.get(), UpgradeScreen::new);
+        MenuScreens.register(ModMenus.DEX_NULL.get(), DexNullScreen::new);
+        MenuScreens.register(ModMenus.DIY_NULL.get(), DiyNullScreen::new);
+        MenuScreens.register(ModMenus.DEPOT_NULL.get(), DepotNullScreen::new);
+        MenuScreens.register(ModMenus.DRINK_NULL.get(), DrinkNullScreen::new);
+        MenuScreens.register(ModMenus.DRAIN_NULL.get(), DrainNullScreen::new);
+        MenuScreens.register(ModMenus.DISC_NULL.get(), DiscNullScreen::new);
+        MenuScreens.<DraftMenu, DraftScreen>register(ModMenus.DRAFT_NULL.get(), DraftNullScreen::create);
+        MenuScreens.<DeskMenu, DeskScreen>register(ModMenus.DESK_NULL.get(), (menu, inventory, title) ->
+                menu.makesBooks() ? new DeskMakingScreen(menu, inventory, title) : new DeskStorageScreen(menu, inventory, title));
         DraftMenu.setClientWidth(DraftScreen::fittingWidth);
+        FluidRenderHandlerRegistry.INSTANCE.register(Milk.FLUID,
+                new SimpleFluidRenderHandler(NullExpansion.id("block/milk_still"), NullExpansion.id("block/milk_still")));
+        Discs.setClientRegistries(() -> Minecraft.getInstance().getConnection() == null ? null : Minecraft.getInstance().getConnection().registryAccess());
         DripNullClient.register();
-        DiyNullClient.register(modEventBus);
-        DraftNullClient.register(modEventBus);
-        // Before DeepNull's own Shift+Scroll, which would otherwise also act on a DeepNull in the offhand.
-        NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, NullExpansionClient::onScroll);
-        NeoForge.EVENT_BUS.addListener(DripNullScreen::onNameTag);
-        NeoForge.EVENT_BUS.addListener(NullExpansionClient::onEnderTooltip);
-        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> {
+        DiyNullClient.register();
+        DraftNullClient.register();
+        // After DeepNull has added its lines, one of which is replaced.
+        ItemTooltipCallback.EVENT.addPhaseOrdering(Event.DEFAULT_PHASE, LATE);
+        ItemTooltipCallback.EVENT.register(LATE, (stack, context, flag, lines) -> addEnderTooltip(stack, lines));
+        ClientPlayConnectionEvents.DISCONNECT.register((connection, minecraft) -> minecraft.execute(() -> {
             DiscSounds.clear();
             DraftNullClient.clear();
-        });
+        }));
     }
 
-    private static void onScroll(InputEvent.MouseScrollingEvent event) {
+    private static <T extends CustomPacketPayload> void listen(PayloadRegistrar.ToClient<T> message) {
+        ClientPlayNetworking.registerGlobalReceiver(message.type(), (payload, context) ->
+                message.handler().handle(payload, new PayloadRegistrar.Context(context.player())));
+    }
+
+    /** Shift+Scroll with one of this mod's Nulls in the main hand. True when it was used. */
+    public static boolean scroll(double amount) {
         Minecraft minecraft = Minecraft.getInstance();
-        if (minecraft.player == null || minecraft.screen != null || !minecraft.player.isShiftKeyDown() || event.getScrollDeltaY() == 0.0D
+        if (minecraft.player == null || minecraft.screen != null || !minecraft.player.isShiftKeyDown() || amount == 0.0D
                 || !DeepNullConfig.isShiftScrollSelectionEnabled()
                 || !scrolls(minecraft.player.getMainHandItem().getItem())) {
-            return;
+            return false;
         }
-        ClientPacketDistributor.sendToServer(new ModPayloads.CycleSelection(event.getScrollDeltaY() < 0.0D));
-        event.setCanceled(true);
+        ClientPlayNetworking.send(new ModPayloads.CycleSelection(amount < 0.0D));
+        return true;
+    }
+
+    /** Whether this is the player's figure on an open DripNull's screen. */
+    public static boolean isFigure(Entity entity) {
+        return DripNullScreen.isFigure(entity);
     }
 
     private static boolean scrolls(Item item) {
@@ -85,13 +101,12 @@ public final class NullExpansionClient {
     }
 
     /** An Ender Upgrade linked at a Null of this mod says so, where DeepNull would call it unlinked. */
-    private static void onEnderTooltip(ItemTooltipEvent event) {
-        Ender.Target target = Ender.target(event.getItemStack());
+    private static void addEnderTooltip(ItemStack stack, List<Component> lines) {
+        Ender.Target target = Ender.target(stack);
         if (target == null) {
             return;
         }
         String unlinked = Component.translatable("upgrade.ender_upgrade.unlinked").getString();
-        List<Component> lines = event.getToolTip();
         int at = lines.size();
         for (int line = lines.size() - 1; line > 0; line--) {
             // DeepNull breaks that text into several lines.

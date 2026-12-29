@@ -5,18 +5,17 @@ import dev.deepdaddyttv.deepnullreforged.item.DeepNullItem;
 import dev.deepdaddyttv.nullexpansion.NullExpansionConfig;
 import dev.deepdaddyttv.nullexpansion.shelf.ShelfVault;
 import dev.deepdaddyttv.nullexpansion.upgrade.NullUpgrade;
+import java.util.List;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.BundleContents;
 import net.minecraft.world.item.component.ItemContainerContents;
-import net.minecraft.world.item.Item;
-import net.minecraft.world.item.Items;
-import net.minecraft.world.item.ItemStack;
-
-import java.util.List;
 
 /** What a DepotNull takes: everything that doesn't stack, except books and potions, then the config and the Filter Upgrade. */
 public final class DepotRules {
@@ -47,12 +46,12 @@ public final class DepotRules {
         ItemStack plain = stack.copy();
         plain.set(DataComponents.DAMAGE, 0);
         plain.set(DataComponents.REPAIR_COST, 0);
-        return plain.getComponentsPatch().isEmpty() && vault.shelf().first(item -> item.is(stack.getItem())) != null;
+        return plain.getComponentsPatch().isEmpty() && vault.shelf().first(item -> item.isOf(stack.getItem())) != null;
     }
 
     /** Nulls, shulker boxes and filled containers never go in, whatever the lists say: storage inside storage grows without end. */
     private static boolean holdsItems(ItemStack stack) {
-        return stack.getItem() instanceof DockableNull || stack.getItem() instanceof DeepNullItem || !stack.canFitInsideContainerItems()
+        return stack.getItem() instanceof DockableNull || stack.getItem() instanceof DeepNullItem || !stack.getItem().canFitInsideContainerItems()
                 || stack.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY).nonEmptyStream().findAny().isPresent()
                 || !stack.getOrDefault(DataComponents.BUNDLE_CONTENTS, BundleContents.EMPTY).isEmpty();
     }

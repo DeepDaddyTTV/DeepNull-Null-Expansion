@@ -2,39 +2,40 @@ package dev.deepdaddyttv.nullexpansion.draft;
 
 import dev.deepdaddyttv.deepnullreforged.inventory.DeepNullTier;
 import dev.deepdaddyttv.deepnullreforged.menu.NullLayout;
+import dev.deepdaddyttv.nullexpansion.NullExpansionConfig;
+import dev.deepdaddyttv.nullexpansion.menu.MenuOpening;
 import dev.deepdaddyttv.nullexpansion.menu.NullMenu;
 import dev.deepdaddyttv.nullexpansion.menu.NullPlace;
 import dev.deepdaddyttv.nullexpansion.menu.VaultContainer;
 import dev.deepdaddyttv.nullexpansion.network.ModPayloads;
-import dev.deepdaddyttv.nullexpansion.NullExpansionConfig;
 import dev.deepdaddyttv.nullexpansion.registry.ModComponents;
 import dev.deepdaddyttv.nullexpansion.registry.ModMenus;
-import net.minecraft.core.component.DataComponents;
-import net.minecraft.core.Vec3i;
-import net.minecraft.network.chat.Component;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.MinecraftServer;
-import net.minecraft.world.Container;
-import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.Slot;
-import net.minecraft.world.item.Items;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.Block;
-import net.minecraft.world.SimpleContainer;
-import net.minecraft.world.SimpleMenuProvider;
-import net.neoforged.neoforge.network.PacketDistributor;
-import org.jetbrains.annotations.Nullable;
-
 import java.io.IOException;
 import java.util.ArrayDeque;
 import java.util.Deque;
-import java.util.function.IntSupplier;
 import java.util.List;
 import java.util.UUID;
+import java.util.function.IntSupplier;
+import net.fabricmc.fabric.api.entity.FakePlayer;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.core.Vec3i;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Container;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.SimpleMenuProvider;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Block;
+import org.jetbrains.annotations.Nullable;
 
 /** A DraftNull's screen: its builds, the In and Out slots for Blueprints, and swapping blocks. */
 public class DraftMenu extends NullMenu {
@@ -102,7 +103,7 @@ public class DraftMenu extends NullMenu {
         DeepNullTier tier = ((DraftNullItem) stack.getItem()).tier();
         int capacity = NullExpansionConfig.DRAFT_CAPACITY.of(tier);
         int largest = NullExpansionConfig.DRAFT_SIZE.of(tier);
-        player.openMenu(new SimpleMenuProvider((containerId, inventory, ignored) ->
+        MenuOpening.open(player, new SimpleMenuProvider((containerId, inventory, ignored) ->
                 new DraftMenu(containerId, inventory, tier, place.lockedSlot(), capacity, largest, place, vault, NullLayout.LEGACY), stack.getHoverName()), buffer -> {
             buffer.writeVarInt(tier.ordinalId());
             buffer.writeVarInt(place.lockedSlot());
@@ -248,8 +249,8 @@ public class DraftMenu extends NullMenu {
     }
 
     private void send(CustomPacketPayload payload) {
-        if (player instanceof ServerPlayer serverPlayer && serverPlayer.connection != null && !serverPlayer.isFakePlayer()) {
-            PacketDistributor.sendToPlayer(serverPlayer, payload);
+        if (player instanceof ServerPlayer serverPlayer && serverPlayer.connection != null && !(serverPlayer instanceof FakePlayer)) {
+            ServerPlayNetworking.send(serverPlayer, payload);
         }
     }
 

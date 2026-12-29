@@ -4,14 +4,13 @@ import dev.deepdaddyttv.nullexpansion.NullExpansion;
 import dev.deepdaddyttv.nullexpansion.draft.Build;
 import dev.deepdaddyttv.nullexpansion.draft.BuildParts;
 import dev.deepdaddyttv.nullexpansion.network.ModPayloads;
-import dev.deepdaddyttv.deepnullreforged.client.gui.ClientPacketDistributor;
-import org.jetbrains.annotations.Nullable;
-
 import java.io.IOException;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import org.jetbrains.annotations.Nullable;
 
 /** The blocks of the builds this client draws, asked for when they are first needed. */
 public final class ClientBuilds {
@@ -37,7 +36,7 @@ public final class ClientBuilds {
         long now = System.currentTimeMillis();
         if (build == null && now - ASKED.getOrDefault(id, 0L) > ASK_AGAIN_MILLIS) {
             ASKED.put(id, now);
-            ClientPacketDistributor.sendToServer(new ModPayloads.AskForBuild(id));
+            ClientPlayNetworking.send(new ModPayloads.AskForBuild(id));
         }
         return build;
     }

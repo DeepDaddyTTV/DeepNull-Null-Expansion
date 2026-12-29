@@ -2,12 +2,11 @@ package dev.deepdaddyttv.nullexpansion.diy;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import dev.deepdaddyttv.nullexpansion.compat.ItemStackTemplate;
+import java.util.UUID;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
-import dev.deepdaddyttv.nullexpansion.compat.ItemStackTemplate;
-
-import java.util.UUID;
 
 /**
  * Marks a tool that a DIYNull has turned into. The stack is the stored tool itself, so it does everything the tool does.

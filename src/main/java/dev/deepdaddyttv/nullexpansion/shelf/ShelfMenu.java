@@ -6,20 +6,20 @@ import dev.deepdaddyttv.nullexpansion.menu.NullMenu;
 import dev.deepdaddyttv.nullexpansion.menu.NullPlace;
 import dev.deepdaddyttv.nullexpansion.network.ModPayloads;
 import dev.deepdaddyttv.nullexpansion.registry.ModComponents;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.MenuType;
-import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.network.PacketDistributor;
-import org.jetbrains.annotations.Nullable;
-
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import net.fabricmc.fabric.api.entity.FakePlayer;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.item.ItemStack;
+import org.jetbrains.annotations.Nullable;
 
 /** The screen of a Null with a list. The list isn't made of slots: the server sends it, then only what changes. */
 public abstract class ShelfMenu extends NullMenu {
@@ -152,8 +152,8 @@ public abstract class ShelfMenu extends NullMenu {
             var message = new ModPayloads.ShelfList(containerId, first && from == 0, selectedId,
                     changes.subList(from, Math.min(changes.size(), from + VIEWS_PER_MESSAGE)));
             receive(message.first(), message.selected(), message.changes());
-            if (serverPlayer.connection != null && !serverPlayer.isFakePlayer()) {
-                PacketDistributor.sendToPlayer(serverPlayer, message);
+            if (serverPlayer.connection != null && !(serverPlayer instanceof FakePlayer)) {
+                ServerPlayNetworking.send(serverPlayer, message);
             }
         }
     }
@@ -178,7 +178,7 @@ public abstract class ShelfMenu extends NullMenu {
                 setCarried(carried.isEmpty() ? ItemStack.EMPTY : carried);
             }
         } else if (entry != null) {
-            int stack = Math.min(entry.count(), entry.item().getMaxStackSize());
+            int stack = Math.min(entry.count(), entry.item().toStack().getMaxStackSize());
             int taken = vault.shelf().remove(entry.item(), click == Click.PICKUP ? stack : (stack + 1) / 2);
             setCarried(entry.item().toStack(taken));
         }
@@ -187,7 +187,7 @@ public abstract class ShelfMenu extends NullMenu {
 
     /** Moves as much of a stack as fits to the player's inventory. */
     protected void quickTake(Shelf.Entry entry) {
-        int wanted = Math.min(entry.count(), entry.item().getMaxStackSize());
+        int wanted = Math.min(entry.count(), entry.item().toStack().getMaxStackSize());
         ItemStack stack = entry.item().toStack(wanted);
         moveItemStackTo(stack, playerSlotsStart(), slots.size(), true);
         vault.shelf().remove(entry.item(), wanted - stack.getCount());

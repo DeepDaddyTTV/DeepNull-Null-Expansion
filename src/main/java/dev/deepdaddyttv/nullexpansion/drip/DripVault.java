@@ -3,16 +3,15 @@ package dev.deepdaddyttv.nullexpansion.drip;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.deepdaddyttv.nullexpansion.upgrade.Upgrades;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.function.UnaryOperator;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.ArrayList;
-import java.util.function.UnaryOperator;
-import java.util.List;
-import java.util.Optional;
-import java.util.UUID;
 
 /** Everything one DripNull holds. It is saved with the world; the item only carries the ID. */
 public final class DripVault {

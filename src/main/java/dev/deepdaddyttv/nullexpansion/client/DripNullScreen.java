@@ -1,31 +1,30 @@
 package dev.deepdaddyttv.nullexpansion.client;
 
+import dev.deepdaddyttv.deepnullreforged.client.EditBoxTextShadow;
+import dev.deepdaddyttv.deepnullreforged.client.gui.GuiGraphicsExtractor;
+import dev.deepdaddyttv.deepnullreforged.client.gui.KeyEvent;
+import dev.deepdaddyttv.deepnullreforged.client.gui.MouseButtonEvent;
 import dev.deepdaddyttv.deepnullreforged.client.theme.ThemedParts;
 import dev.deepdaddyttv.nullexpansion.drip.DripLink;
 import dev.deepdaddyttv.nullexpansion.drip.DripMenu;
 import dev.deepdaddyttv.nullexpansion.drip.Loadout;
 import dev.deepdaddyttv.nullexpansion.network.ModPayloads;
-import net.minecraft.client.gui.components.EditBox;
-import dev.deepdaddyttv.deepnullreforged.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.screens.inventory.InventoryScreen;
-import dev.deepdaddyttv.deepnullreforged.client.gui.KeyEvent;
-import dev.deepdaddyttv.deepnullreforged.client.gui.MouseButtonEvent;
+import java.util.ArrayList;
+import java.util.List;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.player.RemotePlayer;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
-import net.neoforged.neoforge.common.util.TriState;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.client.event.RenderNameTagEvent;
-import dev.deepdaddyttv.deepnullreforged.client.gui.ClientPacketDistributor;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.ArrayList;
-import java.util.List;
 
 /** The DripNull screen: one loadout at a time, its Returned Items and its upgrade, in the player's DeepNull theme. */
 public class DripNullScreen extends NullScreen<DripMenu> {
@@ -59,7 +58,7 @@ public class DripNullScreen extends NullScreen<DripMenu> {
                     Component.translatable("nullexpansion.drip.name")));
             nameBox.setMaxLength(Loadout.MAX_NAME);
             nameBox.setBordered(false);
-            nameBox.setTextShadow(false);
+            EditBoxTextShadow.set(nameBox, false);
             nameBox.setTextColor(vanillaTextField() ? 0xFFFFFFFF : theme.textColor());
         }
     }
@@ -212,10 +211,8 @@ public class DripNullScreen extends NullScreen<DripMenu> {
     }
 
     /** The figure stands in for the player, so it needs no name above it; the world would show one for any other player nearby. */
-    static void onNameTag(RenderNameTagEvent event) {
-        if (Minecraft.getInstance().screen instanceof DripNullScreen screen && event.getEntity() == screen.doll) {
-            event.setCanRender(TriState.FALSE);
-        }
+    public static boolean isFigure(Entity entity) {
+        return Minecraft.getInstance().screen instanceof DripNullScreen screen && entity == screen.doll;
     }
 
     private void drawFigure(GuiGraphicsExtractor graphics, Box box, int mouseX, int mouseY) {
@@ -392,7 +389,7 @@ public class DripNullScreen extends NullScreen<DripMenu> {
         String name = nameBox.getValue().strip();
         if (namedLoadout >= 0 && !name.equals(menu.name(namedLoadout))) {
             menu.rename(namedLoadout, name);
-            ClientPacketDistributor.sendToServer(new ModPayloads.RenameLoadout(menu.containerId, namedLoadout, name));
+            ClientPlayNetworking.send(new ModPayloads.RenameLoadout(menu.containerId, namedLoadout, name));
         }
         nameBox.setFocused(false);
         setFocused(null);

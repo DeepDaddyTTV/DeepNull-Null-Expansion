@@ -12,28 +12,28 @@ import dev.deepdaddyttv.nullexpansion.upgrade.NullEnergy;
 import dev.deepdaddyttv.nullexpansion.upgrade.NullUpgrade;
 import dev.deepdaddyttv.nullexpansion.upgrade.UpgradableNull;
 import dev.deepdaddyttv.nullexpansion.upgrade.Upgrades;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+import net.fabricmc.fabric.api.entity.FakePlayer;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.MinecraftServer;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
-import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.ArrayList;
-import java.util.List;
-import java.util.UUID;
 
 /** Holds tools and turns into them. */
 public class DiyNullItem extends Item implements DockableNull, StyleableNull, UpgradableNull {
@@ -226,8 +226,8 @@ public class DiyNullItem extends Item implements DockableNull, StyleableNull, Up
                 tools.add(vault.tool(slot).copy());
             }
         }
-        if (!player.isFakePlayer()) {
-            PacketDistributor.sendToPlayer(player, new ModPayloads.ToolStrip(tools, selected));
+        if (!(player instanceof FakePlayer)) {
+            ServerPlayNetworking.send(player, new ModPayloads.ToolStrip(tools, selected));
         }
     }
 
@@ -238,8 +238,8 @@ public class DiyNullItem extends Item implements DockableNull, StyleableNull, Up
 
     /** The link's tooltip facts change while it is held; that should not replay the equip animation. */
     @Override
-    public boolean shouldCauseReequipAnimation(ItemStack oldStack, ItemStack newStack, boolean slotChanged) {
-        return slotChanged || !ItemStack.isSameItem(oldStack, newStack);
+    public boolean allowComponentsUpdateAnimation(Player player, InteractionHand hand, ItemStack oldStack, ItemStack newStack) {
+        return !ItemStack.isSameItem(oldStack, newStack);
     }
 
     @Override

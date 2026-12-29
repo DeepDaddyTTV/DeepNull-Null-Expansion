@@ -4,6 +4,7 @@ import dev.deepdaddyttv.deepnullreforged.block.entity.DeepNullDockBlockEntity;
 import dev.deepdaddyttv.deepnullreforged.inventory.DeepNullTier;
 import dev.deepdaddyttv.deepnullreforged.menu.NullLayout;
 import dev.deepdaddyttv.nullexpansion.dex.NearbyNulls;
+import dev.deepdaddyttv.nullexpansion.menu.MenuOpening;
 import dev.deepdaddyttv.nullexpansion.menu.NullPlace;
 import dev.deepdaddyttv.nullexpansion.network.ModPayloads;
 import dev.deepdaddyttv.nullexpansion.registry.ModMenus;
@@ -12,15 +13,16 @@ import dev.deepdaddyttv.nullexpansion.shelf.ShelfVault;
 import dev.deepdaddyttv.nullexpansion.shelf.ShelfVaults;
 import dev.deepdaddyttv.nullexpansion.shelf.SplitMenu;
 import dev.deepdaddyttv.nullexpansion.upgrade.NullUpgrade;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.fabricmc.fabric.api.entity.FakePlayer;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.alchemy.PotionBrewing;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.SimpleMenuProvider;
-import net.neoforged.neoforge.network.PacketDistributor;
+import net.minecraft.world.item.alchemy.PotionBrewing;
 import org.jetbrains.annotations.Nullable;
 
 /** A DrinkNull's screen: its potions, and what to do with the selected one. */
@@ -47,7 +49,7 @@ public class DrinkMenu extends SplitMenu {
         }
         ShelfVault vault = ShelfVaults.open(player.level().getServer(), stack);
         place.changed();
-        player.openMenu(new SimpleMenuProvider((containerId, inventory, ignored) ->
+        MenuOpening.open(player, new SimpleMenuProvider((containerId, inventory, ignored) ->
                 new DrinkMenu(containerId, inventory, item.tier(), place.lockedSlot(), place, vault, NullLayout.LEGACY), stack.getHoverName()), buffer -> {
             buffer.writeVarInt(item.tier().ordinalId());
             buffer.writeVarInt(place.lockedSlot());
@@ -159,8 +161,8 @@ public class DrinkMenu extends SplitMenu {
     }
 
     private static void send(ServerPlayer user, CustomPacketPayload payload) {
-        if (user.connection != null && !user.isFakePlayer()) {
-            PacketDistributor.sendToPlayer(user, payload);
+        if (user.connection != null && !(user instanceof FakePlayer)) {
+            ServerPlayNetworking.send(user, payload);
         }
     }
 }

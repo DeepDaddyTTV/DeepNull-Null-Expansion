@@ -2,12 +2,11 @@ package dev.deepdaddyttv.nullexpansion.compat;
 
 import com.mojang.datafixers.util.Function7;
 import io.netty.buffer.ByteBuf;
+import java.util.function.Function;
 import net.minecraft.core.Vec3i;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.level.block.Rotation;
-
-import java.util.function.Function;
 
 /** Network codecs that Minecraft has only since later versions. */
 public final class MoreCodecs {

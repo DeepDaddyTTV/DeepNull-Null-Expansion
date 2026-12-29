@@ -2,6 +2,8 @@ package dev.deepdaddyttv.nullexpansion.dex;
 
 import dev.deepdaddyttv.deepnullreforged.inventory.DeepNullTier;
 import dev.deepdaddyttv.nullexpansion.upgrade.NullUpgrade;
+import java.util.function.BooleanSupplier;
+import net.fabricmc.fabric.api.tag.convention.v2.ConventionalEntityTypeTags;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -11,19 +13,16 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Difficulty;
-import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.entity.OwnableEntity;
+import net.minecraft.world.entity.ai.memory.MemoryModuleType;
+import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.common.Tags;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.function.BooleanSupplier;
 
 /** Moves mobs from the world into a DexNull and back out. Each method returns why it couldn't, or null when it did. */
 public final class MobTransfer {
@@ -36,11 +35,11 @@ public final class MobTransfer {
         if (!mob.isAlive() || mob.isRemoved()) {
             return message("not_catchable", mob.getName());
         }
-        if (type.is(Tags.EntityTypes.BOSSES)) {
+        if (type.is(ConventionalEntityTypeTags.BOSSES)) {
             return message("boss", mob.getName());
         }
         boolean creative = player != null && player.hasInfiniteMaterials();
-        if (type.is(Tags.EntityTypes.CAPTURING_NOT_SUPPORTED) || !type.canSerialize() || mob.isInvulnerable() && !creative) {
+        if (type.is(ConventionalEntityTypeTags.CAPTURING_NOT_SUPPORTED) || !type.canSerialize() || mob.isInvulnerable() && !creative) {
             return message("not_catchable", mob.getName());
         }
         if (mob instanceof OwnableEntity ownable && ownable.getOwnerUUID() != null

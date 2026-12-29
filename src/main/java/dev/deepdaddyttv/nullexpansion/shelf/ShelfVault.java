@@ -2,24 +2,23 @@ package dev.deepdaddyttv.nullexpansion.shelf;
 
 import com.mojang.datafixers.util.Either;
 import com.mojang.serialization.Codec;
-import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.mojang.serialization.Dynamic;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.deepdaddyttv.nullexpansion.desk.Desk;
 import dev.deepdaddyttv.nullexpansion.disc.DiscSettings;
 import dev.deepdaddyttv.nullexpansion.drink.Brew;
 import dev.deepdaddyttv.nullexpansion.drink.DrinkRule;
 import dev.deepdaddyttv.nullexpansion.upgrade.Upgrades;
-import net.minecraft.core.UUIDUtil;
-import net.minecraft.world.item.ItemStack;
-import dev.deepdaddyttv.nullexpansion.compat.ItemKey;
-import org.jetbrains.annotations.Nullable;
-
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
+import net.minecraft.core.UUIDUtil;
+import net.minecraft.world.item.ItemStack;
+import org.jetbrains.annotations.Nullable;
 
 /** Everything one Null with a list of items holds. It is saved with the world; the item only carries the ID. */
 public final class ShelfVault {
@@ -42,9 +41,9 @@ public final class ShelfVault {
                 DrinkRule.CODEC.fieldOf("rule").forGetter(RuleEntry::rule)
         ).apply(instance, RuleEntry::new));
         /** A rule for the potion of a removed mod is dropped instead of making the vault unreadable. */
-        private static final Codec<Map<ItemKey, DrinkRule>> LIST_CODEC = Codec.either(CODEC, Codec.PASSTHROUGH).listOf().xmap(saved -> {
-            Map<ItemKey, DrinkRule> rules = new LinkedHashMap<>();
-            saved.forEach(entry -> entry.ifLeft(read -> rules.put(ItemKey.of(read.potion), read.rule)));
+        private static final Codec<Map<ItemVariant, DrinkRule>> LIST_CODEC = Codec.either(CODEC, Codec.PASSTHROUGH).listOf().xmap(saved -> {
+            Map<ItemVariant, DrinkRule> rules = new LinkedHashMap<>();
+            saved.forEach(entry -> entry.ifLeft(read -> rules.put(ItemVariant.of(read.potion), read.rule)));
             return rules;
         }, rules -> rules.entrySet().stream().<Either<RuleEntry, Dynamic<?>>>map(entry -> Either.left(new RuleEntry(entry.getKey().toStack(1), entry.getValue()))).toList());
     }
@@ -68,7 +67,7 @@ public final class ShelfVault {
     private final UUID id;
     private final Shelf shelf;
     private int selected;
-    private final Map<ItemKey, DrinkRule> drinkRules;
+    private final Map<ItemVariant, DrinkRule> drinkRules;
     private final Desk desk;
     private boolean takenApart;
     private final Upgrades upgrades;
@@ -82,7 +81,7 @@ public final class ShelfVault {
         this(id, new Shelf(), 0, Map.of(), Optional.empty(), Filter.NONE, new Upgrades(), new Brew());
     }
 
-    private ShelfVault(UUID id, Shelf shelf, int selected, Map<ItemKey, DrinkRule> drinkRules, Optional<Desk> desk, Filter filter, Upgrades upgrades, Brew brew) {
+    private ShelfVault(UUID id, Shelf shelf, int selected, Map<ItemVariant, DrinkRule> drinkRules, Optional<Desk> desk, Filter filter, Upgrades upgrades, Brew brew) {
         this.id = id;
         this.shelf = shelf;
         Shelf.Entry entry = shelf.slot(selected);
@@ -141,15 +140,15 @@ public final class ShelfVault {
     // ---- potions ----
 
     /** The potions with a rule. They keep it when they run out. */
-    public Map<ItemKey, DrinkRule> drinkRules() {
+    public Map<ItemVariant, DrinkRule> drinkRules() {
         return drinkRules;
     }
 
-    public DrinkRule drinkRule(ItemKey potion) {
+    public DrinkRule drinkRule(ItemVariant potion) {
         return drinkRules.getOrDefault(potion, DrinkRule.NEVER);
     }
 
-    public void setDrinkRule(ItemKey potion, DrinkRule rule) {
+    public void setDrinkRule(ItemVariant potion, DrinkRule rule) {
         if (rule == DrinkRule.NEVER) {
             drinkRules.remove(potion);
         } else {

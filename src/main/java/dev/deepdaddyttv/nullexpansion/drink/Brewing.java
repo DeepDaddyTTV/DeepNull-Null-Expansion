@@ -1,25 +1,13 @@
 package dev.deepdaddyttv.nullexpansion.drink;
 
 import dev.deepdaddyttv.deepnullreforged.block.entity.DeepNullDockBlockEntity;
+import net.neoforged.neoforge.fluids.FluidStack;
 import dev.deepdaddyttv.deepnullreforged.inventory.DeepNullTier;
+import dev.deepdaddyttv.nullexpansion.NullExpansionConfig;
 import dev.deepdaddyttv.nullexpansion.dex.NearbyNulls;
 import dev.deepdaddyttv.nullexpansion.network.ModPayloads;
-import dev.deepdaddyttv.nullexpansion.NullExpansionConfig;
 import dev.deepdaddyttv.nullexpansion.shelf.ShelfVault;
 import dev.deepdaddyttv.nullexpansion.upgrade.NullUpgrade;
-import net.minecraft.core.GlobalPos;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.item.alchemy.PotionBrewing;
-import net.minecraft.world.item.alchemy.PotionContents;
-import net.minecraft.world.item.Item;
-import net.minecraft.world.item.Items;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.material.Fluids;
-import net.neoforged.neoforge.fluids.FluidStack;
-import dev.deepdaddyttv.nullexpansion.compat.ItemKey;
-import org.jetbrains.annotations.Nullable;
-
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -28,6 +16,17 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
+import net.minecraft.core.GlobalPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.alchemy.PotionBrewing;
+import net.minecraft.world.item.alchemy.PotionContents;
+import net.minecraft.world.level.material.Fluids;
+import org.jetbrains.annotations.Nullable;
 
 /** The Auto-Brew Upgrade: brews one potion in a dock, from the ingredients in the Nulls around it. */
 public final class Brewing {
@@ -50,7 +49,7 @@ public final class Brewing {
 
     private static final class Book {
         /** For each potion, the potion before it and the ingredient, by the shortest way. */
-        private final Map<ItemKey, Map.Entry<ItemKey, ItemStack>> steps = new LinkedHashMap<>();
+        private final Map<ItemVariant, Map.Entry<ItemVariant, ItemStack>> steps = new LinkedHashMap<>();
 
         private Book(PotionBrewing brewing) {
             List<ItemStack> ingredients = new ArrayList<>();
@@ -60,14 +59,14 @@ public final class Brewing {
                     ingredients.add(stack);
                 }
             }
-            ItemKey water = ItemKey.of(water());
-            ArrayDeque<ItemKey> open = new ArrayDeque<>(List.of(water));
+            ItemVariant water = ItemVariant.of(water());
+            ArrayDeque<ItemVariant> open = new ArrayDeque<>(List.of(water));
             while (!open.isEmpty() && steps.size() < MAX_POTIONS) {
-                ItemKey from = open.poll();
+                ItemVariant from = open.poll();
                 for (ItemStack ingredient : ingredients) {
                     ItemStack source = from.toStack(1);
                     ItemStack made = brewing.hasMix(source, ingredient) ? brewing.mix(ingredient.copy(), source) : ItemStack.EMPTY;
-                    ItemKey result = ItemKey.of(made);
+                    ItemVariant result = ItemVariant.of(made);
                     if (!made.isEmpty() && !result.equals(water) && Potions.isPotion(made) && steps.putIfAbsent(result, Map.entry(from, ingredient)) == null) {
                         open.add(result);
                     }
@@ -88,7 +87,7 @@ public final class Brewing {
     }
 
     /** Every potion that can be brewed from a Water Bottle, simple ones first. */
-    public static Collection<ItemKey> brewable(PotionBrewing brewing) {
+    public static Collection<ItemVariant> brewable(PotionBrewing brewing) {
         return book(brewing).steps.keySet();
     }
 
@@ -96,7 +95,7 @@ public final class Brewing {
     public static List<Step> stepsTo(PotionBrewing brewing, ItemStack potion) {
         Book book = book(brewing);
         List<Step> steps = new ArrayList<>();
-        ItemKey at = ItemKey.of(potion);
+        ItemVariant at = ItemVariant.of(potion);
         for (var step = book.steps.get(at); step != null; step = book.steps.get(at)) {
             steps.addFirst(new Step(step.getValue(), at.toStack(1)));
             at = step.getKey();
@@ -139,7 +138,7 @@ public final class Brewing {
             return returnBatch(vault);
         }
         NearbyNulls nulls = NearbyNulls.around(dock);
-        ItemKey potion = ItemKey.of(brew.potion());
+        ItemVariant potion = ItemVariant.of(brew.potion());
         boolean ready = !isDone(item, vault, potion) && nulls.count(isSame(steps.get(next).ingredient()), 1) >= 1 && (next > 0 || takeBottles(vault, nulls, true));
         if (!ready) {
             brew.setProgress(0);
@@ -163,7 +162,7 @@ public final class Brewing {
     }
 
     /** Whether there are as many as wanted, or no room for three more. */
-    static boolean isDone(DrinkNullItem item, ShelfVault vault, ItemKey potion) {
+    static boolean isDone(DrinkNullItem item, ShelfVault vault, ItemVariant potion) {
         return vault.shelf().count(potion) >= vault.brew().amount() || item.room(vault, potion) < BATCH;
     }
 
@@ -186,7 +185,7 @@ public final class Brewing {
 
     /** Three stored Water Bottles, or three Glass Bottles from the Nulls around the dock when there is water too. */
     static boolean takeBottles(ShelfVault vault, NearbyNulls nulls, boolean simulate) {
-        ItemKey water = ItemKey.of(water());
+        ItemVariant water = ItemVariant.of(water());
         if (vault.shelf().count(water) >= BATCH) {
             if (!simulate) {
                 vault.shelf().remove(water, BATCH);
@@ -206,15 +205,15 @@ public final class Brewing {
     /** What the next three bottles take, for the screen. */
     static List<ModPayloads.BrewNeeds.Need> needs(PotionBrewing brewing, ItemStack potion, ShelfVault vault, @Nullable NearbyNulls nulls) {
         List<ModPayloads.BrewNeeds.Need> needs = new ArrayList<>();
-        int water = vault.shelf().count(ItemKey.of(water()));
+        int water = vault.shelf().count(ItemVariant.of(water()));
         if (water >= BATCH) {
             needs.add(new ModPayloads.BrewNeeds.Need(water(), false, water, BATCH));
         } else {
             needs.add(need(new ItemStack(Items.GLASS_BOTTLE), BATCH, nulls));
             needs.add(new ModPayloads.BrewNeeds.Need(new ItemStack(Items.WATER_BUCKET), true, nulls != null && nulls.drain(new FluidStack(Fluids.WATER, WATER), true) ? WATER : 0, WATER));
         }
-        Map<ItemKey, Integer> ingredients = new LinkedHashMap<>();
-        stepsTo(brewing, potion).forEach(step -> ingredients.merge(ItemKey.of(step.ingredient()), 1, Integer::sum));
+        Map<ItemVariant, Integer> ingredients = new LinkedHashMap<>();
+        stepsTo(brewing, potion).forEach(step -> ingredients.merge(ItemVariant.of(step.ingredient()), 1, Integer::sum));
         ingredients.forEach((item, count) -> needs.add(need(item.toStack(1), count, nulls)));
         return needs;
     }
@@ -227,7 +226,7 @@ public final class Brewing {
     static ModPayloads.BrewStatus status(DrinkNullItem item, ShelfVault vault, @Nullable DeepNullDockBlockEntity dock) {
         Brew brew = vault.brew();
         return dock == null ? ModPayloads.BrewStatus.UNDOCKED : brew.progress() > 0 ? ModPayloads.BrewStatus.BREWING
-                : isDone(item, vault, ItemKey.of(brew.potion())) ? ModPayloads.BrewStatus.DONE : ModPayloads.BrewStatus.WAITING;
+                : isDone(item, vault, ItemVariant.of(brew.potion())) ? ModPayloads.BrewStatus.DONE : ModPayloads.BrewStatus.WAITING;
     }
 
     /** How far the three bottles are, all their steps together. */
@@ -243,7 +242,7 @@ public final class Brewing {
         if (batch.isEmpty()) {
             return false;
         }
-        vault.shelf().add(ItemKey.of(batch), batch.getCount());
+        vault.shelf().add(ItemVariant.of(batch), batch.getCount());
         vault.brew().setBatch(ItemStack.EMPTY);
         return true;
     }

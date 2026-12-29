@@ -1,5 +1,6 @@
 package dev.deepdaddyttv.nullexpansion.client;
 
+import net.minecraft.client.Camera;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.BufferUploader;
@@ -9,8 +10,12 @@ import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import dev.deepdaddyttv.nullexpansion.draft.DraftLink;
 import dev.deepdaddyttv.nullexpansion.draft.DraftNullItem;
-import net.minecraft.client.gui.Font;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Locale;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.renderer.FogRenderer;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.LightTexture;
@@ -22,18 +27,12 @@ import net.minecraft.core.Vec3i;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.List;
-import java.util.Locale;
-
 /** Draws the build a DraftNull is about to place: see-through, with a box around it, arrows for its axes, and red where something is in the way. */
-final class DraftPreview {
+public final class DraftPreview {
     private static final int FOLLOWING_COLOR = 0xE6FFFFFF;
     private static final int ANCHORED_COLOR = 0xFF78F05A;
     private static final int BLOCKED_FILL = 0x96FF3232;
@@ -51,20 +50,17 @@ final class DraftPreview {
     private DraftPreview() {
     }
 
-    static void draw(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_LEVEL) {
-            return;
-        }
+    public static void draw(Camera camera) {
         Minecraft minecraft = Minecraft.getInstance();
         DraftLink link = DraftNullClient.placing();
         BlockPos corner = link == null || minecraft.level == null ? null : DraftNullItem.corner(minecraft.player, link);
         if (corner == null) {
             return;
         }
-        Vec3 eye = event.getCamera().getPosition();
+        Vec3 eye = camera.getPosition();
         Vec3i size = link.size();
         BuildMesh mesh = BuildMesh.get(link.placing().orElseThrow().id(), link.rotation(), link.mirrored());
-        RenderSystem.getModelViewStack().pushMatrix().mul(event.getModelViewMatrix());
+        RenderSystem.getModelViewStack().pushMatrix().rotate(camera.rotation().conjugate(new Quaternionf()));
         RenderSystem.applyModelViewMatrix();
         try {
             if (mesh != null) {
@@ -81,7 +77,7 @@ final class DraftPreview {
             Vec3 centre = Vec3.atLowerCornerOf(corner).add(size.getX() / 2.0D, size.getY() / 2.0D, size.getZ() / 2.0D).subtract(eye);
             // The arrows are drawn over everything.
             RenderSystem.disableDepthTest();
-            drawArrows(minecraft, centre.toVector3f(), event.getCamera().rotation());
+            drawArrows(minecraft, centre.toVector3f(), camera.rotation());
         } finally {
             RenderSystem.depthMask(true);
             RenderSystem.enableDepthTest();

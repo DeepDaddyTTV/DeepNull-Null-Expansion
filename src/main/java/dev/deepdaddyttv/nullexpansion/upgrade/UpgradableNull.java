@@ -3,16 +3,15 @@ package dev.deepdaddyttv.nullexpansion.upgrade;
 import dev.deepdaddyttv.deepnullreforged.block.entity.DeepNullDockBlockEntity;
 import dev.deepdaddyttv.deepnullreforged.inventory.DeepNullTier;
 import dev.deepdaddyttv.nullexpansion.menu.NullPlace;
-import net.minecraft.network.chat.Component;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.MinecraftServer;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.InteractionResult;
-import net.minecraft.world.item.ItemStack;
-import org.jetbrains.annotations.Nullable;
-
 import java.util.List;
 import java.util.UUID;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import org.jetbrains.annotations.Nullable;
 
 /** A Null with upgrade slots. Implemented by the item. */
 public interface UpgradableNull {
@@ -107,7 +106,6 @@ public interface UpgradableNull {
             } else if (upgrade(server, docked, upgrade).isEmpty()) {
                 setUpgrade(server, docked, upgrade, held.copyWithCount(1));
                 dock.markStoredDeepNullChanged();
-                dock.invalidateCapabilities();
                 player.displayClientMessage(Component.translatable("nullexpansion.upgrade.installed", held.getHoverName()), true);
                 held.consume(1, player);
             }

@@ -1,24 +1,24 @@
 package dev.deepdaddyttv.nullexpansion.client;
 
-import dev.deepdaddyttv.nullexpansion.draft.BuildRef;
-import dev.deepdaddyttv.nullexpansion.draft.DraftMenu;
-import net.minecraft.client.gui.components.EditBox;
+import dev.deepdaddyttv.deepnullreforged.client.EditBoxTextShadow;
 import dev.deepdaddyttv.deepnullreforged.client.gui.GuiGraphicsExtractor;
 import dev.deepdaddyttv.deepnullreforged.client.gui.KeyEvent;
 import dev.deepdaddyttv.deepnullreforged.client.gui.MouseButtonEvent;
+import dev.deepdaddyttv.nullexpansion.draft.BuildRef;
+import dev.deepdaddyttv.nullexpansion.draft.DraftMenu;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Consumer;
+import java.util.function.IntSupplier;
+import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
-import net.minecraft.Util;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.level.block.Rotation;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.ArrayList;
-import java.util.function.Consumer;
-import java.util.function.IntSupplier;
-import java.util.List;
 
 /** What the DraftNull's list and its screen for swapping blocks share: the picture of the build, lists with scroll bars, and messages. */
 abstract class DraftScreen extends NullScreen<DraftMenu> {
@@ -143,7 +143,7 @@ abstract class DraftScreen extends NullScreen<DraftMenu> {
     protected EditBox textBox(Box box, Component hint, String value, Consumer<String> responder) {
         EditBox edit = addRenderableWidget(new EditBox(font, box.x() + 4, box.y() + (box.height() - 7) / 2, box.width() - 8, 10, hint));
         edit.setBordered(false);
-        edit.setTextShadow(false);
+        EditBoxTextShadow.set(edit, false);
         edit.setTextColor(vanillaTextField() ? 0xFFFFFFFF : theme.textColor());
         edit.setHint(hint.copy().withColor(vanillaTextField() ? 0xA0A0A0 : hintColor() & 0xFFFFFF));
         edit.setMaxLength(100);

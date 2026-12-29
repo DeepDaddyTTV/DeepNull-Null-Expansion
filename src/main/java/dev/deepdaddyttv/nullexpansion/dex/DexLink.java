@@ -2,6 +2,7 @@ package dev.deepdaddyttv.nullexpansion.dex;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import java.util.UUID;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.CommonComponents;
@@ -10,8 +11,6 @@ import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.server.MinecraftServer;
-
-import java.util.UUID;
 
 /** What a DexNull item carries: the ID of its vault, and the few facts its tooltip shows. */
 public record DexLink(UUID id, Component selected, int selectedCount, int kinds) {

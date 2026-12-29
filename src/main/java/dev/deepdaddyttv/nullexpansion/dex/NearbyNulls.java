@@ -1,25 +1,25 @@
 package dev.deepdaddyttv.nullexpansion.dex;
 
+import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
 import com.mojang.authlib.GameProfile;
 import dev.deepdaddyttv.deepnullreforged.block.entity.DeepNullDockBlockEntity;
+import net.neoforged.neoforge.fluids.FluidStack;
 import dev.deepdaddyttv.deepnullreforged.inventory.DeepNullInventory;
 import dev.deepdaddyttv.deepnullreforged.item.DeepNullItem;
 import dev.deepdaddyttv.nullexpansion.depot.DepotNullItem;
 import dev.deepdaddyttv.nullexpansion.drain.DrainNullItem;
 import dev.deepdaddyttv.nullexpansion.shelf.ShelfHandler;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Predicate;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
+import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
+import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 import net.minecraft.core.Direction;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.items.IItemHandler;
-import net.neoforged.neoforge.items.ItemHandlerHelper;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.ArrayList;
-import java.util.function.Predicate;
-import java.util.List;
 
 /**
  * The DeepNulls and DampNulls another Null works with: the ones its player carries, or for a docked Null the ones in
@@ -188,14 +188,21 @@ public final class NearbyNulls {
         }
         for (Direction side : Direction.values()) {
             if (!left.isEmpty() && dock != null && dock.isAutoExportEnabled() && dock.getSideMode(side).pushes()) {
-                left = insertInto(dock.getLevel().getCapability(Capabilities.ItemHandler.BLOCK, dock.getBlockPos().relative(side), side.getOpposite()), left);
+                left = insertInto(ItemStorage.SIDED.find(dock.getLevel(), dock.getBlockPos().relative(side), side.getOpposite()), left);
             }
         }
         return left;
     }
 
-    private static ItemStack insertInto(@Nullable IItemHandler target, ItemStack stack) {
-        return target == null ? stack : ItemHandlerHelper.insertItem(target, stack, false);
+    private static ItemStack insertInto(@Nullable Storage<ItemVariant> target, ItemStack stack) {
+        if (target == null) {
+            return stack;
+        }
+        try (Transaction transaction = Transaction.openOuter()) {
+            int stored = (int) target.insert(ItemVariant.of(stack), stack.getCount(), transaction);
+            transaction.commit();
+            return stack.copyWithCount(stack.getCount() - stored);
+        }
     }
 
     /** The XP in the DrainNulls around the dock. */

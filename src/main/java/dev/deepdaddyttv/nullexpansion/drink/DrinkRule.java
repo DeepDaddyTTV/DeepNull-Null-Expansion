@@ -1,11 +1,10 @@
 package dev.deepdaddyttv.nullexpansion.drink;
 
 import com.mojang.serialization.Codec;
+import java.util.function.Predicate;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.StringRepresentable;
-
-import java.util.function.Predicate;
 
 /** When a carried DrinkNull drinks a potion for its owner. */
 public enum DrinkRule implements StringRepresentable {

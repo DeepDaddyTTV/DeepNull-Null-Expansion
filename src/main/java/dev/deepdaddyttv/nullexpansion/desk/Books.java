@@ -1,5 +1,7 @@
 package dev.deepdaddyttv.nullexpansion.desk;
 
+import java.util.stream.Stream;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.EnchantedBookItem;
@@ -8,10 +10,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.EnchantmentInstance;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
-import dev.deepdaddyttv.nullexpansion.compat.ItemKey;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.stream.Stream;
 
 /** How enchanted books count. Two books of a level make one of the next, so everything can be counted in level I books. */
 public final class Books {
@@ -35,8 +34,8 @@ public final class Books {
     }
 
     /** How a DeskNull that makes books counts an enchantment: as its level I book. */
-    static ItemKey key(Holder<Enchantment> enchantment) {
-        return ItemKey.of(EnchantedBookItem.createForEnchantment(new EnchantmentInstance(enchantment, 1)));
+    static ItemVariant key(Holder<Enchantment> enchantment) {
+        return ItemVariant.of(EnchantedBookItem.createForEnchantment(new EnchantmentInstance(enchantment, 1)));
     }
 
     /** The enchantment of a {@link #key}. */

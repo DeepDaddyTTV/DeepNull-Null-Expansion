@@ -1,16 +1,15 @@
 package dev.deepdaddyttv.nullexpansion.diy;
 
-import dev.deepdaddyttv.nullexpansion.compat.WorldData;
 import dev.deepdaddyttv.nullexpansion.NullExpansion;
+import dev.deepdaddyttv.nullexpansion.compat.WorldData;
 import dev.deepdaddyttv.nullexpansion.registry.ModComponents;
-import net.minecraft.server.MinecraftServer;
-import net.minecraft.world.item.ItemStack;
-import org.jetbrains.annotations.Nullable;
-
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.item.ItemStack;
+import org.jetbrains.annotations.Nullable;
 
 /** The world's DIYNull contents, by ID. */
 public final class DiyVaults extends WorldData<DiyVaults> {

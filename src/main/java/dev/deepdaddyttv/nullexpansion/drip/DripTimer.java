@@ -1,16 +1,13 @@
 package dev.deepdaddyttv.nullexpansion.drip;
 
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.event.tick.PlayerTickEvent;
-
-import java.util.HashMap;
-import java.util.Map;
-import java.util.UUID;
 
 /** The five-second wait before gear changes. Moving, letting go, closing the screen or
  * another player choosing something else in the same docked DripNull cancels it. */
@@ -41,14 +38,14 @@ public final class DripTimer {
         return pending == null ? 0 : Math.max(1, (pending.ticksLeft[0] + 19) / 20);
     }
 
-    public static void onPlayerTick(PlayerTickEvent.Post event) {
-        if (event.getEntity() instanceof ServerPlayer player && PENDING.containsKey(player.getUUID())) {
+    public static void onPlayerTick(ServerPlayer player) {
+        if (PENDING.containsKey(player.getUUID())) {
             tick(player);
         }
     }
 
-    public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
-        cancel(event.getEntity());
+    public static void onLogout(ServerPlayer player) {
+        cancel(player);
     }
 
     static void tick(ServerPlayer player) {

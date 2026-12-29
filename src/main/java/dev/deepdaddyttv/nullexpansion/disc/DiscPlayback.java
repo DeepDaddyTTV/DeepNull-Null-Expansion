@@ -6,6 +6,18 @@ import dev.deepdaddyttv.nullexpansion.shelf.Shelf;
 import dev.deepdaddyttv.nullexpansion.shelf.ShelfLink;
 import dev.deepdaddyttv.nullexpansion.shelf.ShelfVault;
 import dev.deepdaddyttv.nullexpansion.shelf.ShelfVaults;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Deque;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import net.fabricmc.fabric.api.entity.FakePlayer;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.particles.ParticleTypes;
@@ -16,21 +28,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.JukeboxSong;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.event.server.ServerStoppedEvent;
-import net.neoforged.neoforge.event.tick.ServerTickEvent;
-import net.neoforged.neoforge.network.PacketDistributor;
-import dev.deepdaddyttv.nullexpansion.compat.ItemKey;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.ArrayDeque;
-import java.util.ArrayList;
-import java.util.Deque;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import java.util.UUID;
 
 /**
  * The music of one DiscNull. The server keeps the time and tells players near it what to play; nothing of this is saved,
@@ -72,15 +70,15 @@ public final class DiscPlayback {
 
     private final UUID vaultId;
     private Source source;
-    private ItemKey disc;
+    private ItemVariant disc;
     private Holder<JukeboxSong> song;
     private int elapsed;
     private int seen;
     /** Who is hearing it, and in which world they started to: clients drop all sounds when they change worlds. */
     private final Map<UUID, ServerLevel> listeners = new HashMap<>();
-    private final Deque<ItemKey> history = new ArrayDeque<>();
+    private final Deque<ItemVariant> history = new ArrayDeque<>();
     /** The discs that had their turn in this round of a shuffle. */
-    private final Set<ItemKey> played = new HashSet<>();
+    private final Set<ItemVariant> played = new HashSet<>();
 
     private DiscPlayback(UUID vaultId, Source source) {
         this.vaultId = vaultId;
@@ -291,14 +289,13 @@ public final class DiscPlayback {
     }
 
     private static void send(@Nullable ServerPlayer player, CustomPacketPayload message) {
-        if (player != null && player.connection != null && !player.isFakePlayer()) {
-            PacketDistributor.sendToPlayer(player, message);
+        if (player != null && player.connection != null && !(player instanceof FakePlayer)) {
+            ServerPlayNetworking.send(player, message);
         }
     }
 
     /** Looks after the DiscNulls that no inventory or dock has ticked. */
-    public static void onServerTick(ServerTickEvent.Post event) {
-        MinecraftServer server = event.getServer();
+    public static void onServerTick(MinecraftServer server) {
         int now = server.getTickCount();
         for (DiscPlayback playback : List.copyOf(PLAYING.values())) {
             ServerPlayer holder = playback.source.holder;
@@ -317,7 +314,7 @@ public final class DiscPlayback {
         }
     }
 
-    public static void onServerStopped(ServerStoppedEvent event) {
+    public static void onServerStopped(MinecraftServer server) {
         PLAYING.clear();
     }
 }

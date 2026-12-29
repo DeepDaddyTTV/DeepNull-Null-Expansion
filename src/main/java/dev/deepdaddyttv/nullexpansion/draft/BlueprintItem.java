@@ -2,6 +2,7 @@ package dev.deepdaddyttv.nullexpansion.draft;
 
 import dev.deepdaddyttv.nullexpansion.registry.ModComponents;
 import dev.deepdaddyttv.nullexpansion.registry.ModItems;
+import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
@@ -12,15 +13,13 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
-
-import java.util.List;
 
 /** Copies the blocks between two corners. A filled one goes in a DraftNull. */
 public class BlueprintItem extends Item {
@@ -35,7 +34,6 @@ public class BlueprintItem extends Item {
     }
 
     /** Runs before the block's own right-click, so that chests and doors can be corners as well. */
-    @Override
     public InteractionResult onItemUseFirst(ItemStack stack, UseOnContext context) {
         if (context.getPlayer() == null || context.isSecondaryUseActive() || stack.has(ModComponents.BLUEPRINT.get())) {
             return InteractionResult.PASS;

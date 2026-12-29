@@ -3,11 +3,10 @@ package dev.deepdaddyttv.nullexpansion.desk;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.deepdaddyttv.nullexpansion.shelf.Shelf;
-import net.minecraft.world.item.ItemStack;
-import dev.deepdaddyttv.nullexpansion.compat.ItemKey;
-
 import java.util.LinkedHashMap;
 import java.util.Map;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
+import net.minecraft.world.item.ItemStack;
 
 /** What a DeskNull that makes books holds next to its enchantments: plain books, a finished book, and the choices for the next one. */
 public final class Desk {
@@ -21,7 +20,7 @@ public final class Desk {
     private int plainBooks;
     private ItemStack finished;
     /** Not saved: the choices are gone when the world closes. */
-    private final Map<ItemKey, Integer> chosen = new LinkedHashMap<>();
+    private final Map<ItemVariant, Integer> chosen = new LinkedHashMap<>();
 
     public Desk(int plainBooks, ItemStack finished) {
         this.plainBooks = Math.max(0, plainBooks);
@@ -45,7 +44,7 @@ public final class Desk {
     }
 
     /** The enchantments and levels for the next book, in the order they were picked. */
-    Map<ItemKey, Integer> chosen() {
+    Map<ItemVariant, Integer> chosen() {
         return chosen;
     }
 

@@ -1,20 +1,19 @@
 package dev.deepdaddyttv.nullexpansion.client;
 
 import dev.deepdaddyttv.deepnullreforged.DeepNullReforged;
-import dev.deepdaddyttv.nullexpansion.drain.DrainMenu;
-import dev.deepdaddyttv.nullexpansion.drain.PlayerXp;
-import dev.deepdaddyttv.nullexpansion.NullExpansion;
 import dev.deepdaddyttv.deepnullreforged.client.gui.GuiGraphicsExtractor;
 import dev.deepdaddyttv.deepnullreforged.client.gui.MouseButtonEvent;
 import dev.deepdaddyttv.deepnullreforged.client.gui.RenderPipelines;
+import dev.deepdaddyttv.nullexpansion.NullExpansion;
+import dev.deepdaddyttv.nullexpansion.drain.DrainMenu;
+import dev.deepdaddyttv.nullexpansion.drain.PlayerXp;
+import java.util.List;
+import java.util.Locale;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Inventory;
-
-import java.util.List;
-import java.util.Locale;
 
 /** The DrainNull's tank, with buttons to move levels in and out. */
 public class DrainNullScreen extends NullScreen<DrainMenu> {

@@ -2,12 +2,11 @@ package dev.deepdaddyttv.nullexpansion;
 
 import dev.deepdaddyttv.deepnullreforged.inventory.DeepNullTier;
 import dev.deepdaddyttv.nullexpansion.draft.Build;
-import net.neoforged.neoforge.common.ModConfigSpec;
-
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import net.neoforged.neoforge.common.ModConfigSpec;
 
 /** config/nullexpansion-common.toml. On a server, the server's copy decides. */
 public final class NullExpansionConfig {
