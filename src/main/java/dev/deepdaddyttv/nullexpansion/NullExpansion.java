@@ -14,6 +14,7 @@ import dev.deepdaddyttv.nullexpansion.drip.DripTimer;
 import dev.deepdaddyttv.nullexpansion.network.ModPayloads;
 import dev.deepdaddyttv.nullexpansion.recipe.NullUpgradeRecipe;
 import dev.deepdaddyttv.nullexpansion.registry.ModComponents;
+import dev.deepdaddyttv.nullexpansion.registry.ModFluids;
 import dev.deepdaddyttv.nullexpansion.registry.ModItems;
 import dev.deepdaddyttv.nullexpansion.registry.ModMenus;
 import dev.deepdaddyttv.nullexpansion.upgrade.Ender;
@@ -51,7 +52,9 @@ public final class NullExpansion implements ModInitializer {
     public void onInitialize() {
         NeoForgeConfigRegistry.INSTANCE.register(MODID, ModConfig.Type.COMMON, NullExpansionConfig.SPEC);
         ModComponents.COMPONENTS.register();
+        ModFluids.register();
         ModItems.ITEMS.register();
+        ModFluids.registerDispensing();
         ModItems.TABS.register();
         ModMenus.MENUS.register();
         NullUpgradeRecipe.SERIALIZERS.register();

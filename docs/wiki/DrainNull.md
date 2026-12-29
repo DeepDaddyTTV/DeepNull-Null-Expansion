@@ -31,13 +31,13 @@ An enchantment or repair costs what it would cost at the level it asks for. Havi
 
 ## Liquid XP
 
-It takes liquid XP from other mods, 20 mB for each point:
+Stored XP is also a fluid, [Liquid XP](Liquid-XP), at 20 mB for each point. It goes in and out:
 
-- Click the tank in the screen with a bucket or another container of it.
-- Right-click a docked DrainNull with a bucket of it.
-- Connect a pipe to the dock. The **Dock Sides** tab sets which sides are open and which ones pull.
+- In the screen, hold a bucket or another container. Left-click the tank to fill it, or right-click to empty it into the tank.
+- Right-click a docked DrainNull with an empty bucket to fill it, or with a full one to empty it.
+- Connect a pipe to the dock. The **Dock Sides** tab sets which sides are open, and which ones push or pull by themselves.
 
-It only takes liquid XP in and doesn't give any out. [Configuration](Configuration#drainnull) has the list of fluids.
+It takes the liquid XP of other mods too. What comes out is always Liquid XP. [Configuration](Configuration#drainnull) has the list of fluids it takes.
 
 ## Upgrades
 

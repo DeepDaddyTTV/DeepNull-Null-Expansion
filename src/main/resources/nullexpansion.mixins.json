@@ -21,6 +21,7 @@
   "client": [
     "EnchantmentScreenMixin",
     "EntityRendererMixin",
+    "FogRendererMixin",
     "GameRendererMixin",
     "GuiGraphicsMixin",
     "MinecraftMixin",

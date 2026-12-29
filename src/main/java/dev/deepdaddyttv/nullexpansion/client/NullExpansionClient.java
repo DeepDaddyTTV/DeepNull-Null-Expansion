@@ -62,6 +62,7 @@ public final class NullExpansionClient implements ClientModInitializer {
                 new SimpleFluidRenderHandler(NullExpansion.id("block/milk_still"), NullExpansion.id("block/milk_still")));
         Discs.setClientRegistries(() -> Minecraft.getInstance().getConnection() == null ? null : Minecraft.getInstance().getConnection().registryAccess());
         DripNullClient.register();
+        LiquidXpClient.register();
         DiyNullClient.register();
         DraftNullClient.register();
         // After DeepNull has added its lines, one of which is replaced.

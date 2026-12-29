@@ -126,6 +126,7 @@ public final class ModItems {
                     DRINK_NULLS.values().forEach(output::accept);
                     DESK_NULLS.values().forEach(output::accept);
                     DRAIN_NULLS.values().forEach(output::accept);
+                    output.accept(ModFluids.LIQUID_XP_BUCKET);
                     DISC_NULLS.values().forEach(output::accept);
                     DRAFT_NULLS.values().forEach(output::accept);
                     output.accept(BLUEPRINT);
