@@ -48,19 +48,30 @@ public record BuildBlock(Identifier id, Map<String, String> properties, @Nullabl
 
     /** Reads a block from a code, under the name it has today. */
     static BuildBlock read(CompoundTag tag, boolean from1_12) {
-        CompoundTag current = tag;
+        CompoundTag current = oldKeys(tag);
         if (from1_12) {
             current = (CompoundTag) BlockStateData.upgradeBlockStateTag(new Dynamic<>(NbtOps.INSTANCE, tag)).convert(NbtOps.INSTANCE).getValue();
         }
         if (!isCurrent(current)) {
             Dynamic<?> fixed = DataFixers.getDataFixer().update(References.BLOCK_STATE, new Dynamic<>(NbtOps.INSTANCE, current),
                     OLDEST_NAMES, SharedConstants.getCurrentVersion().dataVersion().version());
-            if (fixed.getValue() instanceof CompoundTag renamed && isKnown(renamed)) {
-                current = renamed;
+            if (fixed.getValue() instanceof CompoundTag renamed && isKnown(oldKeys(renamed))) {
+                current = oldKeys(renamed);
             }
         }
         Identifier id = Identifier.tryParse(current.getStringOr("Name", ""));
         return id == null || id.getPath().isEmpty() ? null : of(id, properties(current));
+    }
+
+    /** Minecraft 26.3 renamed the keys of a saved block. The codes keep the old ones, so that every version can read them. */
+    private static CompoundTag oldKeys(CompoundTag tag) {
+        if (!tag.contains("id")) {
+            return tag;
+        }
+        CompoundTag old = new CompoundTag();
+        old.putString("Name", tag.getStringOr("id", ""));
+        old.put("Properties", tag.getCompoundOrEmpty("properties"));
+        return old;
     }
 
     private static Map<String, String> properties(CompoundTag tag) {

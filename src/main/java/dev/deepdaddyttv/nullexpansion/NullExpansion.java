@@ -27,12 +27,14 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
+import net.fabricmc.fabric.api.recipe.v1.sync.RecipeSynchronization;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.item.crafting.BrewingRecipe;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.BlockHitResult;
 import net.neoforged.fml.config.ModConfig;
@@ -50,6 +52,8 @@ public final class NullExpansion implements ModInitializer {
     @Override
     public void onInitialize() {
         ConfigRegistry.INSTANCE.register(MODID, ModConfig.Type.COMMON, NullExpansionConfig.SPEC);
+        // For the DrinkNull's Auto-Brew screen.
+        RecipeSynchronization.synchronizeRecipeSerializer(BrewingRecipe.SERIALIZER);
         ModComponents.COMPONENTS.register();
         ModItems.ITEMS.register();
         ModItems.TABS.register();

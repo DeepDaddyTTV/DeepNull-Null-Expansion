@@ -1,5 +1,6 @@
 package dev.deepdaddyttv.nullexpansion.client;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import dev.deepdaddyttv.nullexpansion.menu.NullMenu;
 import dev.deepdaddyttv.nullexpansion.menu.UpgradeMenu;
 import dev.deepdaddyttv.nullexpansion.upgrade.NullUpgrade;
@@ -120,7 +121,7 @@ public class UpgradeScreen extends NullScreen<UpgradeMenu> {
     protected boolean click(MouseButtonEvent event, boolean doubleClick) {
         double x = event.x();
         double y = event.y();
-        if (event.button() == 0) {
+        if (event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
             RailTab tab = railAt(x, y);
             if (tab == RailTab.THEME) {
                 nextTheme();

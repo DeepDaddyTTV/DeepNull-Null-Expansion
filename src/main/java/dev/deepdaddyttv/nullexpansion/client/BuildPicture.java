@@ -5,6 +5,8 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import dev.deepdaddyttv.nullexpansion.mixin.GuiGraphicsAccessor;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import com.mojang.renderpearl.api.commands.RenderPass;
+import dev.deepdaddyttv.nullexpansion.mixin.PictureTextures;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.render.pip.PictureInPictureRenderer;
 import net.minecraft.client.renderer.RenderPipelines;
@@ -15,6 +17,10 @@ import net.minecraft.util.Mth;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
+
+import java.util.function.Consumer;
+import java.util.Optional;
+import java.util.OptionalDouble;
 
 /**
  * A build drawn in a screen from above one of its corners.
@@ -67,11 +73,16 @@ record BuildPicture(BuildMesh mesh, float turn, float tilt, int x0, int y0, int 
             // The picture is 1000 deep both ways, too little for the longest builds at this size.
             float depth = Math.min(1.0F, 900.0F / (pose.last().pose().getScale(new Vector3f()).x * (size.getX() + size.getY() + size.getZ())));
             pose.scale(1.0F, 1.0F, depth);
-            pose.mulPose(Axis.XP.rotationDegrees(picture.tilt));
-            pose.mulPose(Axis.YP.rotationDegrees(picture.turn));
+            pose.rotate(Axis.XP.rotationDegrees(picture.tilt));
+            pose.rotate(Axis.YP.rotationDegrees(picture.turn));
             pose.translate(-size.getX() / 2.0F, -size.getY() / 2.0F, -size.getZ() / 2.0F);
-            picture.mesh.draw(RenderPipelines.CUTOUT_BLOCK, RenderPipelines.TRANSLUCENT_BLOCK,
+            Consumer<RenderPass> build = picture.mesh.prepare(RenderPipelines.CUTOUT_BLOCK, RenderPipelines.TRANSLUCENT_BLOCK,
                     RenderSystem.getModelViewMatrixCopy().mul(pose.last().pose()), new Vector4f(1.0F));
+            PictureTextures textures = (PictureTextures) (Object) this;
+            try (RenderPass pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> "DraftNull build",
+                    textures.nullexpansion$color(), Optional.empty(), textures.nullexpansion$depth(), OptionalDouble.empty())) {
+                build.accept(pass);
+            }
         }
 
         /** Nothing moves in a build, so a picture stays until something else is shown. */

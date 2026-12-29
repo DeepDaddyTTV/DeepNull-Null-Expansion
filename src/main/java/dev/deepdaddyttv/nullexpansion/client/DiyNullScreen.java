@@ -1,5 +1,6 @@
 package dev.deepdaddyttv.nullexpansion.client;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import dev.deepdaddyttv.nullexpansion.diy.DiyMenu;
 import dev.deepdaddyttv.nullexpansion.diy.ToolMatch;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -153,7 +154,7 @@ public class DiyNullScreen extends NullScreen<DiyMenu> {
 
     @Override
     protected boolean click(MouseButtonEvent event, boolean doubleClick) {
-        if (event.button() == 0 && clickPart(event)) {
+        if (event.button() == InputConstants.MOUSE_BUTTON_LEFT && clickPart(event)) {
             return true;
         }
         return super.click(event, doubleClick);

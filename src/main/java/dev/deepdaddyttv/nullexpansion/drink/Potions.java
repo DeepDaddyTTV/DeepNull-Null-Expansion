@@ -8,6 +8,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.stats.Stats;
+import net.minecraft.util.Prediction;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.Projectile;
@@ -47,7 +48,7 @@ public final class Potions {
         }
         vault.shelf().remove(entry.item(), 1);
         if (!left.isEmpty()) {
-            player.getInventory().placeItemBackInInventory(left);
+            player.getInventory().placeItemBackInInventory(left, Prediction.SERVER_ONLY);
         }
     }
 

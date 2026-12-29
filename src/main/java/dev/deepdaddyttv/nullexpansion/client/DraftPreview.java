@@ -1,21 +1,25 @@
 package dev.deepdaddyttv.nullexpansion.client;
 
-import com.mojang.blaze3d.GpuFormat;
-import com.mojang.blaze3d.pipeline.BlendFunction;
-import com.mojang.blaze3d.pipeline.ColorTargetState;
-import com.mojang.blaze3d.pipeline.DepthStencilState;
-import com.mojang.blaze3d.pipeline.RenderPipeline;
-import com.mojang.blaze3d.platform.CompareOp;
+import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import dev.deepdaddyttv.nullexpansion.NullExpansion;
+import com.mojang.renderpearl.api.commands.RenderPass;
+import com.mojang.renderpearl.api.GpuFormat;
+import com.mojang.renderpearl.api.pipeline.BlendFunction;
+import com.mojang.renderpearl.api.pipeline.ColorTargetState;
+import com.mojang.renderpearl.api.pipeline.CompareOp;
+import com.mojang.renderpearl.api.pipeline.DepthStencilState;
+import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import dev.deepdaddyttv.nullexpansion.draft.DraftLink;
 import dev.deepdaddyttv.nullexpansion.draft.DraftNullItem;
-import net.minecraft.client.Minecraft;
+import dev.deepdaddyttv.nullexpansion.NullExpansion;
 import net.minecraft.client.gui.Font;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.feature.FeatureRenderDispatcher;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.rendertype.LayeringTransform;
+import net.minecraft.client.renderer.rendertype.PreparedRenderType;
 import net.minecraft.client.renderer.rendertype.RenderSetup;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.StagedVertexBuffer;
@@ -35,10 +39,11 @@ import org.joml.Vector4f;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.function.Consumer;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
-import java.util.function.Consumer;
+import java.util.OptionalDouble;
 
 /** Draws the build a DraftNull is about to place: see-through, with a box around it, arrows for its axes, and red where something is in the way. */
 public final class DraftPreview {
@@ -93,27 +98,38 @@ public final class DraftPreview {
         Vec3i size = link.size();
         BuildMesh mesh = BuildMesh.get(link.placing().orElseThrow().id(), link.rotation(), link.mirrored());
         RenderSystem.getModelViewStack().pushMatrix().mul(camera.viewRotationMatrix);
+        List<Consumer<RenderPass>> parts = new ArrayList<>();
+        SubmitNodeStorage letters = new SubmitNodeStorage();
         try {
             if (mesh != null) {
                 // A little nearer, so that it covers blocks that are already where they should be.
                 Matrix4f place = new Matrix4f(RenderSystem.getModelViewStack()).scale(1.0F - 1.0F / 4096.0F)
                         .translate((float) (corner.getX() - eye.x), (float) (corner.getY() - eye.y), (float) (corner.getZ() - eye.z));
-                mesh.draw(GHOST_DEPTH, GHOST_DEPTH, place, GHOST);
-                mesh.draw(GHOST_COLOR, GHOST_COLOR, place, GHOST);
+                parts.add(mesh.prepare(GHOST_DEPTH, GHOST_DEPTH, place, GHOST));
+                parts.add(mesh.prepare(GHOST_COLOR, GHOST_COLOR, place, GHOST));
             }
-            drawBoxes(corner, size, eye, link.anchorIn(minecraft.level) != null);
+            addBoxes(parts, corner, size, eye, link.anchorIn(minecraft.level) != null);
             Vec3 centre = Vec3.atLowerCornerOf(corner).add(size.getX() / 2.0D, size.getY() / 2.0D, size.getZ() / 2.0D).subtract(eye);
-            drawArrows(minecraft, centre.toVector3f(), camera);
+            addArrows(parts, letters, minecraft, centre.toVector3f(), camera);
+            SHAPES.upload();
+            RenderTarget target = minecraft.gameRenderer.mainRenderTarget();
+            try (FeatureRenderDispatcher.PreparedFrame text = minecraft.gameRenderer.featureRenderDispatcher().prepareFrame(letters);
+                 RenderPass pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> "DraftNull preview",
+                         target.getColorTextureView(), Optional.empty(), target.getDepthTextureView(), OptionalDouble.empty())) {
+                parts.forEach(part -> part.accept(pass));
+                RenderSystem.bindDefaultUniforms(pass);
+                FeatureRenderDispatcher.renderAllFeatures(pass, text);
+            }
         } finally {
             SHAPES.endFrame();
             RenderSystem.getModelViewStack().popMatrix();
         }
     }
 
-    private static void drawBoxes(BlockPos corner, Vec3i size, Vec3 eye, boolean anchored) {
+    private static void addBoxes(List<Consumer<RenderPass>> parts, BlockPos corner, Vec3i size, Vec3 eye, boolean anchored) {
         List<AABB> blocked = DraftNullClient.blocked().stream().limit(MOST_BLOCKED).map(pos -> new AABB(pos).inflate(0.004D).move(eye.reverse())).toList();
         if (!blocked.isEmpty()) {
-            draw(FILL_TYPE, fill -> {
+            add(parts, FILL_TYPE, fill -> {
                 for (AABB box : blocked) {
                     for (Direction side : Direction.values()) {
                         BuildMesh.corners(side, box).forEach(at -> fill.addVertex(at.x, at.y, at.z).setColor(BLOCKED_FILL));
@@ -121,22 +137,23 @@ public final class DraftPreview {
                 }
             });
         }
-        draw(LINE_TYPE, lines -> {
+        add(parts, LINE_TYPE, lines -> {
             blocked.forEach(box -> outline(lines, box, BLOCKED_LINE, 2.0F));
             outline(lines, new AABB(Vec3.atLowerCornerOf(corner), Vec3.atLowerCornerOf(corner.offset(size))).move(eye.reverse()),
                     anchored ? ANCHORED_COLOR : FOLLOWING_COLOR, 3.0F);
         });
     }
 
-    private static void draw(RenderType type, Consumer<VertexConsumer> shape) {
+    private static void add(List<Consumer<RenderPass>> parts, RenderType type, Consumer<VertexConsumer> shape) {
         StagedVertexBuffer.Draw draw = SHAPES.appendDraw(type.format(), type.primitiveTopology());
         shape.accept(SHAPES.getVertexBuilder(draw));
-        SHAPES.upload();
-        StagedVertexBuffer.ExecuteInfo info = SHAPES.getExecuteInfo(draw);
-        if (info != null) {
-            type.prepare().drawFromBuffer(info);
-        }
-        SHAPES.endDraw();
+        PreparedRenderType prepared = type.prepare();
+        parts.add(pass -> {
+            StagedVertexBuffer.ExecuteInfo info = SHAPES.getExecuteInfo(draw);
+            if (info != null) {
+                prepared.drawFromBuffer(info, pass);
+            }
+        });
     }
 
     private static void outline(VertexConsumer lines, AABB box, int color, float width) {
@@ -157,7 +174,7 @@ public final class DraftPreview {
     // ---- arrows ----
 
     /** Red X, green Y and blue Z, as in 3D modelling programs. */
-    private static void drawArrows(Minecraft minecraft, Vector3f centre, CameraRenderState camera) {
+    private static void addArrows(List<Consumer<RenderPass>> parts, SubmitNodeStorage letters, Minecraft minecraft, Vector3f centre, CameraRenderState camera) {
         float scale = Math.max(0.1F, centre.length() / FULL_SIZE_DISTANCE);
         List<Face> faces = new ArrayList<>();
         for (int axis = 0; axis < 3; axis++) {
@@ -172,7 +189,7 @@ public final class DraftPreview {
         }
         // Nothing marks depth here, so the farthest pieces go first.
         faces.sort(Comparator.comparingDouble(Face::distance).reversed());
-        draw(ARROW_TYPE, vertices -> {
+        add(parts, ARROW_TYPE, vertices -> {
             for (Face face : faces) {
                 for (Vector3f at : face.corners) {
                     vertices.addVertex(at.x, at.y, at.z).setColor(face.color);
@@ -180,18 +197,16 @@ public final class DraftPreview {
             }
         });
 
-        SubmitNodeStorage text = new SubmitNodeStorage();
         for (int axis = 0; axis < 3; axis++) {
             String letter = Direction.Axis.VALUES[axis].getName().toUpperCase(Locale.ROOT);
             Vector3f at = point(centre, scale, axis, 4.7F, 0.0F, 0);
             PoseStack pose = new PoseStack();
             pose.translate(at.x, at.y, at.z);
-            pose.mulPose(camera.orientation);
+            pose.rotate(camera.orientation);
             pose.scale(0.085F * scale, -0.085F * scale, 0.085F * scale);
-            text.submitText(pose, -minecraft.font.width(letter) / 2.0F, -4.0F, Component.literal(letter).getVisualOrderText(), false,
+            letters.submitText(pose, -minecraft.font.width(letter) / 2.0F, -4.0F, Component.literal(letter).getVisualOrderText(), false,
                     Font.DisplayMode.SEE_THROUGH, LightCoordsUtil.FULL_BRIGHT, 0xFFFFFFFF, 0, 0);
         }
-        minecraft.gameRenderer.featureRenderDispatcher().renderAllFeatures(text);
     }
 
     /** The side of a tube or cone around an axis, between two distances from the centre with a radius at each. */

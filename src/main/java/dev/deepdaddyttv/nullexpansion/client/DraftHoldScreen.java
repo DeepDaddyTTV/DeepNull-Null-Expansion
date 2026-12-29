@@ -18,8 +18,9 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.FormattedCharSequence;
 import org.jetbrains.annotations.Nullable;
-import org.lwjgl.glfw.GLFW;
+import org.lwjgl.sdl.SDLMouse;
 
+import java.nio.FloatBuffer;
 import java.util.Locale;
 
 /** The see-through menu over the game for as long as its key is held: picks, anchors, turns and moves the build in the preview. */
@@ -220,7 +221,7 @@ class DraftHoldScreen extends Screen {
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-        Button button = event.button() == 0 ? buttonAt(event.x(), event.y()) : null;
+        Button button = event.button() == InputConstants.MOUSE_BUTTON_LEFT ? buttonAt(event.x(), event.y()) : null;
         if (button == null) {
             return super.mouseClicked(event, doubleClick);
         }
@@ -236,9 +237,8 @@ class DraftHoldScreen extends Screen {
     @Override
     public void tick() {
         InputConstants.Key key = KeyMappingHelper.getBoundKeyOf(DraftNullClient.MENU_KEY);
-        long window = minecraft.getWindow().handle();
-        boolean down = key.getType() == InputConstants.Type.MOUSE ? GLFW.glfwGetMouseButton(window, key.getValue()) == GLFW.GLFW_PRESS
-                : key.getType() != InputConstants.Type.KEYSYM || GLFW.glfwGetKey(window, key.getValue()) == GLFW.GLFW_PRESS;
+        boolean down = key.getType() == InputConstants.Type.MOUSE ? (SDLMouse.SDL_GetMouseState((FloatBuffer) null, null) & 1 << key.getValue() - 1) != 0
+                : InputConstants.isKeyDown(key.getValue());
         if (!down || DraftNullClient.held() == null) {
             onClose();
         }

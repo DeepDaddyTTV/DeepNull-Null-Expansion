@@ -12,6 +12,7 @@ import dev.deepdaddyttv.nullexpansion.dex.Claims;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Prediction;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -216,7 +217,7 @@ public final class DraftPlacing {
             for (int taken = 0; taken < needed.getCount(); taken++) {
                 materials.takeOne(stack -> isPlain(stack, needed.getItem()));
                 if (needed.getItem() instanceof SolidBucketItem) {
-                    user.getInventory().placeItemBackInInventory(new ItemStack(Items.BUCKET));
+                    user.getInventory().placeItemBackInInventory(new ItemStack(Items.BUCKET), Prediction.SERVER_ONLY);
                 }
             }
         }

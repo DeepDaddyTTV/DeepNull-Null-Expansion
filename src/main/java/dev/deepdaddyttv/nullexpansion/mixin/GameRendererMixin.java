@@ -1,7 +1,6 @@
 package dev.deepdaddyttv.nullexpansion.mixin;
 
 import dev.deepdaddyttv.nullexpansion.client.DraftPreview;
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.state.GameRenderState;
 import org.spongepowered.asm.mixin.Final;
@@ -19,7 +18,7 @@ abstract class GameRendererMixin {
     private GameRenderState gameRenderState;
 
     @Inject(method = "renderLevel", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/LevelRenderer;render", shift = At.Shift.AFTER))
-    private void nullexpansion$drawPreview(DeltaTracker delta, CallbackInfo callback) {
+    private void nullexpansion$drawPreview(CallbackInfo callback) {
         DraftPreview.draw(gameRenderState.levelRenderState.cameraRenderState);
     }
 }

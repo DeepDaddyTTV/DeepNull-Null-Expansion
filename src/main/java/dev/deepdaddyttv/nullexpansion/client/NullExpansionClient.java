@@ -1,5 +1,6 @@
 package dev.deepdaddyttv.nullexpansion.client;
 
+import com.google.common.collect.Multimaps;
 import dev.deepdaddyttv.deepnullreforged.DeepNullConfig;
 import dev.deepdaddyttv.nullexpansion.compat.PayloadRegistrar;
 import dev.deepdaddyttv.nullexpansion.desk.DeskMenu;
@@ -11,6 +12,7 @@ import dev.deepdaddyttv.nullexpansion.draft.DraftMenu;
 import dev.deepdaddyttv.nullexpansion.draft.DraftNullItem;
 import dev.deepdaddyttv.nullexpansion.drink.DrinkNullItem;
 import dev.deepdaddyttv.nullexpansion.drip.DripNullItem;
+import dev.deepdaddyttv.nullexpansion.mixin.RecipeMapInvoker;
 import dev.deepdaddyttv.nullexpansion.network.ModPayloads;
 import dev.deepdaddyttv.nullexpansion.NullExpansion;
 import dev.deepdaddyttv.nullexpansion.registry.ModMenus;
@@ -19,6 +21,7 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.client.recipe.v1.sync.ClientRecipeSynchronizedEvent;
 import net.fabricmc.fabric.api.client.render.fluid.v1.FluidRenderingRegistry;
 import net.fabricmc.fabric.api.event.Event;
 import net.minecraft.ChatFormatting;
@@ -31,13 +34,16 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.item.crafting.RecipeMap;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.List;
+import java.util.Map;
 
 public final class NullExpansionClient implements ClientModInitializer {
     private static final Identifier LATE = NullExpansion.id("late");
+    private static RecipeMap recipes = RecipeMap.EMPTY;
 
     @Override
     public void onInitializeClient() {
@@ -65,7 +71,15 @@ public final class NullExpansionClient implements ClientModInitializer {
         ClientPlayConnectionEvents.DISCONNECT.register((connection, minecraft) -> minecraft.execute(() -> {
             DiscSounds.clear();
             DraftNullClient.clear();
+            recipes = RecipeMap.EMPTY;
         }));
+        ClientRecipeSynchronizedEvent.EVENT.register((minecraft, received) -> recipes = RecipeMapInvoker.nullexpansion$create(
+                Multimaps.index(received.recipes(), holder -> holder.value().getType()), Map.of()));
+    }
+
+    /** The recipes that mods asked the server for, the brewing ones among them. */
+    static RecipeMap recipes() {
+        return recipes;
     }
 
     private static <T extends CustomPacketPayload> void listen(PayloadRegistrar.ToClient<T> message) {

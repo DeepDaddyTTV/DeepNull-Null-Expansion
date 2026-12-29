@@ -1,5 +1,6 @@
 package dev.deepdaddyttv.nullexpansion.client;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import dev.deepdaddyttv.deepnullreforged.client.theme.ThemedParts;
 import dev.deepdaddyttv.nullexpansion.drip.DripLink;
 import dev.deepdaddyttv.nullexpansion.drip.DripMenu;
@@ -331,7 +332,7 @@ public class DripNullScreen extends NullScreen<DripMenu> {
         if (nameBox != null && nameBox.isFocused() && !nameField().contains(event.x(), event.y())) {
             finishName();
         }
-        if (event.button() == 0) {
+        if (event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
             int button = buttonAt(event.x(), event.y());
             if (button >= 0) {
                 clickSound();

@@ -9,7 +9,10 @@ import dev.deepdaddyttv.nullexpansion.menu.VaultContainer;
 import dev.deepdaddyttv.nullexpansion.registry.ModComponents;
 import dev.deepdaddyttv.nullexpansion.registry.ModItems;
 import dev.deepdaddyttv.nullexpansion.registry.ModMenus;
+import io.netty.buffer.ByteBuf;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
@@ -70,6 +73,8 @@ public class DripMenu extends NullMenu {
     private static final Identifier[] ARMOR_ICONS = {InventoryMenu.EMPTY_ARMOR_SLOT_HELMET, InventoryMenu.EMPTY_ARMOR_SLOT_CHESTPLATE,
             InventoryMenu.EMPTY_ARMOR_SLOT_LEGGINGS, InventoryMenu.EMPTY_ARMOR_SLOT_BOOTS};
 
+    private static final StreamCodec<ByteBuf, List<String>> NAMES = ByteBufCodecs.STRING_UTF8.apply(ByteBufCodecs.list());
+
     private final View view;
     private final @Nullable DripVault vault;
     private final ContainerData data;
@@ -78,7 +83,7 @@ public class DripMenu extends NullMenu {
 
     public DripMenu(int containerId, Inventory inventory, RegistryFriendlyByteBuf buffer) {
         this(containerId, inventory, buffer.readEnum(View.class), DeepNullTier.byId(buffer.readVarInt()), buffer.readVarInt(), null, null,
-                buffer.readList(input -> input.readUtf()), NullLayout.client());
+                NAMES.decode(buffer), NullLayout.client());
     }
 
     private DripMenu(int containerId, Inventory inventory, View view, DeepNullTier tier, int lockedSlot, @Nullable NullPlace place,
@@ -142,7 +147,7 @@ public class DripMenu extends NullMenu {
             buffer.writeEnum(view);
             buffer.writeVarInt(tier.ordinalId());
             buffer.writeVarInt(place.lockedSlot());
-            buffer.writeCollection(names, (output, name) -> output.writeUtf(name));
+            NAMES.encode(buffer, names);
         });
     }
 

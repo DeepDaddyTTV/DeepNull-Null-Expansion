@@ -2,12 +2,14 @@ package dev.deepdaddyttv.nullexpansion.diy;
 
 import dev.deepdaddyttv.nullexpansion.registry.ModComponents;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ServerboundPickItemFromBlockPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.util.Prediction;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -16,6 +18,7 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.component.CookingFuel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.level.block.Block;
@@ -32,6 +35,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.WeakHashMap;
@@ -66,7 +70,8 @@ public final class DiyForms {
             return null;
         }
         ItemStack tool = vault.takeOut(slot, token);
-        tool.set(ModComponents.TOOL_FORM.get(), new ToolForm(vault.id(), token, ItemStackTemplate.fromNonEmptyStack(diyNull)));
+        Optional<CookingFuel> fuel = Optional.ofNullable(tool.remove(DataComponents.COOKING_FUEL));
+        tool.set(ModComponents.TOOL_FORM.get(), new ToolForm(vault.id(), token, ItemStackTemplate.fromNonEmptyStack(diyNull), fuel));
         DiyVaults.get(server).setDirty();
         return tool;
     }
@@ -79,6 +84,7 @@ public final class DiyForms {
         }
         ItemStack tool = stack.copy();
         tool.remove(ModComponents.TOOL_FORM.get());
+        form.fuel().ifPresent(fuel -> tool.set(DataComponents.COOKING_FUEL, fuel));
         DiyVault vault = DiyVaults.byId(server, form.vault());
         if (vault != null && !vault.isOut(form.token())) {
             return tool;
@@ -280,7 +286,7 @@ public final class DiyForms {
             if (player.isAlive() && player.getMainHandItem().isEmpty()) {
                 player.setItemInHand(InteractionHand.MAIN_HAND, diyNull);
             } else if (!player.isAlive() || !player.getInventory().add(diyNull)) {
-                player.drop(diyNull, false);
+                player.drop(diyNull, false, Prediction.SERVER_ONLY);
             }
             player.sendOverlayMessage(Component.translatable("nullexpansion.diy.message.broke"));
         }

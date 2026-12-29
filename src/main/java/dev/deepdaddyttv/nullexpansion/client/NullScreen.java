@@ -1,5 +1,6 @@
 package dev.deepdaddyttv.nullexpansion.client;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import dev.deepdaddyttv.deepnullreforged.block.DockFace;
 import dev.deepdaddyttv.deepnullreforged.block.entity.DeepNullDockBlockEntity;
 import dev.deepdaddyttv.deepnullreforged.client.DeepNullCountFormatter;
@@ -253,13 +254,13 @@ abstract class NullScreen<T extends NullMenu> extends AbstractContainerScreen<T>
             clickSound();
             popup = null;
         } else if (popup == Popup.ACCESS) {
-            if (event.button() == 0) {
+            if (event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
                 DockAccessClicks.click(menu.info().dock().orElse(null), box, event.x(), event.y(), this::act);
             }
         } else {
             DockFace face = DockSidesPopup.faceAt(box.x, box.y, event.x(), event.y());
-            if (face != null && event.button() < 2) {
-                act(event.button() == 0 ? NullMenu.Action.SIDE : NullMenu.Action.SIDE_BACK, face.ordinal());
+            if (face != null && (event.button() == InputConstants.MOUSE_BUTTON_LEFT || event.button() == InputConstants.MOUSE_BUTTON_RIGHT)) {
+                act(event.button() == InputConstants.MOUSE_BUTTON_LEFT ? NullMenu.Action.SIDE : NullMenu.Action.SIDE_BACK, face.ordinal());
             }
         }
     }
@@ -282,7 +283,7 @@ abstract class NullScreen<T extends NullMenu> extends AbstractContainerScreen<T>
             clickPopup(event);
             return true;
         }
-        if (event.button() == 0) {
+        if (event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
             RailTab tab = railAt(event.x(), event.y());
             if (tab == RailTab.SIDES || tab == RailTab.ACCESS) {
                 Popup wanted = tab == RailTab.SIDES ? Popup.SIDES : Popup.ACCESS;

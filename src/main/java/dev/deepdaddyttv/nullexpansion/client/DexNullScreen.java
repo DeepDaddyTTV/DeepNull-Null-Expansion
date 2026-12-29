@@ -1,5 +1,6 @@
 package dev.deepdaddyttv.nullexpansion.client;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import dev.deepdaddyttv.deepnullreforged.client.DeepNullCountFormatter;
 import dev.deepdaddyttv.nullexpansion.dex.DexMenu;
 import dev.deepdaddyttv.nullexpansion.dex.Mobs;
@@ -393,7 +394,7 @@ public class DexNullScreen extends NullScreen<DexMenu> {
         if (searchBox != null && searchBox.isFocused() && !searchField().contains(event.x(), event.y())) {
             setFocused(null);
         }
-        if (event.button() == 0 && clickPart(event.x(), event.y())) {
+        if (event.button() == InputConstants.MOUSE_BUTTON_LEFT && clickPart(event.x(), event.y())) {
             return true;
         }
         return super.click(event, doubleClick);

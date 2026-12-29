@@ -10,13 +10,14 @@
     "EnchantmentMenuMixin",
     "EntityMixin",
     "ExperienceOrbMixin",
-    "FuelValuesMixin",
     "GrowingPlantBlockAccessor",
     "InventoryMixin",
     "ItemStackMixin",
     "LivingEntityAccessor",
     "LootTableAccessor",
-    "PlayerMixin"
+    "PlayerMixin",
+    "RecipeManagerAccessor",
+    "RecipeMapInvoker"
   ],
   "client": [
     "EnchantmentScreenMixin",
@@ -24,7 +25,8 @@
     "GameRendererMixin",
     "GuiGraphicsAccessor",
     "MinecraftMixin",
-    "MouseHandlerMixin"
+    "MouseHandlerMixin",
+    "PictureTextures"
   ],
   "injectors": {
     "defaultRequire": 1

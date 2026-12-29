@@ -24,7 +24,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.EntityType;
+import net.minecraft.util.Prediction;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Inventory;
@@ -51,8 +51,8 @@ import net.minecraft.world.level.block.entity.HopperBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.phys.BlockHitResult;
-import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.SimpleContainer;
 
 import java.util.List;
 import java.util.OptionalInt;
@@ -260,7 +260,7 @@ final class DiyNullGameTests {
         player.containerMenu = player.inventoryMenu;
         player.setItemInHand(InteractionHand.MAIN_HAND, chest.getItem(5));
         pick(helper, player, Blocks.STONE);
-        player.drop(player.getMainHandItem().copy(), false);
+        player.drop(player.getMainHandItem().copy(), false, Prediction.SERVER_ONLY);
         var dropped = helper.getEntities(EntityTypes.ITEM, new BlockPos(1, 1, 1), 4.0D);
         helper.assertTrue(dropped.size() == 1 && dropped.getFirst().getItem().getItem() instanceof DiyNullItem && vault.toolCount() == 1, "Dropped it is the DIYNull");
         helper.succeed();
@@ -315,14 +315,15 @@ final class DiyNullGameTests {
         hold(helper, player, Items.WOODEN_PICKAXE);
         pick(helper, player, Blocks.STONE);
         ItemStack form = player.getMainHandItem();
-        var fuels = helper.getLevel().fuelValues();
-        helper.assertTrue(fuels.burnDuration(new ItemStack(Items.WOODEN_PICKAXE)) > 0, "A plain wooden pickaxe is still fuel");
-        helper.assertTrue(fuels.burnDuration(form) == 0 && !fuels.isFuel(form), "The DIYNull is not");
+        helper.assertTrue(new ItemStack(Items.WOODEN_PICKAXE).has(DataComponents.COOKING_FUEL), "A plain wooden pickaxe is still fuel");
+        helper.assertTrue(!form.has(DataComponents.COOKING_FUEL), "The DIYNull is not");
         helper.assertTrue(!Inventory.isUsableForCrafting(form) && Inventory.isUsableForCrafting(new ItemStack(Items.WOODEN_PICKAXE)), "The recipe book leaves only the DIYNull alone");
         helper.setBlock(BLOCK, Blocks.FURNACE);
         FurnaceBlockEntity furnace = helper.getBlockEntity(BLOCK, FurnaceBlockEntity.class);
         ItemStack left = HopperBlockEntity.addItem(null, furnace, form.copy(), Direction.NORTH);
         helper.assertTrue(left.getCount() == 1 && furnace.getItem(1).isEmpty(), "A hopper can't push it into a furnace as fuel");
+        DiyVault vault = DiyVaults.open(helper.getLevel().getServer(), DiyForms.toNull(helper.getLevel().getServer(), form));
+        helper.assertTrue(ItemStack.matches(vault.tool(0), new ItemStack(Items.WOODEN_PICKAXE)), "Back in the DIYNull it is a plain wooden pickaxe");
         helper.succeed();
     }
 

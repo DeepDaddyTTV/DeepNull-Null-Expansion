@@ -1,5 +1,6 @@
 package dev.deepdaddyttv.nullexpansion.client;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import dev.deepdaddyttv.deepnullreforged.client.DeepNullCountFormatter;
 import dev.deepdaddyttv.nullexpansion.desk.DeskMenu;
 import dev.deepdaddyttv.nullexpansion.shelf.ShelfMenu;
@@ -119,7 +120,7 @@ public class DeskStorageScreen extends DeskScreen {
     @Override
     protected void clickEntry(@Nullable ShelfView view, int button, boolean shift) {
         if (view != null || !menu.getCarried().isEmpty()) {
-            send(view, shift && menu.getCarried().isEmpty() ? ShelfMenu.Click.QUICK_MOVE : button == 0 ? ShelfMenu.Click.PICKUP : ShelfMenu.Click.PICKUP_HALF);
+            send(view, shift && menu.getCarried().isEmpty() ? ShelfMenu.Click.QUICK_MOVE : button == InputConstants.MOUSE_BUTTON_LEFT ? ShelfMenu.Click.PICKUP : ShelfMenu.Click.PICKUP_HALF);
         }
     }
 

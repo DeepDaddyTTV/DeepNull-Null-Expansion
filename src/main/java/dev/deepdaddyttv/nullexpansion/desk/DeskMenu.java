@@ -16,6 +16,7 @@ import dev.deepdaddyttv.nullexpansion.shelf.ShelfView;
 import net.minecraft.core.Holder;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Prediction;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -212,7 +213,7 @@ public class DeskMenu extends ShelfMenu {
         if (extra > 0) {
             vault.desk().setPlainBooks(capacity);
             for (int left = extra; left > 0; left -= 64) {
-                player.getInventory().placeItemBackInInventory(new ItemStack(Items.BOOK, Math.min(64, left)));
+                player.getInventory().placeItemBackInInventory(new ItemStack(Items.BOOK, Math.min(64, left)), Prediction.SERVER_ONLY);
             }
             save();
         }

@@ -10,6 +10,7 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Prediction;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -77,7 +78,7 @@ public class BlueprintItem extends Item {
         if (stack.isEmpty()) {
             player.setItemInHand(player.getMainHandItem() == stack ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND, filled);
         } else {
-            player.getInventory().placeItemBackInInventory(filled);
+            player.getInventory().placeItemBackInInventory(filled, Prediction.SERVER_ONLY);
         }
         player.sendOverlayMessage(Component.translatable("nullexpansion.blueprint.message.copied", String.format("%,d", build.blocks()), BuildRef.sizeText(size)));
     }

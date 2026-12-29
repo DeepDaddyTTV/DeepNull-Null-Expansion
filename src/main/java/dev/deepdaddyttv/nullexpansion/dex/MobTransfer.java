@@ -13,7 +13,6 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.entity.OwnableEntity;
@@ -41,7 +40,7 @@ public final class MobTransfer {
             return message("boss", mob.getName());
         }
         boolean creative = player != null && player.hasInfiniteMaterials();
-        if (mob.is(ConventionalEntityTypeTags.CAPTURING_NOT_SUPPORTED) || !type.canSerialize() || mob.isInvulnerable() && !creative) {
+        if (mob.is(ConventionalEntityTypeTags.CAPTURING_NOT_SUPPORTED) || !type.canSerialize() || mob.isPermanentlyInvulnerable() && !creative) {
             return message("not_catchable", mob.getName());
         }
         if (mob instanceof OwnableEntity ownable && ownable.getOwnerReference() != null
