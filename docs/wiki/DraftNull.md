@@ -45,7 +45,7 @@ Blocks in the world are never replaced, apart from grass and the like. The ones 
 
 ## The Menu
 
-The menu stays open for as long as you hold G. You can pick another key in Minecraft's controls.
+The menu stays open for as long as you hold G. You can pick another key in Minecraft's controls. While you hold a DraftNull, that key only opens this menu, even if another mod uses the same key. Without a DraftNull in your hand, the other mod's key works as usual.
 
 ![The menu over an anchored build](images/draftnull-menu.png)
 
