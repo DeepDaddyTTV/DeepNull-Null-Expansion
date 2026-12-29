@@ -25,6 +25,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.inventory.AnvilMenu;
 import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.ContainerLevelAccess;
@@ -36,6 +38,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.BucketPickup;
 import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.common.Tags;
 
@@ -376,6 +379,23 @@ final class DrainNullGameTests {
             var state = helper.getBlockState(new BlockPos(1, 1, 1));
             ItemStack bucket = ((BucketPickup) state.getBlock()).pickupBlock(player, helper.getLevel(), helper.absolutePos(new BlockPos(1, 1, 1)), state);
             helper.assertTrue(bucket.is(ModFluids.LIQUID_XP_BUCKET), "A bucket picks it up again");
+            helper.succeed();
+        });
+    }
+
+    static void liquidXpSlowsAndCarries(GameTestHelper helper) {
+        for (BlockPos pos : BlockPos.betweenClosed(0, 0, 0, 2, 3, 2)) {
+            helper.setBlock(pos, pos.getY() > 0 && pos.getX() == 1 && pos.getZ() == 1 ? ModFluids.LIQUID_XP_BLOCK.get() : Blocks.STONE);
+        }
+        var pig = helper.spawnWithNoFreeWill(EntityType.PIG, new BlockPos(1, 4, 1));
+        pig.fallDistance = 30;
+        ItemEntity item = helper.spawnItem(Items.DIAMOND, 1.5F, 1.1F, 1.5F);
+        item.setDeltaMovement(Vec3.ZERO);
+        helper.runAfterDelay(15, () -> {
+            double sunk = helper.relativeVec(pig.position()).y;
+            helper.assertTrue(pig.getHealth() == pig.getMaxHealth(), "It breaks a fall");
+            helper.assertTrue(sunk > 1.5 && sunk < 4, "It sinks slowly, now at " + sunk);
+            helper.assertTrue(helper.relativeVec(item.position()).y > 1.12, "Items float up, now at " + helper.relativeVec(item.position()).y);
             helper.succeed();
         });
     }
