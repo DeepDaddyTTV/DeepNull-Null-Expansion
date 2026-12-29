@@ -13,7 +13,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.function.BooleanSupplier;
 
-/** Takes liquid XP of any mod into a DrainNull. None comes out, because it no longer has a fluid of its own. */
+/** Takes liquid XP of any mod into a DrainNull, and gives it out as this mod's own. */
 final class DrainTank extends SnapshotJournal<Drain> implements ResourceHandler<FluidResource> {
     private final ItemStack stack;
     private final BooleanSupplier valid;
@@ -41,19 +41,23 @@ final class DrainTank extends SnapshotJournal<Drain> implements ResourceHandler<
         return valid.getAsBoolean() ? 1 : 0;
     }
 
+    private long stored() {
+        return valid.getAsBoolean() ? Drain.of(stack).millibuckets() : 0;
+    }
+
     @Override
     public FluidResource getResource(int index) {
-        return FluidResource.EMPTY;
+        return stored() > 0 ? LiquidXp.own() : FluidResource.EMPTY;
     }
 
     @Override
     public long getAmountAsLong(int index) {
-        return 0;
+        return stored();
     }
 
     @Override
     public long getCapacityAsLong(int index, FluidResource resource) {
-        return resource.isEmpty() || LiquidXp.is(resource) ? room() : 0;
+        return resource.isEmpty() || LiquidXp.is(resource) ? stored() + room() : 0;
     }
 
     @Override
@@ -74,7 +78,13 @@ final class DrainTank extends SnapshotJournal<Drain> implements ResourceHandler<
 
     @Override
     public int extract(int index, FluidResource resource, int amount, TransactionContext transaction) {
-        return 0;
+        int taken = resource.equals(LiquidXp.own()) ? (int) Math.min(amount, stored()) : 0;
+        if (taken > 0) {
+            updateSnapshots(transaction);
+            Drain drain = Drain.of(stack);
+            drain.withMillibuckets(drain.millibuckets() - taken).set(stack);
+        }
+        return taken;
     }
 
     @Override

@@ -25,6 +25,7 @@ public class DrainMenu extends NullMenu {
     public static final int BUTTON_SPEND = 31;
     public static final int BUTTON_FILL = 32;
     public static final int BUTTON_REOPEN = 33;
+    public static final int BUTTON_POUR = 34;
     private static final int BITS = 15;
 
     private final long capacity;
@@ -109,9 +110,12 @@ public class DrainMenu extends NullMenu {
             change(drain.withCollect(!drain.collect()));
         } else if (button == BUTTON_SPEND) {
             change(drain.withSpend(!drain.spend()));
-        } else if (button == BUTTON_FILL) {
+        } else if (button == BUTTON_FILL || button == BUTTON_POUR) {
             ItemStack stack = place.stack();
-            return LiquidXp.empty(ItemAccess.forPlayerCursor(user, this).oneByOne(), new DrainTank(stack, () -> place.stack() == stack, place::changed)) > 0;
+            DrainTank tank = new DrainTank(stack, () -> place.stack() == stack, place::changed);
+            ItemAccess container = ItemAccess.forPlayerCursor(user, this).oneByOne();
+            // As on a DampNull: a left click fills the container and a right click pours it in. A full one is poured either way.
+            return button == BUTTON_FILL && LiquidXp.fill(container, tank) > 0 || LiquidXp.empty(container, tank) > 0;
         } else if (button == BUTTON_REOPEN) {
             open(user, place);
         } else {
