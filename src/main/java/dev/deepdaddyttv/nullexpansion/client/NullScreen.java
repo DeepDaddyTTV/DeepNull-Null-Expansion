@@ -5,6 +5,7 @@ import dev.deepdaddyttv.deepnullreforged.block.DockFace;
 import dev.deepdaddyttv.deepnullreforged.block.entity.DeepNullDockBlockEntity;
 import dev.deepdaddyttv.deepnullreforged.client.DeepNullCountFormatter;
 import dev.deepdaddyttv.deepnullreforged.client.DockAccessPanel;
+import dev.deepdaddyttv.deepnullreforged.client.SlotWidgets;
 import dev.deepdaddyttv.deepnullreforged.client.theme.NullTheme;
 import dev.deepdaddyttv.deepnullreforged.client.theme.ThemedParts;
 import dev.deepdaddyttv.deepnullreforged.client.theme.ThemeSwitch;
@@ -15,22 +16,28 @@ import dev.deepdaddyttv.nullexpansion.menu.NullMenu;
 import dev.deepdaddyttv.nullexpansion.menu.UpgradeMenu;
 import dev.deepdaddyttv.nullexpansion.network.ModPayloads;
 import dev.deepdaddyttv.nullexpansion.NullExpansion;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.events.GuiEventListener;
+import net.minecraft.client.gui.components.inventory.SlotWidget;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.renderer.Rect2i;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 /** What this mod's Null screens share: the panel, side tabs and parts of the player's DeepNull theme. */
 abstract class NullScreen<T extends NullMenu> extends AbstractContainerScreen<T> {
@@ -131,6 +138,50 @@ abstract class NullScreen<T extends NullMenu> extends AbstractContainerScreen<T>
         leftPos = Math.max(leftOfPanel(), Math.min((width - imageWidth - energy) / 2, farthest - energy)) + energy;
         topPos = Math.max(topPos, Math.min(abovePanel(), height - imageHeight - 1));
         titleLabelX = 7 - energy;
+        updateSlotWidgets();
+    }
+
+    @Override
+    protected void updateSlotWidgets() {
+        setSlotWidgets(menu.slots.stream().map(this::slotWidget).toList());
+    }
+
+    protected SlotWidget slotWidget(Slot slot) {
+        return new SlotWidget(slot, minecraft, imageWidth, leftPos, topPos, new SlotWidget.TooltipProvider.WithDefaultFilledSlot(minecraft) {
+            @Override
+            public Tooltip forFilledSlot(Slot shown, ItemStack stack) {
+                List<Component> lines = slotTooltip(shown, stack);
+                return lines == null ? super.forFilledSlot(shown, stack) : Tooltip.createForItem(lines, stack);
+            }
+        });
+    }
+
+    /** The tooltip of the item in a slot, or null for the item's own. */
+    protected @Nullable List<Component> slotTooltip(Slot slot, ItemStack stack) {
+        return null;
+    }
+
+    /** What lies under a popup doesn't react to the mouse or to keys. */
+    @Override
+    protected @Nullable SlotWidget getHoveredSlot() {
+        SlotWidget widget = super.getHoveredSlot();
+        return widget == null || dialog() != null || popup != null && overPopup(minecraft.mouseHandler.getScaledXPos(minecraft.getWindow()),
+                minecraft.mouseHandler.getScaledYPos(minecraft.getWindow())) ? null : widget;
+    }
+
+    protected @Nullable Slot hovered() {
+        return SlotWidgets.slot(getHoveredSlot());
+    }
+
+    /** The slots are groups as large as the area around them, which would take the clicks meant for a text box in between. */
+    @Override
+    public Optional<GuiEventListener> getChildAt(double x, double y) {
+        for (GuiEventListener child : children()) {
+            if (child instanceof EditBox && child.isMouseOver(x, y)) {
+                return Optional.of(child);
+            }
+        }
+        return super.getChildAt(x, y);
     }
 
     @Override
@@ -313,8 +364,8 @@ abstract class NullScreen<T extends NullMenu> extends AbstractContainerScreen<T>
     }
 
     @Override
-    protected boolean hasClickedOutside(double mouseX, double mouseY, int left, int top) {
-        return super.hasClickedOutside(mouseX, mouseY, left, top) && railAt(mouseX, mouseY) == null && !overPopup(mouseX, mouseY)
+    protected boolean hasClickedOutside(double mouseX, double mouseY) {
+        return super.hasClickedOutside(mouseX, mouseY) && railAt(mouseX, mouseY) == null && !overPopup(mouseX, mouseY)
                 && !new Box(panelX(), topPos, energyWidth(), imageHeight).contains(mouseX, mouseY)
                 && !(menu.info().controller().isPresent() && controllerButton().contains(mouseX, mouseY));
     }
@@ -322,11 +373,17 @@ abstract class NullScreen<T extends NullMenu> extends AbstractContainerScreen<T>
     // ---- over everything else ----
 
     @Override
-    public final void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public final void extractRenderState(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
         // What lies under a popup doesn't react to the mouse.
         boolean asking = dialog() != null;
         boolean covered = asking || overPopup(mouseX, mouseY);
-        super.extractRenderState(graphics, covered ? -1000 : mouseX, covered ? -1000 : mouseY, partialTick);
+        if (covered) {
+            graphics.extractWithoutMouse(() -> super.extractRenderState(graphics));
+        } else {
+            super.extractRenderState(graphics);
+        }
         if (menu.info().controller().isPresent()) {
             Box back = controllerButton();
             button(graphics, back, back.width < 60 ? Component.literal("<") : BACK, mouseX, mouseY, true);
@@ -377,7 +434,7 @@ abstract class NullScreen<T extends NullMenu> extends AbstractContainerScreen<T>
     }
 
     protected void clickSound() {
-        minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
+        minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK));
     }
 
     // ---- drawing ----
@@ -433,7 +490,7 @@ abstract class NullScreen<T extends NullMenu> extends AbstractContainerScreen<T>
             Identifier sheet = DeepNullReforged.id("textures/gui/deepnullscreen" + Math.max(4, menu.tier().ordinal()) + "_energy_fill.png");
             for (int y = 0; y < filled; y += LEGACY_FILL_HEIGHT) {
                 int part = Math.min(LEGACY_FILL_HEIGHT, filled - y);
-                graphics.blit(RenderPipelines.GUI_TEXTURED, sheet, bar.x + 1, bar.y + 1 + inside - filled + y, 7, 19, bar.width - 2, part, 256, 256);
+                graphics.blit(GuiPipeline.TEXTURED, sheet, bar.x + 1, bar.y + 1 + inside - filled + y, 7, 19, bar.width - 2, part, 256, 256);
             }
             return;
         }
@@ -448,7 +505,7 @@ abstract class NullScreen<T extends NullMenu> extends AbstractContainerScreen<T>
     /** The frame of a slot whose item goes at this place on the panel. */
     protected void drawSlot(GuiGraphicsExtractor graphics, int x, int y) {
         if (theme.isLegacy()) {
-            graphics.blit(RenderPipelines.GUI_TEXTURED, legacySheet(), leftPos + x - 2, topPos + y - 2, 7, 17, 21, 21, 256, 256);
+            graphics.blit(GuiPipeline.TEXTURED, legacySheet(), leftPos + x - 2, topPos + y - 2, 7, 17, 21, 21, 256, 256);
         } else {
             theme.slot(graphics, leftPos + x, topPos + y);
         }
@@ -491,16 +548,16 @@ abstract class NullScreen<T extends NullMenu> extends AbstractContainerScreen<T>
         int total = box.width;
         int extra = total - LEGACY_WIDTH;
         Identifier sheet = legacySheet();
-        graphics.blit(RenderPipelines.GUI_TEXTURED, sheet, left, box.y, 0, 0, 40, 17, 256, 256);
+        graphics.blit(GuiPipeline.TEXTURED, sheet, left, box.y, 0, 0, 40, 17, 256, 256);
         if (traces && titleRight - left <= LEGACY_TRACES_X + extra + 1) {
             if (extra > 0) {
-                graphics.blit(RenderPipelines.GUI_TEXTURED, sheet, left + 40, box.y, 39, 0, extra, 17, 1, 17, 256, 256);
+                graphics.blit(GuiPipeline.TEXTURED, sheet, left + 40, box.y, 39, 0, extra, 17, 1, 17, 256, 256);
             }
-            graphics.blit(RenderPipelines.GUI_TEXTURED, sheet, left + 40 + extra, box.y, 40, 0, 110, 17, 256, 256);
+            graphics.blit(GuiPipeline.TEXTURED, sheet, left + 40 + extra, box.y, 40, 0, 110, 17, 256, 256);
         } else {
-            graphics.blit(RenderPipelines.GUI_TEXTURED, sheet, left + 40, box.y, 39, 0, total - 92, 17, 1, 17, 256, 256);
+            graphics.blit(GuiPipeline.TEXTURED, sheet, left + 40, box.y, 39, 0, total - 92, 17, 1, 17, 256, 256);
         }
-        graphics.blit(RenderPipelines.GUI_TEXTURED, sheet, left + total - 52, box.y, 150, 0, 52, 17, 256, 256);
+        graphics.blit(GuiPipeline.TEXTURED, sheet, left + total - 52, box.y, 150, 0, 52, 17, 256, 256);
     }
 
     private void legacyBand(GuiGraphicsExtractor graphics, Box box, int y, int v, int bandHeight) {
@@ -509,13 +566,13 @@ abstract class NullScreen<T extends NullMenu> extends AbstractContainerScreen<T>
         int extra = box.width - LEGACY_WIDTH;
         int left = extra / 2;
         int right = extra - left;
-        graphics.blit(RenderPipelines.GUI_TEXTURED, sheet, left0, y, 0, v, 40, bandHeight, 256, 256);
+        graphics.blit(GuiPipeline.TEXTURED, sheet, left0, y, 0, v, 40, bandHeight, 256, 256);
         if (extra > 0) {
-            graphics.blit(RenderPipelines.GUI_TEXTURED, sheet, left0 + 40, y, 39, v, left, bandHeight, 1, bandHeight, 256, 256);
-            graphics.blit(RenderPipelines.GUI_TEXTURED, sheet, left0 + 150 + left, y, 150, v, right, bandHeight, 1, bandHeight, 256, 256);
+            graphics.blit(GuiPipeline.TEXTURED, sheet, left0 + 40, y, 39, v, left, bandHeight, 1, bandHeight, 256, 256);
+            graphics.blit(GuiPipeline.TEXTURED, sheet, left0 + 150 + left, y, 150, v, right, bandHeight, 1, bandHeight, 256, 256);
         }
-        graphics.blit(RenderPipelines.GUI_TEXTURED, sheet, left0 + 40 + left, y, 40, v, 110, bandHeight, 256, 256);
-        graphics.blit(RenderPipelines.GUI_TEXTURED, sheet, left0 + 150 + extra, y, 150, v, 52, bandHeight, 256, 256);
+        graphics.blit(GuiPipeline.TEXTURED, sheet, left0 + 40 + left, y, 40, v, 110, bandHeight, 256, 256);
+        graphics.blit(GuiPipeline.TEXTURED, sheet, left0 + 150 + extra, y, 150, v, 52, bandHeight, 256, 256);
     }
 
     private void drawRail(GuiGraphicsExtractor graphics, RailTab tab) {
@@ -527,22 +584,22 @@ abstract class NullScreen<T extends NullMenu> extends AbstractContainerScreen<T>
         String name = tab.name().toLowerCase(java.util.Locale.ROOT);
         if (theme.isLegacy()) {
             if (tab == RailTab.RETURNED) {
-                graphics.blit(RenderPipelines.GUI_TEXTURED, NullExpansion.id("textures/gui/legacy_returned_button.png"),
+                graphics.blit(GuiPipeline.TEXTURED, NullExpansion.id("textures/gui/legacy_returned_button.png"),
                         box.x, box.y, 0, 0, box.width, box.height, box.width, box.height);
             } else if (tab == RailTab.SIDES || tab == RailTab.ACCESS) {
-                graphics.blit(RenderPipelines.GUI_TEXTURED, DeepNullReforged.id("textures/gui/widgets/deepnull_dock_" + name + "_button.png"),
+                graphics.blit(GuiPipeline.TEXTURED, DeepNullReforged.id("textures/gui/widgets/deepnull_dock_" + name + "_button.png"),
                         box.x, box.y, 0, 0, box.width, box.height, box.width, box.height);
             } else if (tab == RailTab.CHARGING) {
-                graphics.blit(RenderPipelines.GUI_TEXTURED, DeepNullReforged.id("textures/gui/widgets/deepnull_charging_button_" + (isCharging() ? "on" : "off") + ".png"),
+                graphics.blit(GuiPipeline.TEXTURED, DeepNullReforged.id("textures/gui/widgets/deepnull_charging_button_" + (isCharging() ? "on" : "off") + ".png"),
                         box.x, box.y, 98, 58, box.width, box.height, 256, 256);
             } else {
                 // DeepNull keeps these two tabs on 256 px sheets.
-                graphics.blit(RenderPipelines.GUI_TEXTURED, DeepNullReforged.id("textures/gui/widgets/deepnull_" + name + "_button.png"),
+                graphics.blit(GuiPipeline.TEXTURED, DeepNullReforged.id("textures/gui/widgets/deepnull_" + name + "_button.png"),
                         box.x, box.y, 98, tab == RailTab.INFO ? 16 : 37, box.width, box.height, 256, 256);
             }
         } else if (tab == RailTab.RETURNED) {
             theme.blit(graphics, "rail_tab", box.x - 4, box.y, 22, box.height);
-            graphics.blitSprite(RenderPipelines.GUI_TEXTURED, NullExpansion.id("returned"), box.x + (box.width - 1 - 9) / 2,
+            graphics.blitSprite(GuiPipeline.TEXTURED, NullExpansion.id("returned"), box.x + (box.width - 1 - 9) / 2,
                     box.y + (box.height - 8) / 2, 9, 8, symbolColor());
         } else {
             theme.railTab(graphics, box.x, box.y, tab == RailTab.INFO ? NullTheme.RailGlyph.INFO
@@ -624,7 +681,7 @@ abstract class NullScreen<T extends NullMenu> extends AbstractContainerScreen<T>
     }
 
     protected void fitted(GuiGraphicsExtractor graphics, Component text, int x, int y, int width, boolean alignRight, int color) {
-        float scale = Mth.clamp(width / (float) Math.max(1, font.width(text)), 0.6F, 1.0F);
+        float scale = Math.clamp(width / (float) Math.max(1, font.width(text)), 0.6F, 1.0F);
         String shown = font.plainSubstrByWidth(text.getString(), (int) Math.ceil(width / scale));
         graphics.pose().pushMatrix();
         graphics.pose().translate(alignRight ? x + width - font.width(shown) * scale : x, y + font.lineHeight * (1.0F - scale) / 2.0F);

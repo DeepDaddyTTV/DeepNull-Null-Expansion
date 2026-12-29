@@ -1,7 +1,7 @@
 package dev.deepdaddyttv.nullexpansion.draft;
 
-import dev.deepdaddyttv.nullexpansion.NullExpansionConfig;
 import dev.deepdaddyttv.nullexpansion.dex.NearbyNulls;
+import dev.deepdaddyttv.nullexpansion.NullExpansionConfig;
 import it.unimi.dsi.fastutil.ints.IntArrayFIFOQueue;
 import it.unimi.dsi.fastutil.longs.LongArrayFIFOQueue;
 import net.minecraft.core.BlockPos;
@@ -13,20 +13,20 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Prediction;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.SolidBucketItem;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.sounds.BlockSoundSet;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.neoforged.neoforge.common.util.BlockSnapshot;
-import net.neoforged.neoforge.event.EventHooks;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.EventHooks;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import org.jetbrains.annotations.Nullable;
@@ -153,8 +153,10 @@ public final class DraftPlacing {
             left--;
         }
         if (sound != null) {
-            SoundType type = level.getBlockState(sound).getSoundType(level, sound, user);
-            level.playSound(null, sound, type.getPlaceSound(), SoundSource.BLOCKS, (type.getVolume() + 1.0F) / 2.0F, type.getPitch() * 0.8F);
+            BlockSoundSet sounds = level.getBlockState(sound).getSounds(level, sound, user);
+            if (sounds.placeSound().isPresent()) {
+                level.playSound(null, sound, sounds.placeSound().get(), SoundSource.BLOCKS, (sounds.volume() + 1.0F) / 2.0F, sounds.pitch() * 0.8F);
+            }
         }
         if (next < build.volume() || !waiting.isEmpty() && sinceLastPlaced <= waiting.size() || !settle(left)) {
             return false;

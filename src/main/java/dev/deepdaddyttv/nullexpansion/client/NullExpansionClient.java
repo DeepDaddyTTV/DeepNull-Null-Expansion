@@ -14,9 +14,15 @@ import dev.deepdaddyttv.nullexpansion.NullExpansion;
 import dev.deepdaddyttv.nullexpansion.registry.ModMenus;
 import dev.deepdaddyttv.nullexpansion.upgrade.Ender;
 import net.minecraft.ChatFormatting;
+import net.minecraft.client.core.registries.ClientRegistries;
+import net.minecraft.client.gui.screens.inventory.MenuAccess;
+import net.minecraft.client.gui.screens.MenuScreens;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.crafting.RecipeMap;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -27,10 +33,11 @@ import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.InputEvent;
 import net.neoforged.neoforge.client.event.RecipesReceivedEvent;
-import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
+import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredRegister;
 
 import java.util.List;
 
@@ -39,19 +46,7 @@ public final class NullExpansionClient {
     private static RecipeMap recipes = RecipeMap.EMPTY;
 
     public NullExpansionClient(IEventBus modEventBus) {
-        modEventBus.addListener((RegisterMenuScreensEvent event) -> {
-            event.register(ModMenus.DRIP_NULL.get(), DripNullScreen::new);
-            event.register(ModMenus.UPGRADES.get(), UpgradeScreen::new);
-            event.register(ModMenus.DEX_NULL.get(), DexNullScreen::new);
-            event.register(ModMenus.DIY_NULL.get(), DiyNullScreen::new);
-            event.register(ModMenus.DEPOT_NULL.get(), DepotNullScreen::new);
-            event.register(ModMenus.DRINK_NULL.get(), DrinkNullScreen::new);
-            event.register(ModMenus.DRAIN_NULL.get(), DrainNullScreen::new);
-            event.register(ModMenus.DISC_NULL.get(), DiscNullScreen::new);
-            event.<DraftMenu, DraftScreen>register(ModMenus.DRAFT_NULL.get(), DraftNullScreen::create);
-            event.<DeskMenu, DeskScreen>register(ModMenus.DESK_NULL.get(), (menu, inventory, title) ->
-                    menu.makesBooks() ? new DeskMakingScreen(menu, inventory, title) : new DeskStorageScreen(menu, inventory, title));
-        });
+        Screens.TYPES.register(modEventBus);
         DraftMenu.setClientWidth(DraftScreen::fittingWidth);
         DripNullClient.register();
         DiyNullClient.register(modEventBus);
@@ -107,5 +102,28 @@ public final class NullExpansionClient {
             }
         }
         lines.add(at, Component.translatable("nullexpansion.ender.linked", new ItemStack(BuiltInRegistries.ITEM.getValue(target.item())).getHoverName()).withStyle(ChatFormatting.DARK_AQUA));
+    }
+
+    /** Apart, so that nothing here loads before the game's own client registries are there. */
+    private static final class Screens {
+        private static final DeferredRegister<MenuScreens.ScreenConstructor<?, ?>> TYPES = DeferredRegister.create(ClientRegistries.MENU_SCREEN, NullExpansion.MODID);
+
+        static {
+            add(ModMenus.DRIP_NULL, DripNullScreen::new);
+            add(ModMenus.UPGRADES, UpgradeScreen::new);
+            add(ModMenus.DEX_NULL, DexNullScreen::new);
+            add(ModMenus.DIY_NULL, DiyNullScreen::new);
+            add(ModMenus.DEPOT_NULL, DepotNullScreen::new);
+            add(ModMenus.DRINK_NULL, DrinkNullScreen::new);
+            add(ModMenus.DRAIN_NULL, DrainNullScreen::new);
+            add(ModMenus.DISC_NULL, DiscNullScreen::new);
+            Screens.<DraftMenu, DraftScreen>add(ModMenus.DRAFT_NULL, DraftNullScreen::create);
+            Screens.<DeskMenu, DeskScreen>add(ModMenus.DESK_NULL, (menu, inventory, title) ->
+                    menu.makesBooks() ? new DeskMakingScreen(menu, inventory, title) : new DeskStorageScreen(menu, inventory, title));
+        }
+
+        private static <M extends AbstractContainerMenu, S extends Screen & MenuAccess<M>> void add(DeferredHolder<MenuType<?>, MenuType<M>> menu, MenuScreens.ScreenConstructor<M, S> screen) {
+            TYPES.register(menu.getId().getPath(), () -> screen);
+        }
     }
 }

@@ -28,8 +28,8 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.IShearable;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.living.BabyEntitySpawnEvent;
+import net.neoforged.neoforge.fluids.FluidInstance;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.FluidType;
 import net.neoforged.neoforge.transfer.fluid.FluidUtil;
 import org.jetbrains.annotations.Nullable;
 
@@ -221,7 +221,7 @@ public final class DexWork {
                 farmer.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.BUCKET));
                 farmer.interactOn(animal, InteractionHand.MAIN_HAND, Vec3.ZERO);
                 FluidStack found = FluidUtil.getFirstStackContained(farmer.getMainHandItem());
-                fluid = found.getAmount() >= FluidType.BUCKET_VOLUME ? found.copyWithAmount(FluidType.BUCKET_VOLUME) : FluidStack.EMPTY;
+                fluid = found.getAmount() >= FluidInstance.BUCKET_VOLUME ? found.copyWithAmount(FluidInstance.BUCKET_VOLUME) : FluidStack.EMPTY;
             }
             stored.setMilkedFluid(fluid);
         }

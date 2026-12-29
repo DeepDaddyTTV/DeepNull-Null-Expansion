@@ -66,12 +66,14 @@ abstract class SplitScreen<T extends SplitMenu> extends ShelfScreen<T> {
     protected abstract List<Component> tooltipAt(int mouseX, int mouseY);
 
     @Override
-    public void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractContents(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
         drawFrame(graphics, true);
         drawList(graphics, mouseX, mouseY, true);
         drawDetails(graphics, selectedView(), mouseX, mouseY);
         menu.slots.forEach(slot -> drawSlot(graphics, slot.x, slot.y));
-        super.extractContents(graphics, mouseX, mouseY, partialTick);
+        super.extractContents(graphics);
     }
 
     @Override
@@ -80,7 +82,7 @@ abstract class SplitScreen<T extends SplitMenu> extends ShelfScreen<T> {
     }
 
     @Override
-    protected void extractLabels(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+    protected void extractLabels(GuiGraphicsExtractor graphics) {
         graphics.text(font, title, titleLabelX, titleLabelY, theme.titleColor(), false);
         graphics.text(font, playerInventoryTitle, inventoryLabelX, inventoryLabelY, theme.titleColor(), false);
     }

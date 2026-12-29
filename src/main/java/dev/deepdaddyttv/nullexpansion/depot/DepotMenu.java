@@ -1,6 +1,7 @@
 package dev.deepdaddyttv.nullexpansion.depot;
 
 import dev.deepdaddyttv.deepnullreforged.inventory.DeepNullTier;
+import dev.deepdaddyttv.deepnullreforged.menu.MenuOpening;
 import dev.deepdaddyttv.deepnullreforged.menu.NullLayout;
 import dev.deepdaddyttv.nullexpansion.menu.NullPlace;
 import dev.deepdaddyttv.nullexpansion.menu.VaultContainer;
@@ -71,7 +72,7 @@ public class DepotMenu extends ShelfMenu {
             return;
         }
         int capacity = NullExpansionConfig.DEPOT_CAPACITY.of(item.tier());
-        player.openMenu(new SimpleMenuProvider((containerId, inventory, ignored) ->
+        MenuOpening.open(player, new SimpleMenuProvider((containerId, inventory, ignored) ->
                 new DepotMenu(containerId, inventory, view, item.tier(), place.lockedSlot(), capacity, filter, fuzzy, place, vault, NullLayout.LEGACY),
                 stack.getHoverName()), buffer -> {
             buffer.writeEnum(view);
@@ -173,7 +174,7 @@ public class DepotMenu extends ShelfMenu {
 
     public static final class ListSlot extends Slot {
         private ListSlot(Container container, int slot, int x, int y) {
-            super(container, slot, x, y);
+            super(container, slot, x, y, Section.CONTAINER);
         }
 
         /** 0 is allowed, 1 blocked and 2 destroyed. */

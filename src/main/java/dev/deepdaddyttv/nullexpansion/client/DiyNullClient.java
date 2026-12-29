@@ -1,17 +1,16 @@
 package dev.deepdaddyttv.nullexpansion.client;
 
 import dev.deepdaddyttv.deepnullreforged.inventory.DeepNullTier;
-import dev.deepdaddyttv.nullexpansion.NullExpansion;
 import dev.deepdaddyttv.nullexpansion.diy.DiyForms;
 import dev.deepdaddyttv.nullexpansion.diy.DiyNullItem;
 import dev.deepdaddyttv.nullexpansion.diy.ToolForm;
 import dev.deepdaddyttv.nullexpansion.network.ModPayloads;
+import dev.deepdaddyttv.nullexpansion.NullExpansion;
 import dev.deepdaddyttv.nullexpansion.registry.ModComponents;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.DeltaTracker;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.Minecraft;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Util;
@@ -19,9 +18,9 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
+import net.neoforged.neoforge.client.event.RegisterHudLayersEvent;
 import net.neoforged.neoforge.client.event.RegisterItemDecorationsEvent;
-import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
+import net.neoforged.neoforge.client.gui.VanillaHudLayers;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
@@ -43,8 +42,8 @@ public final class DiyNullClient {
     }
 
     static void register(IEventBus modEventBus) {
-        modEventBus.addListener((RegisterGuiLayersEvent event) ->
-                event.registerAbove(VanillaGuiLayers.SELECTED_ITEM_NAME, NullExpansion.id("tool_strip"), DiyNullClient::drawStrip));
+        modEventBus.addListener((RegisterHudLayersEvent event) ->
+                event.registerAbove(VanillaHudLayers.SELECTED_ITEM_NAME, NullExpansion.id("tool_strip"), DiyNullClient::drawStrip));
         modEventBus.addListener((RegisterItemDecorationsEvent event) ->
                 BuiltInRegistries.ITEM.forEach(item -> event.register(item, DiyNullClient::drawMark)));
         NeoForge.EVENT_BUS.addListener(DiyNullClient::onTooltip);
@@ -72,7 +71,7 @@ public final class DiyNullClient {
         stripUntil = Util.getMillis() + STRIP_MILLIS;
     }
 
-    private static void drawStrip(GuiGraphicsExtractor graphics, DeltaTracker delta) {
+    private static void drawStrip(GuiGraphicsExtractor graphics) {
         Minecraft minecraft = Minecraft.getInstance();
         if (stripTools.isEmpty() || Util.getMillis() > stripUntil || minecraft.player == null || minecraft.gui.hud.isHidden()
                 || !(minecraft.player.getMainHandItem().getItem() instanceof DiyNullItem diyNull)) {
@@ -98,14 +97,13 @@ public final class DiyNullClient {
     }
 
     /** A small square in the tier's colour in the corner, so a tool from a DIYNull can be told from a normal one. */
-    private static boolean drawMark(GuiGraphicsExtractor graphics, Font font, ItemStack stack, int x, int y) {
+    private static void drawMark(GuiGraphicsExtractor graphics, Font font, ItemStack stack, int x, int y) {
         ToolForm form = stack.get(ModComponents.TOOL_FORM.get());
         if (form == null || !(form.diyNull().item().value() instanceof DiyNullItem diyNull)) {
-            return false;
+            return;
         }
         graphics.fill(x + 10, y + 7, x + 16, y + 13, 0xFF101418);
         graphics.fill(x + 11, y + 8, x + 15, y + 12, tierColor(diyNull.tier()));
-        return false;
     }
 
     /** A tier's colour, bright enough to be seen over the game. */

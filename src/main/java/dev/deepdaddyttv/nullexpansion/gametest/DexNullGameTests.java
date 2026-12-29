@@ -24,7 +24,6 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
@@ -84,7 +83,7 @@ final class DexNullGameTests {
         ServerPlayer player = new FakePlayer(helper.getLevel(), new GameProfile(UUID.randomUUID(), "DexTest")) {
             /** A fake player normally ignores this; these tests click in the opened menu. */
             @Override
-            public OptionalInt openMenu(MenuProvider provider, Consumer<RegistryFriendlyByteBuf> extraData) {
+            public OptionalInt openMenu(MenuProvider provider) {
                 containerMenu = provider.createMenu(1, getInventory(), this);
                 return OptionalInt.of(1);
             }

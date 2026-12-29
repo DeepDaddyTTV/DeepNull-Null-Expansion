@@ -1,6 +1,7 @@
 package dev.deepdaddyttv.nullexpansion.menu;
 
 import dev.deepdaddyttv.deepnullreforged.inventory.DeepNullTier;
+import dev.deepdaddyttv.deepnullreforged.menu.MenuOpening;
 import dev.deepdaddyttv.deepnullreforged.menu.NullLayout;
 import dev.deepdaddyttv.nullexpansion.depot.DepotMenu;
 import dev.deepdaddyttv.nullexpansion.depot.DepotNullItem;
@@ -72,7 +73,7 @@ public class UpgradeMenu extends NullMenu {
         // Gives a new Null its contents, so that the first upgrade has somewhere to go.
         item.contentsId(player.level().getServer(), stack);
         place.changed();
-        player.openMenu(new SimpleMenuProvider((containerId, inventory, ignored) ->
+        MenuOpening.open(player, new SimpleMenuProvider((containerId, inventory, ignored) ->
                 new UpgradeMenu(containerId, inventory, stack.getItem(), place.lockedSlot(), place, NullLayout.LEGACY), stack.getHoverName()), buffer -> {
             buffer.writeVarInt(BuiltInRegistries.ITEM.getId(stack.getItem()));
             buffer.writeVarInt(place.lockedSlot());
@@ -171,7 +172,7 @@ public class UpgradeMenu extends NullMenu {
 
     public final class UpgradeSlot extends Slot {
         private UpgradeSlot(Container container, int slot, int x, int y) {
-            super(container, slot, x, y);
+            super(container, slot, x, y, Section.CONTAINER);
         }
 
         public NullUpgrade upgrade() {

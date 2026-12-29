@@ -203,7 +203,9 @@ public class DraftNullScreen extends DraftScreen {
     // ---- drawing ----
 
     @Override
-    public void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractContents(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
         drawShared(graphics);
         menu.slots.forEach(slot -> drawSlot(graphics, slot.x, slot.y));
         drawTextField(graphics, at(8, 20, SEARCH_WIDTH, 15));
@@ -221,7 +223,7 @@ public class DraftNullScreen extends DraftScreen {
         button(graphics, code(1), Component.translatable("nullexpansion.draft.paste"), mouseX, mouseY, true);
         button(graphics, code(2), Component.translatable("nullexpansion.draft.copy"), mouseX, mouseY, selected);
         drawArrow(graphics, leftPos + menu.portX() + 8, topPos + menu.portY() + 8);
-        super.extractContents(graphics, mouseX, mouseY, partialTick);
+        super.extractContents(graphics);
     }
 
     /** From In to Out, around its middle. */
@@ -289,8 +291,8 @@ public class DraftNullScreen extends DraftScreen {
     }
 
     @Override
-    protected void extractLabels(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
-        super.extractLabels(graphics, mouseX, mouseY);
+    protected void extractLabels(GuiGraphicsExtractor graphics) {
+        super.extractLabels(graphics);
         graphics.text(font, playerInventoryTitle, inventoryLabelX, inventoryLabelY, theme.titleColor(), false);
         for (int port = 0; port < 2; port++) {
             Component name = Component.translatable(port == 0 ? "nullexpansion.draft.in" : "nullexpansion.draft.out");

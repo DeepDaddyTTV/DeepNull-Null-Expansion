@@ -7,11 +7,11 @@ import dev.deepdaddyttv.nullexpansion.desk.DeskMenu;
 import dev.deepdaddyttv.nullexpansion.drain.CarriedXp;
 import dev.deepdaddyttv.nullexpansion.shelf.ShelfMenu;
 import dev.deepdaddyttv.nullexpansion.shelf.ShelfView;
+import net.minecraft.client.gui.components.inventory.SlotWidget;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.core.Holder;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.enchantment.Enchantment;
@@ -104,12 +104,14 @@ public class DeskMakingScreen extends DeskScreen {
     }
 
     @Override
-    public void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractContents(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
         drawFrame(graphics, true);
         drawList(graphics, mouseX, mouseY, false);
         menu.slots.forEach(slot -> drawSlot(graphics, slot.x, slot.y));
         drawNewBook(graphics, mouseX, mouseY);
-        super.extractContents(graphics, mouseX, mouseY, partialTick);
+        super.extractContents(graphics);
     }
 
     @Override
@@ -148,7 +150,7 @@ public class DeskMakingScreen extends DeskScreen {
         graphics.fill(x, line, x + detailWidth(), line + 1, theme.isReimagined() ? theme.accentColor() : theme.isLegacy() ? legacyOutline() : theme.lineColor());
 
         List<DeskMenu.Choice> choices = menu.choices();
-        choiceScroll = Mth.clamp(choiceScroll, 0, maxChoiceScroll());
+        choiceScroll = Math.clamp(choiceScroll, 0, maxChoiceScroll());
         if (choices.isEmpty()) {
             graphics.textWithWordWrap(font, Component.translatable(menu.views().isEmpty() ? "nullexpansion.desk.empty" : "nullexpansion.desk.pick"),
                     x, topPos + (legacyLayout ? 43 : 39), detailWidth(), theme.textColor(), false);
@@ -214,14 +216,22 @@ public class DeskMakingScreen extends DeskScreen {
 
     /** The plain books are counted in our own way, since there can be thousands. */
     @Override
-    protected void extractSlot(GuiGraphicsExtractor graphics, Slot slot, int mouseX, int mouseY) {
+    protected SlotWidget slotWidget(Slot slot) {
         if (slot.index != 0) {
-            super.extractSlot(graphics, slot, mouseX, mouseY);
-        } else if (slot.hasItem()) {
-            graphics.item(slot.getItem(), slot.x, slot.y);
-            graphics.nextStratum();
-            drawCount(graphics, slot.getItem().getCount(), new Box(slot.x, slot.y, 16, 16));
+            return super.slotWidget(slot);
         }
+        return new SlotWidget(slot, minecraft, imageWidth, leftPos, topPos, SlotWidget.defaultTooltip(minecraft)) {
+            @Override
+            protected void extractWidgetRenderState(GuiGraphicsExtractor graphics) {
+                extractSlotHighlight(graphics, SLOT_HIGHLIGHT_BACK_SPRITE);
+                if (slot.hasItem()) {
+                    graphics.item(slot.getItem(), getX() + 1, getY() + 1);
+                    graphics.nextStratum();
+                    drawCount(graphics, slot.getItem().getCount(), new Box(getX() + 1, getY() + 1, 16, 16));
+                }
+                extractSlotHighlight(graphics, SLOT_HIGHLIGHT_FRONT_SPRITE);
+            }
+        };
     }
 
     // ---- input ----
@@ -250,8 +260,8 @@ public class DeskMakingScreen extends DeskScreen {
         if (withdraw().contains(mouseX, mouseY) && missing() != null) {
             return List.of(missing());
         }
-        if (hoveredSlot != null && hoveredSlot.index == 0 && menu.getCarried().isEmpty()) {
-            return List.of(Component.translatable("nullexpansion.desk.plain"), Component.literal(DeepNullCountFormatter.formatExact(hoveredSlot.getItem().getCount())
+        if (hovered() != null && hovered().index == 0 && menu.getCarried().isEmpty()) {
+            return List.of(Component.translatable("nullexpansion.desk.plain"), Component.literal(DeepNullCountFormatter.formatExact(hovered().getItem().getCount())
                     + " / " + DeepNullCountFormatter.formatExact(menu.capacity())).withColor(0xAAAAAA));
         }
         return List.of();
@@ -297,7 +307,7 @@ public class DeskMakingScreen extends DeskScreen {
         Box first = choiceRow(0);
         Box last = choiceRow(CHOICE_ROWS - 1);
         if (new Box(first.x() - 4, first.y(), first.width() + 4, last.y() + last.height() - first.y()).contains(x, y)) {
-            choiceScroll = Mth.clamp(choiceScroll - (int) Math.signum(scrollY), 0, maxChoiceScroll());
+            choiceScroll = Math.clamp(choiceScroll - (int) Math.signum(scrollY), 0, maxChoiceScroll());
             return true;
         }
         return super.mouseScrolled(x, y, scrollX, scrollY);

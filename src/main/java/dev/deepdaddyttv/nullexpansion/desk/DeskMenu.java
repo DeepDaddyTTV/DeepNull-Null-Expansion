@@ -1,11 +1,12 @@
 package dev.deepdaddyttv.nullexpansion.desk;
 
 import dev.deepdaddyttv.deepnullreforged.inventory.DeepNullTier;
+import dev.deepdaddyttv.deepnullreforged.menu.MenuOpening;
 import dev.deepdaddyttv.deepnullreforged.menu.NullLayout;
-import dev.deepdaddyttv.nullexpansion.NullExpansionConfig;
 import dev.deepdaddyttv.nullexpansion.drain.CarriedXp;
 import dev.deepdaddyttv.nullexpansion.menu.NullPlace;
 import dev.deepdaddyttv.nullexpansion.menu.VaultContainer;
+import dev.deepdaddyttv.nullexpansion.NullExpansionConfig;
 import dev.deepdaddyttv.nullexpansion.registry.ModMenus;
 import dev.deepdaddyttv.nullexpansion.shelf.Shelf;
 import dev.deepdaddyttv.nullexpansion.shelf.ShelfMenu;
@@ -17,17 +18,17 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Prediction;
 import net.minecraft.world.Container;
-import net.minecraft.world.SimpleContainer;
-import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.Slot;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.SimpleMenuProvider;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -72,7 +73,7 @@ public class DeskMenu extends ShelfMenu {
         ShelfVault vault = ShelfVaults.open(player.level().getServer(), stack);
         place.changed();
         int cost = NullExpansionConfig.DESK_COST.get();
-        player.openMenu(new SimpleMenuProvider((containerId, inventory, ignored) ->
+        MenuOpening.open(player, new SimpleMenuProvider((containerId, inventory, ignored) ->
                 new DeskMenu(containerId, inventory, item.tier(), place.lockedSlot(), item.capacity(), cost, place, vault, NullLayout.LEGACY),
                 stack.getHoverName()), buffer -> {
             buffer.writeVarInt(item.tier().ordinalId());
@@ -304,7 +305,7 @@ public class DeskMenu extends ShelfMenu {
 
     private final class PlainSlot extends Slot {
         private PlainSlot(Container container, int x, int y) {
-            super(container, PLAIN, x, y);
+            super(container, PLAIN, x, y, Section.INPUT);
         }
 
         @Override
@@ -331,7 +332,7 @@ public class DeskMenu extends ShelfMenu {
 
     private static final class FinishedSlot extends Slot {
         private FinishedSlot(Container container, int x, int y) {
-            super(container, FINISHED, x, y);
+            super(container, FINISHED, x, y, Section.RESULT);
         }
 
         @Override

@@ -1,6 +1,7 @@
 package dev.deepdaddyttv.nullexpansion.disc;
 
 import dev.deepdaddyttv.deepnullreforged.inventory.DeepNullTier;
+import dev.deepdaddyttv.deepnullreforged.menu.MenuOpening;
 import dev.deepdaddyttv.deepnullreforged.menu.NullLayout;
 import dev.deepdaddyttv.nullexpansion.menu.NullPlace;
 import dev.deepdaddyttv.nullexpansion.registry.ModMenus;
@@ -11,12 +12,12 @@ import dev.deepdaddyttv.nullexpansion.shelf.SplitMenu;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.inventory.SimpleContainerData;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.SimpleMenuProvider;
 import org.jetbrains.annotations.Nullable;
 
 /** A DiscNull's screen: its discs, and the controls of its music. */
@@ -51,7 +52,7 @@ public class DiscMenu extends SplitMenu {
         ShelfVault vault = ShelfVaults.open(player.level().getServer(), stack);
         place.changed();
         boolean docked = place instanceof NullPlace.Docked;
-        player.openMenu(new SimpleMenuProvider((containerId, inventory, ignored) ->
+        MenuOpening.open(player, new SimpleMenuProvider((containerId, inventory, ignored) ->
                 new DiscMenu(containerId, inventory, item.tier(), place.lockedSlot(), docked, place, vault, NullLayout.LEGACY), stack.getHoverName()), buffer -> {
             buffer.writeVarInt(item.tier().ordinalId());
             buffer.writeVarInt(place.lockedSlot());

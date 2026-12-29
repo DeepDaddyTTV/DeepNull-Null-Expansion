@@ -10,10 +10,10 @@ import dev.deepdaddyttv.nullexpansion.draft.DraftPlacing;
 import dev.deepdaddyttv.nullexpansion.network.ModPayloads;
 import dev.deepdaddyttv.nullexpansion.NullExpansion;
 import dev.deepdaddyttv.nullexpansion.registry.ModComponents;
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.RenderPassLayouts;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Vec3i;
@@ -23,12 +23,12 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Rotation;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
+import net.neoforged.neoforge.client.event.RegisterHudLayersEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.event.RegisterPictureInPictureRenderersEvent;
 import net.neoforged.neoforge.client.event.RegisterRenderPipelinesEvent;
 import net.neoforged.neoforge.client.event.TextureAtlasStitchedEvent;
-import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
+import net.neoforged.neoforge.client.gui.VanillaHudLayers;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import net.neoforged.neoforge.client.settings.IKeyConflictContext;
 import net.neoforged.neoforge.common.NeoForge;
@@ -83,9 +83,9 @@ final class DraftNullClient {
             event.register(MENU_KEY);
         });
         modEventBus.addListener((RegisterPictureInPictureRenderersEvent event) -> event.register(BuildPicture.class, BuildPicture.Renderer::new));
-        modEventBus.addListener((RegisterRenderPipelinesEvent event) -> DraftPreview.PIPELINES.forEach(event::registerPipeline));
-        modEventBus.addListener((RegisterGuiLayersEvent event) ->
-                event.registerAbove(VanillaGuiLayers.SELECTED_ITEM_NAME, NullExpansion.id("draft_preview"), DraftNullClient::drawTag));
+        modEventBus.addListener((RegisterRenderPipelinesEvent event) -> DraftPreview.PIPELINES.forEach(pipeline -> event.registerStaticPipeline(pipeline, RenderPassLayouts.COLOR_DEPTH)));
+        modEventBus.addListener((RegisterHudLayersEvent event) ->
+                event.registerAbove(VanillaHudLayers.SELECTED_ITEM_NAME, NullExpansion.id("draft_preview"), DraftNullClient::drawTag));
         modEventBus.addListener((TextureAtlasStitchedEvent event) -> {
             if (event.getAtlas().location().equals(TextureAtlas.LOCATION_BLOCKS)) {
                 BuildMesh.clear();
@@ -237,7 +237,7 @@ final class DraftNullClient {
 
     // ---- the text above the hotbar ----
 
-    private static void drawTag(GuiGraphicsExtractor graphics, DeltaTracker delta) {
+    private static void drawTag(GuiGraphicsExtractor graphics) {
         Minecraft minecraft = Minecraft.getInstance();
         DraftLink link = placing();
         if (link == null || minecraft.gui.hud.isHidden() || minecraft.gui.screen() instanceof DraftHoldScreen) {

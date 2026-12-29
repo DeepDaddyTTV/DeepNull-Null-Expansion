@@ -75,12 +75,14 @@ public class DeskStorageScreen extends DeskScreen {
     }
 
     @Override
-    public void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractContents(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
         drawFrame(graphics, false);
         drawList(graphics, mouseX, mouseY, false);
         button(graphics, sortButton(), sort.label(), mouseX, mouseY, true);
         menu.slots.forEach(slot -> drawSlot(graphics, slot.x, slot.y));
-        super.extractContents(graphics, mouseX, mouseY, partialTick);
+        super.extractContents(graphics);
     }
 
     @Override
@@ -93,8 +95,8 @@ public class DeskStorageScreen extends DeskScreen {
     }
 
     @Override
-    protected void extractLabels(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
-        super.extractLabels(graphics, mouseX, mouseY);
+    protected void extractLabels(GuiGraphicsExtractor graphics) {
+        super.extractLabels(graphics);
         String amount = DeepNullCountFormatter.formatExact(menu.total()) + " / " + DeepNullCountFormatter.formatExact(menu.capacity());
         graphics.text(font, amount, imageWidth - 8 - font.width(amount), titleLabelY, theme.titleColor(), false);
     }

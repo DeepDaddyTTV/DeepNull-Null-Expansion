@@ -273,7 +273,7 @@ public abstract class NullMenu extends AbstractContainerMenu {
 
     private final class PlayerSlot extends Slot {
         private PlayerSlot(Inventory inventory, int index, int x, int y) {
-            super(inventory, index, x, y);
+            super(inventory, index, x, y, index < 9 ? Section.HOTBAR : Section.INVENTORY);
         }
 
         @Override

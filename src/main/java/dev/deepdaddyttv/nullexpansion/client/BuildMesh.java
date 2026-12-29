@@ -1,19 +1,18 @@
 package dev.deepdaddyttv.nullexpansion.client;
 
-import com.mojang.blaze3d.pipeline.RenderTarget;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.MeshData;
+import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.renderpearl.api.buffers.GpuBuffer;
 import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
 import com.mojang.renderpearl.api.commands.RenderPass;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import com.mojang.renderpearl.api.textures.FilterMode;
-import com.mojang.renderpearl.api.textures.GpuTextureView;
 import dev.deepdaddyttv.nullexpansion.draft.Build;
 import dev.deepdaddyttv.nullexpansion.draft.BuildBlock;
 import dev.deepdaddyttv.nullexpansion.draft.BuildPower;
@@ -49,8 +48,6 @@ import java.util.function.Consumer;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
-import java.util.OptionalDouble;
 import java.util.UUID;
 
 /** A build's blocks on the graphics card, put together once in the background and then drawn in the previews. */
@@ -162,9 +159,13 @@ final class BuildMesh {
         Pending solid = new Pending();
         Pending translucent = new Pending();
         boolean[] drawn = new boolean[1];
+        PoseStack pose = new PoseStack();
         BlockQuadOutput output = (x, y, z, quad, instance) -> {
             drawn[0] = true;
-            (quad.materialInfo().layer().translucent() ? translucent : solid).vertices.putBlockBakedQuad(x, y, z, quad, instance);
+            pose.pushPose();
+            pose.translate(x, y, z);
+            (quad.materialInfo().layer().translucent() ? translucent : solid).vertices.putBakedQuad(pose.last(), quad, instance);
+            pose.popPose();
         };
         BlockModelLighter.enableCaching();
         try {
@@ -254,11 +255,11 @@ final class BuildMesh {
         }
         Minecraft minecraft = Minecraft.getInstance();
         RenderSystem.AutoStorageIndexBuffer indices = RenderSystem.getSequentialBuffer(PrimitiveTopology.QUADS);
-        pass.setPipeline(RenderSystem.getCompiledPipeline(pipeline));
+        pass.setPipeline(RenderSystem.getCompiledPipeline(pipeline, pass.activeSubpass()));
         RenderSystem.bindDefaultUniforms(pass);
         pass.setUniform("DynamicTransforms", transforms);
         pass.setVertexBuffer(0, layer.vertices.slice());
-        pass.setUniform("Sampler0", minecraft.getTextureManager().getTexture(TextureAtlas.LOCATION_BLOCKS).getTextureView(),
+        pass.setUniform("Sampler0", minecraft.getTextureManager().getTexture(TextureAtlas.LOCATION_BLOCKS).textureView(),
                 RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST, true));
         pass.setUniform("Sampler2", minecraft.gameRenderer.lightmap(), RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR));
         pass.setIndexBuffer(indices.getBuffer(), indices.type());

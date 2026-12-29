@@ -118,12 +118,14 @@ class DraftHoldScreen extends Screen {
 
     /** The game stays as it is behind the menu. */
     @Override
-    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractBackground(GuiGraphicsExtractor graphics) {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        super.extractRenderState(graphics);
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
         DraftLink link = DraftNullClient.placing();
         if (link == null) {
             return;
@@ -224,7 +226,7 @@ class DraftHoldScreen extends Screen {
         if (button == null) {
             return super.mouseClicked(event, doubleClick);
         }
-        minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
+        minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK));
         DraftNullClient.act(button.action, event.hasShiftDown() ? button.amount * 5 : button.amount);
         if (button.action == DraftNullItem.Action.STOP) {
             onClose();

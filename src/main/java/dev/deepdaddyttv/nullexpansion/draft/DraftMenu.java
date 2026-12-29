@@ -1,6 +1,7 @@
 package dev.deepdaddyttv.nullexpansion.draft;
 
 import dev.deepdaddyttv.deepnullreforged.inventory.DeepNullTier;
+import dev.deepdaddyttv.deepnullreforged.menu.MenuOpening;
 import dev.deepdaddyttv.deepnullreforged.menu.NullLayout;
 import dev.deepdaddyttv.nullexpansion.menu.NullMenu;
 import dev.deepdaddyttv.nullexpansion.menu.NullPlace;
@@ -102,7 +103,7 @@ public class DraftMenu extends NullMenu {
         DeepNullTier tier = ((DraftNullItem) stack.getItem()).tier();
         int capacity = NullExpansionConfig.DRAFT_CAPACITY.of(tier);
         int largest = NullExpansionConfig.DRAFT_SIZE.of(tier);
-        player.openMenu(new SimpleMenuProvider((containerId, inventory, ignored) ->
+        MenuOpening.open(player, new SimpleMenuProvider((containerId, inventory, ignored) ->
                 new DraftMenu(containerId, inventory, tier, place.lockedSlot(), capacity, largest, place, vault, NullLayout.LEGACY), stack.getHoverName()), buffer -> {
             buffer.writeVarInt(tier.ordinalId());
             buffer.writeVarInt(place.lockedSlot());
@@ -486,7 +487,7 @@ public class DraftMenu extends NullMenu {
 
     private final class PortSlot extends Slot {
         private PortSlot(Container container, int index, int x, int y) {
-            super(container, index, x, y);
+            super(container, index, x, y, index == IN ? Section.INPUT : Section.RESULT);
         }
 
         @Override

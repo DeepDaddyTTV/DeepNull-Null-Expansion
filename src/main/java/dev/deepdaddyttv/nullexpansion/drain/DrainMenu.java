@@ -1,6 +1,7 @@
 package dev.deepdaddyttv.nullexpansion.drain;
 
 import dev.deepdaddyttv.deepnullreforged.inventory.DeepNullTier;
+import dev.deepdaddyttv.deepnullreforged.menu.MenuOpening;
 import dev.deepdaddyttv.deepnullreforged.menu.NullLayout;
 import dev.deepdaddyttv.nullexpansion.menu.NullMenu;
 import dev.deepdaddyttv.nullexpansion.menu.NullPlace;
@@ -73,7 +74,7 @@ public class DrainMenu extends NullMenu {
         if (!(stack.getItem() instanceof DrainNullItem item)) {
             return;
         }
-        player.openMenu(new SimpleMenuProvider((containerId, inventory, ignored) ->
+        MenuOpening.open(player, new SimpleMenuProvider((containerId, inventory, ignored) ->
                 new DrainMenu(containerId, inventory, item.tier(), place.lockedSlot(), item.capacity(), place, NullLayout.LEGACY),
                 stack.getHoverName()), buffer -> {
             buffer.writeVarInt(item.tier().ordinalId());

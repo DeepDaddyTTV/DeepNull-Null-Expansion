@@ -8,7 +8,7 @@ import dev.deepdaddyttv.nullexpansion.drip.Loadout;
 import dev.deepdaddyttv.nullexpansion.network.ModPayloads;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.client.gui.screens.social.EntityPortraitWidget;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.Minecraft;
@@ -139,7 +139,9 @@ public class DripNullScreen extends NullScreen<DripMenu> {
     // ---- drawing ----
 
     @Override
-    public void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractContents(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
         drawFrame(graphics, menu.view() != DripMenu.View.RETURNED);
         menu.slots.forEach(slot -> drawSlot(graphics, slot.x, slot.y));
         if (loadoutView()) {
@@ -150,7 +152,7 @@ public class DripNullScreen extends NullScreen<DripMenu> {
                 button(graphics, takeAll(), Component.translatable("nullexpansion.drip.take_all"), mouseX, mouseY, menu.returnedStacks() > 0);
             }
         }
-        super.extractContents(graphics, mouseX, mouseY, partialTick);
+        super.extractContents(graphics);
     }
 
     private void drawLoadout(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
@@ -240,8 +242,8 @@ public class DripNullScreen extends NullScreen<DripMenu> {
                 doll.setItemSlot(DOLL_SLOTS[i], stack);
             }
         }
-        InventoryScreen.extractEntityInInventoryFollowsMouse(graphics, box.x() + 1, box.y() + 1, box.x() + box.width() - 1, box.y() + box.height() - 1,
-                legacyLayout ? 32 : 28, 0.0625F, mouseX, mouseY, doll);
+        EntityPortraitWidget.extractEntityInInventoryFollowsMouse(graphics, box.x() + 1, box.y() + 1, box.x() + box.width() - 1, box.y() + box.height() - 1,
+                legacyLayout ? 32 : 28, 0.0625F, doll);
     }
 
     @Override
@@ -254,8 +256,8 @@ public class DripNullScreen extends NullScreen<DripMenu> {
 
     /** A part that is off shows its slots faded: whatever is in them stays stored. */
     @Override
-    protected void extractSlots(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
-        super.extractSlots(graphics, mouseX, mouseY);
+    protected void extractSlots(GuiGraphicsExtractor graphics) {
+        super.extractSlots(graphics);
         if (!loadoutView()) {
             return;
         }
@@ -270,7 +272,7 @@ public class DripNullScreen extends NullScreen<DripMenu> {
     }
 
     @Override
-    protected void extractLabels(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+    protected void extractLabels(GuiGraphicsExtractor graphics) {
         graphics.text(font, shownTitle(), titleLabelX, titleLabelY, theme.titleColor(), false);
         graphics.text(font, playerInventoryTitle, inventoryLabelX, inventoryLabelY, theme.titleColor(), false);
     }
@@ -319,12 +321,12 @@ public class DripNullScreen extends NullScreen<DripMenu> {
     }
 
     @Override
-    protected List<Component> getTooltipFromContainerItem(ItemStack stack) {
-        List<Component> lines = super.getTooltipFromContainerItem(stack);
-        if (menu.view() == DripMenu.View.RETURNED && hoveredSlot != null && !(hoveredSlot.container instanceof Inventory)) {
-            lines = new ArrayList<>(lines);
-            lines.add(Component.translatable("nullexpansion.drip.returned.why").withStyle(net.minecraft.ChatFormatting.GRAY));
+    protected @Nullable List<Component> slotTooltip(Slot slot, ItemStack stack) {
+        if (menu.view() != DripMenu.View.RETURNED || slot.container instanceof Inventory) {
+            return null;
         }
+        List<Component> lines = new ArrayList<>(getTooltipFromItem(minecraft, stack));
+        lines.add(Component.translatable("nullexpansion.drip.returned.why").withStyle(net.minecraft.ChatFormatting.GRAY));
         return lines;
     }
 
@@ -383,10 +385,10 @@ public class DripNullScreen extends NullScreen<DripMenu> {
     }
 
     @Override
-    protected boolean hasClickedOutside(double mouseX, double mouseY, int left, int top) {
+    protected boolean hasClickedOutside(double mouseX, double mouseY) {
         List<Box> boxes = new ArrayList<>();
         addOutside(boxes);
-        return super.hasClickedOutside(mouseX, mouseY, left, top) && boxes.stream().noneMatch(box -> box.contains(mouseX, mouseY));
+        return super.hasClickedOutside(mouseX, mouseY) && boxes.stream().noneMatch(box -> box.contains(mouseX, mouseY));
     }
 
     private void finishName() {

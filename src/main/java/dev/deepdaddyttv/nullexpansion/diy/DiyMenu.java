@@ -1,6 +1,7 @@
 package dev.deepdaddyttv.nullexpansion.diy;
 
 import dev.deepdaddyttv.deepnullreforged.inventory.DeepNullTier;
+import dev.deepdaddyttv.deepnullreforged.menu.MenuOpening;
 import dev.deepdaddyttv.deepnullreforged.menu.NullLayout;
 import dev.deepdaddyttv.nullexpansion.menu.NullMenu;
 import dev.deepdaddyttv.nullexpansion.menu.NullPlace;
@@ -75,7 +76,7 @@ public class DiyMenu extends NullMenu {
         }
         place.changed();
         DeepNullTier tier = ((DiyNullItem) stack.getItem()).tier();
-        player.openMenu(new SimpleMenuProvider((containerId, inventory, ignored) ->
+        MenuOpening.open(player, new SimpleMenuProvider((containerId, inventory, ignored) ->
                 new DiyMenu(containerId, inventory, tier, place.lockedSlot(), place, vault, NullLayout.LEGACY), stack.getHoverName()), buffer -> {
             buffer.writeVarInt(tier.ordinalId());
             buffer.writeVarInt(place.lockedSlot());
@@ -258,7 +259,7 @@ public class DiyMenu extends NullMenu {
 
     public final class ToolSlot extends Slot {
         private ToolSlot(Container container, int index, int x, int y) {
-            super(container, index, x, y);
+            super(container, index, x, y, Section.CONTAINER);
         }
 
         @Override
@@ -274,7 +275,7 @@ public class DiyMenu extends NullMenu {
 
     public final class BlockSlot extends Slot {
         private BlockSlot(Container container, int index, int x, int y) {
-            super(container, index, x, y);
+            super(container, index, x, y, Section.CONTAINER);
         }
 
         @Override

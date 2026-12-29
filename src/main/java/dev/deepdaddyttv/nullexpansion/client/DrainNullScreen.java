@@ -6,8 +6,8 @@ import dev.deepdaddyttv.nullexpansion.drain.DrainMenu;
 import dev.deepdaddyttv.nullexpansion.drain.PlayerXp;
 import dev.deepdaddyttv.nullexpansion.NullExpansion;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -75,7 +75,9 @@ public class DrainNullScreen extends NullScreen<DrainMenu> {
     }
 
     @Override
-    public void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractContents(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
         drawFrame(graphics, true);
         drawTank(graphics);
         long points = menu.drain().points();
@@ -101,7 +103,7 @@ public class DrainNullScreen extends NullScreen<DrainMenu> {
         checkbox(graphics, checkboxAt(0), Component.translatable("nullexpansion.drain.collect"), menu.drain().collect(), true);
         checkbox(graphics, checkboxAt(1), Component.translatable("nullexpansion.drain.spend"), menu.drain().spend(), true);
         menu.slots.forEach(slot -> drawSlot(graphics, slot.x, slot.y));
-        super.extractContents(graphics, mouseX, mouseY, partialTick);
+        super.extractContents(graphics);
     }
 
     /** The tank of the DampNull, in every theme, but wider. */
@@ -133,7 +135,7 @@ public class DrainNullScreen extends NullScreen<DrainMenu> {
         int bottom = tank.y() + tank.height() - 1;
         int tiles = Mth.positiveCeilDiv(filled, LIQUID_SIZE) * LIQUID_SIZE;
         graphics.enableScissor(left, bottom - filled, right, bottom);
-        graphics.blitSprite(RenderPipelines.GUI_TEXTURED, LIQUID, left, bottom - tiles, right - left, tiles);
+        graphics.blitSprite(GuiPipeline.TEXTURED, LIQUID, left, bottom - tiles, right - left, tiles);
         graphics.disableScissor();
         graphics.fill(left, bottom - filled, right, bottom - filled + 1, 0xA0E4FF9C);
     }
@@ -155,7 +157,7 @@ public class DrainNullScreen extends NullScreen<DrainMenu> {
         for (int row = 0; row < 3; row++) {
             for (int column = 0; column < 3; column++) {
                 if (row != 1 || column != 1) {
-                    graphics.blit(RenderPipelines.GUI_TEXTURED, sheet, box.x() + x[column], box.y() + y[row], SHEET_X + u[column], SHEET_Y + v[row],
+                    graphics.blit(GuiPipeline.TEXTURED, sheet, box.x() + x[column], box.y() + y[row], SHEET_X + u[column], SHEET_Y + v[row],
                             x[column + 1] - x[column], y[row + 1] - y[row], u[column + 1] - u[column], v[row + 1] - v[row], 256, 256);
                 }
             }
@@ -163,7 +165,7 @@ public class DrainNullScreen extends NullScreen<DrainMenu> {
     }
 
     @Override
-    protected void extractLabels(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+    protected void extractLabels(GuiGraphicsExtractor graphics) {
         graphics.text(font, title, titleLabelX, titleLabelY, theme.titleColor(), false);
         graphics.text(font, playerInventoryTitle, inventoryLabelX, inventoryLabelY, theme.titleColor(), false);
     }
