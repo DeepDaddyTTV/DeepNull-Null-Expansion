@@ -58,7 +58,6 @@ public final class NullExpansion implements ModInitializer {
         ModComponents.COMPONENTS.register();
         ModFluids.register();
         ModItems.ITEMS.register();
-        ModFluids.registerDispensing();
         ModItems.TABS.register();
         ModMenus.MENUS.register();
         NullUpgradeRecipe.SERIALIZERS.register();
