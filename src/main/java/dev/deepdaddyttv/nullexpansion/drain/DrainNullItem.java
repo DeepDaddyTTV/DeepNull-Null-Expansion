@@ -4,6 +4,7 @@ import dev.deepdaddyttv.deepnullreforged.api.DockableNull;
 import dev.deepdaddyttv.deepnullreforged.api.StyleableNull;
 import dev.deepdaddyttv.deepnullreforged.block.entity.DeepNullDockBlockEntity;
 import dev.deepdaddyttv.deepnullreforged.inventory.DeepNullTier;
+import dev.deepdaddyttv.deepnullreforged.item.DeepNullItem;
 import dev.deepdaddyttv.nullexpansion.item.FrameColors;
 import dev.deepdaddyttv.nullexpansion.menu.NullPlace;
 import dev.deepdaddyttv.nullexpansion.NullExpansionConfig;
@@ -84,14 +85,21 @@ public class DrainNullItem extends Item implements DockableNull, StyleableNull, 
         DrainMenu.open(player, new NullPlace.Docked(dock, controllerPos));
     }
 
-    /** A bucket or tank of liquid XP is emptied into it. */
+    /** A bucket or tank of liquid XP is emptied into it, and an empty one is filled. */
     @Override
     public InteractionResult useItemOnDocked(Player player, InteractionHand hand, ItemStack held, DeepNullDockBlockEntity dock) {
-        if (!LiquidXp.isIn(held)) {
+        boolean pours = LiquidXp.isIn(held);
+        // Another Null in hand is not meant as a container.
+        if (!pours && (held.getItem() instanceof DeepNullItem || !LiquidXp.fitsIn(held))) {
             return installDocked(player, held, dock);
         }
         if (player instanceof ServerPlayer) {
-            LiquidXp.empty(ContainerItemContext.forPlayerInteraction(player, hand), DrainTank.of(dock, null));
+            ContainerItemContext container = ContainerItemContext.forPlayerInteraction(player, hand);
+            if (pours) {
+                LiquidXp.empty(container, DrainTank.of(dock, null));
+            } else {
+                LiquidXp.fill(container, DrainTank.of(dock, null));
+            }
         }
         return InteractionResult.SUCCESS;
     }

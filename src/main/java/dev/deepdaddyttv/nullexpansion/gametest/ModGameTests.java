@@ -165,6 +165,10 @@ public final class ModGameTests {
         test("drain_null/pipes_fill_a_docked_drain_null", DrainNullGameTests::pipesFillADockedDrainNull);
         test("drain_null/pull_sides_empty_tanks", DrainNullGameTests::pullSidesEmptyTanks);
         test("drain_null/buckets_are_emptied_into_it", DrainNullGameTests::bucketsAreEmptiedIntoIt);
+        test("drain_null/liquid_xp_comes_out", DrainNullGameTests::liquidXpComesOut);
+        test("drain_null/buckets_are_filled_from_it", DrainNullGameTests::bucketsAreFilledFromIt);
+        test("drain_null/liquid_xp_is_placed_in_the_world", DrainNullGameTests::liquidXpIsPlacedInTheWorld);
+        test("drain_null/liquid_xp_slows_and_carries", DrainNullGameTests::liquidXpSlowsAndCarries);
         test("drain_null/the_dock_sides_can_be_set", DrainNullGameTests::theDockSidesCanBeSet);
         test("disc_null/only_discs_go_in", DiscNullGameTests::onlyDiscsGoIn);
         test("disc_null/discs_are_called_by_their_song", DiscNullGameTests::discsAreCalledByTheirSong);
