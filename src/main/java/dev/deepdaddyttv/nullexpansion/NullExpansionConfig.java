@@ -2,6 +2,7 @@ package dev.deepdaddyttv.nullexpansion;
 
 import dev.deepdaddyttv.deepnullreforged.inventory.DeepNullTier;
 import dev.deepdaddyttv.nullexpansion.draft.Build;
+import dev.deepdaddyttv.nullexpansion.drain.LiquidXpRate;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
@@ -33,6 +34,8 @@ public final class NullExpansionConfig {
     public static final ModConfigSpec.IntValue DESK_COST;
     public static final Amounts DRAIN_CAPACITY;
     public static final ModConfigSpec.ConfigValue<List<? extends String>> LIQUID_XP;
+    public static final ModConfigSpec.ConfigValue<String> LIQUID_XP_OUTPUT;
+    public static final ModConfigSpec.ConfigValue<List<? extends String>> LIQUID_XP_RATES;
     public static final Amounts DISC_CAPACITY;
     public static final Amounts DRAFT_CAPACITY;
     public static final Amounts DRAFT_SIZE;
@@ -75,8 +78,14 @@ public final class NullExpansionConfig {
 
         BUILDER.comment("DrainNull: stores XP").push("drain_null");
         DRAIN_CAPACITY = new Amounts("capacity", "How many XP points it holds", Integer.MAX_VALUE, 32_000, 64_000, 128_000, 256_000, 512_000, Integer.MAX_VALUE, Integer.MAX_VALUE);
-        LIQUID_XP = BUILDER.comment("Fluids it takes as XP, 20 mB for each point. Fluid IDs, or tags with a # in front")
+        LIQUID_XP = BUILDER.comment("Fluids it takes as XP, 20 mB for each point unless liquid_xp_rates says otherwise. Fluid IDs, or tags with a # in front")
                 .defineListAllowEmpty("liquid_xp", List.of("#c:experience"), () -> "#c:experience", entry -> entry instanceof String);
+        LIQUID_XP_OUTPUT = BUILDER.comment("The fluid it gives out as XP, into buckets and pipes, and shows in its tank. A fluid ID, such as another mod's liquid XP. "
+                        + "It always takes this fluid too. When the game has no such fluid, it gives out Null Expansion's own Liquid XP")
+                .define("liquid_xp_output", "nullexpansion:liquid_xp");
+        LIQUID_XP_RATES = BUILDER.comment("Fluids with another amount of mB for each point than 20, such as \"othermod:liquid_xp=10\" or \"#othermod:xp=10\". The first one that fits counts. "
+                        + "The amount has to divide 20000 evenly, such as 1, 5, 8, 10, 25, 40 or 50, so that a bucket loses nothing")
+                .defineListAllowEmpty("liquid_xp_rates", List.of("energizedpower:liquid_xp=10"), () -> "othermod:liquid_xp=10", LiquidXpRate::isValid);
         BUILDER.pop();
 
         BUILDER.comment("DiscNull: stores and plays music discs").push("disc_null");

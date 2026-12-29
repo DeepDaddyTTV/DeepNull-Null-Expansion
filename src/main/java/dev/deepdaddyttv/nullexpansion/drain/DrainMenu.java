@@ -5,10 +5,13 @@ import dev.deepdaddyttv.deepnullreforged.menu.NullLayout;
 import dev.deepdaddyttv.nullexpansion.menu.MenuOpening;
 import dev.deepdaddyttv.nullexpansion.menu.NullMenu;
 import dev.deepdaddyttv.nullexpansion.menu.NullPlace;
+import dev.deepdaddyttv.nullexpansion.registry.ModFluids;
 import dev.deepdaddyttv.nullexpansion.registry.ModMenus;
 import net.fabricmc.fabric.api.transfer.v1.context.ContainerItemContext;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -31,6 +34,7 @@ public class DrainMenu extends NullMenu {
 
     private final long capacity;
     private Drain shown = Drain.EMPTY;
+    private int shownFluid = -1;
 
     public DrainMenu(int containerId, Inventory inventory, RegistryFriendlyByteBuf buffer) {
         this(containerId, inventory, DeepNullTier.byId(buffer.readVarInt()), buffer.readVarInt(), buffer.readVarLong(), null, NullLayout.client());
@@ -68,6 +72,18 @@ public class DrainMenu extends NullMenu {
                 shown = shown.withCollect((value & 1) != 0).withSpend((value & 2) != 0);
             }
         });
+        // The config is the server's, so the client has to be told.
+        addDataSlot(new DataSlot() {
+            @Override
+            public int get() {
+                return BuiltInRegistries.FLUID.getId(fluid());
+            }
+
+            @Override
+            public void set(int value) {
+                shownFluid = value;
+            }
+        });
     }
 
     static void open(ServerPlayer player, NullPlace place) {
@@ -91,6 +107,11 @@ public class DrainMenu extends NullMenu {
     /** Its contents: the Null's own on the server, on the client what the server last said. */
     public Drain drain() {
         return place == null ? shown : Drain.of(place.stack());
+    }
+
+    /** The liquid XP it gives out, on the client what the server last said. */
+    public Fluid fluid() {
+        return place != null ? LiquidXp.output() : shownFluid < 0 ? ModFluids.LIQUID_XP.get() : BuiltInRegistries.FLUID.byId(shownFluid);
     }
 
     public long capacity() {
