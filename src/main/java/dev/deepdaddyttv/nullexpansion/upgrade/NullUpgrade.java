@@ -4,6 +4,7 @@ import com.mojang.serialization.Codec;
 import dev.deepdaddyttv.deepnullreforged.inventory.DeepNullTier;
 import dev.deepdaddyttv.deepnullreforged.inventory.DisabledItems;
 import dev.deepdaddyttv.nullexpansion.registry.ModItems;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -63,6 +64,11 @@ public enum NullUpgrade implements StringRepresentable {
 
     public Item item() {
         return item.get();
+    }
+
+    /** What the card does. DeepNull keeps the texts of its own cards under another name. */
+    public String descriptionKey() {
+        return id.isEmpty() ? "upgrade." + BuiltInRegistries.ITEM.getKey(item()).getPath() + ".desc" : item().getDescriptionId() + ".desc";
     }
 
     public boolean matches(ItemStack stack) {

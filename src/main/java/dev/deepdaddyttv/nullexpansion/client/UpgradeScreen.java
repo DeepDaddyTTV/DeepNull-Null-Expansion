@@ -109,8 +109,7 @@ public class UpgradeScreen extends NullScreen<UpgradeMenu> {
             return List.of(Component.translatable("nullexpansion.dex.net." + menu.netMode().getSerializedName() + ".tooltip"));
         }
         if (hoveredSlot instanceof UpgradeMenu.UpgradeSlot slot && !slot.hasItem() && menu.getCarried().isEmpty()) {
-            ItemStack icon = icon(slot.upgrade());
-            return List.of(icon.getHoverName(), Component.translatable(icon.getItem().getDescriptionId() + ".desc").withColor(0xAAAAAA));
+            return List.of(icon(slot.upgrade()).getHoverName(), Component.translatable(slot.upgrade().descriptionKey()).withColor(0xAAAAAA));
         }
         return List.of();
     }

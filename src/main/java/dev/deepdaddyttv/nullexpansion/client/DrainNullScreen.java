@@ -145,7 +145,7 @@ public class DrainNullScreen extends NullScreen<DrainMenu> {
             case IRON -> 71;
             case GOLD -> 45;
             case DIAMOND -> 56;
-            case EMERALD, CREATIVE -> 60;
+            case EMERALD, CREATIVE -> 67;
         };
         int[] x = {0, CORNER_X, box.width() - CORNER_X, box.width()};
         int[] y = {0, CORNER_Y, box.height() - CORNER_Y, box.height()};

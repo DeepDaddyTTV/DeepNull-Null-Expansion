@@ -57,6 +57,7 @@ public final class ModGameTests {
         test("upgrades/auto_brew_makes_potions", UpgradeGameTests::autoBrewMakesPotions);
         test("upgrades/linked_drink_nulls_brew_together", UpgradeGameTests::linkedDrinkNullsBrewTogether);
         test("upgrades/changing_the_potion_keeps_the_bottles", UpgradeGameTests::changingThePotionKeepsTheBottles);
+        test("upgrades/every_card_is_described", UpgradeGameTests::everyCardIsDescribed);
         test("upgrades/minecrafts_potions_can_be_brewed", UpgradeGameTests::minecraftsPotionsCanBeBrewed);
         test("upgrades/auto_throw_hits_monsters", UpgradeGameTests::autoThrowHitsMonsters);
         test("upgrades/the_page_takes_and_gives_upgrades", UpgradeGameTests::thePageTakesAndGivesUpgrades);
