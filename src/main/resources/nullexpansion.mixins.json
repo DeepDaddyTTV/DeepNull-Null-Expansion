@@ -24,6 +24,7 @@
     "FogRendererAccessor",
     "GameRendererMixin",
     "GuiGraphicsAccessor",
+    "KeyMappingMixin",
     "MinecraftMixin",
     "MouseHandlerMixin"
   ],
