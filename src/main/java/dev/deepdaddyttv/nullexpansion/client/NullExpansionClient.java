@@ -1,5 +1,6 @@
 package dev.deepdaddyttv.nullexpansion.client;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import dev.deepdaddyttv.nullexpansion.disc.Discs;
 import dev.deepdaddyttv.deepnullreforged.DeepNullConfig;
 import dev.deepdaddyttv.nullexpansion.NullExpansion;
@@ -27,6 +28,7 @@ import net.fabricmc.fabric.api.client.render.fluid.v1.FluidRenderHandlerRegistry
 import net.fabricmc.fabric.api.client.render.fluid.v1.SimpleFluidRenderHandler;
 import net.fabricmc.fabric.api.event.Event;
 import net.minecraft.ChatFormatting;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.client.renderer.item.ItemProperties;
@@ -37,6 +39,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import org.jetbrains.annotations.Nullable;
 
 public final class NullExpansionClient implements ClientModInitializer {
     private static final ResourceLocation LATE = NullExpansion.id("late");
@@ -118,5 +121,14 @@ public final class NullExpansionClient implements ClientModInitializer {
             }
         }
         lines.add(at, Component.translatable("nullexpansion.ender.linked", new ItemStack(BuiltInRegistries.ITEM.get(target.item())).getHoverName()).withStyle(ChatFormatting.DARK_AQUA));
+    }
+
+    /** The key mapping that alone gets this key press, or null when every mapping bound to the key does. */
+    public static @Nullable KeyMapping claimKey(InputConstants.Key key) {
+        return Minecraft.getInstance().player == null ? null : DraftNullClient.claim(key);
+    }
+
+    public static boolean isMenuKey(KeyMapping mapping) {
+        return mapping == DraftNullClient.MENU_KEY;
     }
 }

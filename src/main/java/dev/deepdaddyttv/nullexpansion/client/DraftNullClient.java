@@ -88,6 +88,14 @@ final class DraftNullClient {
                 : player.getOffhandItem().getItem() instanceof DraftNullItem ? player.getOffhandItem() : null;
     }
 
+    /** The menu's key when this press belongs to it: with a DraftNull in the hand, nothing else bound to the same key gets it. Otherwise null. */
+    static @Nullable KeyMapping claim(InputConstants.Key key) {
+        Minecraft minecraft = Minecraft.getInstance();
+        boolean ours = minecraft.screen == null && held() != null
+                && key.equals(KeyBindingHelper.getBoundKeyOf(MENU_KEY));
+        return ours ? MENU_KEY : null;
+    }
+
     static @Nullable DraftLink heldLink() {
         ItemStack held = held();
         return held == null ? null : held.get(ModComponents.DRAFT_LINK.get());
