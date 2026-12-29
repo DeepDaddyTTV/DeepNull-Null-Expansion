@@ -11,7 +11,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.function.BooleanSupplier;
 
-/** Takes liquid XP of any mod into a DrainNull. None comes out, because it no longer has a fluid of its own. */
+/** Takes liquid XP of any mod into a DrainNull, and gives it out as this mod's own. */
 final class DrainTank implements IFluidHandler {
     private final ItemStack stack;
     private final BooleanSupplier valid;
@@ -39,14 +39,18 @@ final class DrainTank implements IFluidHandler {
         return valid.getAsBoolean() ? 1 : 0;
     }
 
+    private long stored() {
+        return valid.getAsBoolean() ? Drain.of(stack).millibuckets() : 0;
+    }
+
     @Override
     public FluidStack getFluidInTank(int tank) {
-        return FluidStack.EMPTY;
+        return LiquidXp.own((int) Math.min(Integer.MAX_VALUE, stored()));
     }
 
     @Override
     public int getTankCapacity(int tank) {
-        return (int) Math.min(Integer.MAX_VALUE, room());
+        return (int) Math.min(Integer.MAX_VALUE, stored() + room());
     }
 
     @Override
@@ -67,11 +71,17 @@ final class DrainTank implements IFluidHandler {
 
     @Override
     public FluidStack drain(FluidStack fluid, FluidAction action) {
-        return FluidStack.EMPTY;
+        return FluidStack.isSameFluidSameComponents(fluid, LiquidXp.own(1)) ? drain(fluid.getAmount(), action) : FluidStack.EMPTY;
     }
 
     @Override
     public FluidStack drain(int amount, FluidAction action) {
-        return FluidStack.EMPTY;
+        int taken = (int) Math.min(amount, stored());
+        if (taken > 0 && action.execute()) {
+            Drain drain = Drain.of(stack);
+            drain.withMillibuckets(drain.millibuckets() - taken).set(stack);
+            onChange.run();
+        }
+        return LiquidXp.own(taken);
     }
 }

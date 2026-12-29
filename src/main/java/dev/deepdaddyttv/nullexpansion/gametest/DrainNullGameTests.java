@@ -14,6 +14,7 @@ import dev.deepdaddyttv.nullexpansion.drain.DrainNullItem;
 import dev.deepdaddyttv.nullexpansion.drain.PlayerXp;
 import dev.deepdaddyttv.nullexpansion.menu.NullMenu;
 import dev.deepdaddyttv.nullexpansion.NullExpansionConfig;
+import dev.deepdaddyttv.nullexpansion.registry.ModFluids;
 import dev.deepdaddyttv.nullexpansion.registry.ModItems;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
@@ -33,8 +34,10 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.BucketPickup;
 import net.minecraft.world.level.material.Fluids;
 import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.common.Tags;
 
 import java.util.List;
 import java.util.Optional;
@@ -303,6 +306,78 @@ final class DrainNullGameTests {
             helper.assertTrue(points(dock.getStoredDeepNull()) == 50 && player.getMainHandItem().is(Items.BUCKET), "At a dock too");
         });
         helper.succeed();
+    }
+
+    static void liquidXpComesOut(GameTestHelper helper) {
+        var dock = dock(helper, new BlockPos(1, 1, 1), drain(DeepNullTier.REDSTONE, 60));
+        var other = dock(helper, new BlockPos(2, 1, 1), drain(DeepNullTier.IRON, 5));
+        FluidStack xp = new FluidStack(ModFluids.LIQUID_XP.get(), 5000);
+        helper.assertTrue(xp.getFluid().builtInRegistryHolder().is(Tags.Fluids.EXPERIENCE), "Other mods know it as theirs");
+        var pipe = helper.getLevel().getCapability(Capabilities.FluidHandler.BLOCK, dock.getBlockPos(), Direction.UP);
+        helper.assertTrue(FluidStack.isSameFluidSameComponents(pipe.getFluidInTank(0), xp) && pipe.getFluidInTank(0).getAmount() == 1200, "Pipes see what is stored");
+        helper.assertValueEqual(pipe.drain(xp, IFluidHandler.FluidAction.SIMULATE).getAmount(), 1200, "Not more than there is");
+        helper.assertValueEqual(points(dock.getStoredDeepNull()), 60L, "Trying it takes nothing");
+        helper.assertValueEqual(pipe.drain(new FluidStack(Fluids.WATER, 100), IFluidHandler.FluidAction.EXECUTE).getAmount()
+                + pipe.drain(xp.copyWithAmount(210), IFluidHandler.FluidAction.EXECUTE).getAmount(), 210, "Only liquid XP");
+        helper.assertValueEqual(Drain.of(dock.getStoredDeepNull()).millibuckets(), 990L, "Half points are kept");
+        Direction side = helper.getTestRotation().rotate(Direction.EAST);
+        dock.setAllSideModes(DockSideMode.NEUTRAL);
+        other.setAllSideModes(DockSideMode.NEUTRAL);
+        dock.setSideMode(side, DockSideMode.PUSH);
+        for (int i = 0; i < 5; i++) {
+            ((DrainNullItem) dock.getStoredDeepNull().getItem()).dockedTick(helper.getLevel(), dock.getBlockPos(), dock, dock.getStoredDeepNull());
+        }
+        helper.assertTrue(Drain.of(dock.getStoredDeepNull()).millibuckets() == 0 && Drain.of(other.getStoredDeepNull()).millibuckets() == 1090, "Push sides fill tanks and lose nothing");
+        helper.succeed();
+    }
+
+    static void bucketsAreFilledFromIt(GameTestHelper helper) {
+        ItemStack drain = drain(DeepNullTier.REDSTONE, 149);
+        ServerPlayer player = carrying(helper, drain);
+        DrainMenu menu = opened(helper, player);
+        menu.setCarried(new ItemStack(Items.BUCKET));
+        helper.assertFalse(menu.clickMenuButton(player, DrainMenu.BUTTON_POUR), "There is nothing to pour");
+        helper.assertTrue(menu.clickMenuButton(player, DrainMenu.BUTTON_FILL) && menu.getCarried().is(ModFluids.LIQUID_XP_BUCKET) && points(drain) == 99, "A bucket takes 50 points");
+        helper.assertTrue(menu.clickMenuButton(player, DrainMenu.BUTTON_POUR) && menu.getCarried().is(Items.BUCKET) && points(drain) == 149, "And gives them back");
+        menu.setCarried(new ItemStack(Items.BUCKET, 3));
+        int filled = 0;
+        for (int i = 0; i < 5; i++) {
+            menu.clickMenuButton(player, DrainMenu.BUTTON_FILL);
+        }
+        for (ItemStack stack : player.getInventory().items) {
+            filled += stack.is(ModFluids.LIQUID_XP_BUCKET) ? stack.getCount() : 0;
+        }
+        filled += menu.getCarried().is(ModFluids.LIQUID_XP_BUCKET) ? 1 : 0;
+        helper.assertTrue(points(drain) == 49 && filled == 2, "Less than a bucket stays in, got " + filled + " buckets and " + points(drain));
+        player.closeContainer();
+        player.getInventory().clearContent();
+        var dock = dock(helper, new BlockPos(1, 1, 1), drain(DeepNullTier.REDSTONE, 70));
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.BUCKET));
+        var item = (DrainNullItem) dock.getStoredDeepNull().getItem();
+        item.useItemOnDocked(player, InteractionHand.MAIN_HAND, player.getMainHandItem(), dock);
+        helper.assertTrue(points(dock.getStoredDeepNull()) == 20 && player.getMainHandItem().is(ModFluids.LIQUID_XP_BUCKET), "At a dock too");
+        item.useItemOnDocked(player, InteractionHand.MAIN_HAND, player.getMainHandItem(), dock);
+        helper.assertTrue(points(dock.getStoredDeepNull()) == 70 && player.getMainHandItem().is(Items.BUCKET), "In both directions");
+        helper.succeed();
+    }
+
+    static void liquidXpIsPlacedInTheWorld(GameTestHelper helper) {
+        for (BlockPos pos : BlockPos.betweenClosed(0, 0, 0, 4, 1, 2)) {
+            boolean trough = pos.getY() == 1 && pos.getZ() == 1 && pos.getX() > 0 && pos.getX() < 4;
+            helper.setBlock(pos, trough ? Blocks.AIR : Blocks.STONE);
+        }
+        ServerPlayer player = SharedGameTests.player(helper, "Pourer");
+        for (int x : new int[]{1, 3}) {
+            helper.assertTrue(ModFluids.LIQUID_XP_BUCKET.get().emptyContents(player, helper.getLevel(), helper.absolutePos(new BlockPos(x, 1, 1)), null), "It is placed");
+        }
+        helper.runAfterDelay(50, () -> {
+            var middle = helper.getBlockState(new BlockPos(2, 1, 1)).getFluidState();
+            helper.assertTrue(middle.is(Tags.Fluids.EXPERIENCE) && !middle.isSource(), "It flows, but two sources make no third one");
+            var state = helper.getBlockState(new BlockPos(1, 1, 1));
+            ItemStack bucket = ((BucketPickup) state.getBlock()).pickupBlock(player, helper.getLevel(), helper.absolutePos(new BlockPos(1, 1, 1)), state);
+            helper.assertTrue(bucket.is(ModFluids.LIQUID_XP_BUCKET), "A bucket picks it up again");
+            helper.succeed();
+        });
     }
 
     static void theDockSidesCanBeSet(GameTestHelper helper) {

@@ -1,9 +1,11 @@
 package dev.deepdaddyttv.nullexpansion.drain;
 
+import dev.deepdaddyttv.deepnullreforged.block.DockSideMode;
 import dev.deepdaddyttv.deepnullreforged.block.entity.DeepNullDockBlockEntity;
 import dev.deepdaddyttv.deepnullreforged.registry.ModBlockEntities;
 import dev.deepdaddyttv.nullexpansion.compat.Transfers;
 import dev.deepdaddyttv.nullexpansion.NullExpansionConfig;
+import dev.deepdaddyttv.nullexpansion.registry.ModFluids;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -17,9 +19,10 @@ import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.fluids.capability.IFluidHandlerItem;
 import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.FluidType;
 import org.jetbrains.annotations.Nullable;
 
-/** Liquid XP from other mods. */
+/** Moves liquid XP, this mod's own and that of others, between DrainNulls, containers and pipes. */
 public final class LiquidXp {
     private LiquidXp() {
     }
@@ -29,9 +32,16 @@ public final class LiquidXp {
         event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, ModBlockEntities.DEEP_NULL_DOCK.get(), DrainTank::of);
     }
 
+    /** What comes out of a DrainNull. */
+    static FluidStack own(int amount) {
+        return amount <= 0 ? FluidStack.EMPTY : new FluidStack(ModFluids.LIQUID_XP.get(), amount);
+    }
+
     static boolean is(FluidStack fluidStack) {
         if (fluidStack.isEmpty()) {
             return false;
+        } else if (FluidStack.isSameFluidSameComponents(fluidStack, own(1))) {
+            return true;
         }
         var fluid = BuiltInRegistries.FLUID.wrapAsHolder(fluidStack.getFluid());
         for (String entry : NullExpansionConfig.LIQUID_XP.get()) {
@@ -61,17 +71,33 @@ public final class LiquidXp {
         return fluids == null || tank == null || Transfers.move(fluids, tank, LiquidXp::is, Integer.MAX_VALUE) <= 0 ? null : fluids.getContainer();
     }
 
-    /** The dock's Pull sides, which DeepNull only runs for its own Nulls. */
+    /** Fills one container from a DrainNull. An empty bucket needs a whole bucket of liquid XP. Returns the filled one, or null when nothing moved. */
+    static @Nullable ItemStack fill(ItemStack container, @Nullable DrainTank tank) {
+        IFluidHandlerItem fluids = container.isEmpty() ? null : container.copyWithCount(1).getCapability(Capabilities.FluidHandler.ITEM);
+        return fluids == null || tank == null || Transfers.move(tank, fluids, LiquidXp::is, Integer.MAX_VALUE) <= 0 ? null : fluids.getContainer();
+    }
+
+    /** Whether a container has room for liquid XP. */
+    static boolean fitsIn(ItemStack container) {
+        IFluidHandlerItem fluids = container.isEmpty() ? null : container.copyWithCount(1).getCapability(Capabilities.FluidHandler.ITEM);
+        return fluids != null && fluids.fill(own(FluidType.BUCKET_VOLUME), IFluidHandler.FluidAction.SIMULATE) > 0;
+    }
+
+    /** The dock's Push and Pull sides, which DeepNull only runs for its own Nulls. */
     static void runDockSides(ServerLevel level, BlockPos pos, DeepNullDockBlockEntity dock) {
         if (!dock.isAutoExportEnabled()) {
             return;
         }
         for (Direction side : Direction.values()) {
-            if (dock.getSideMode(side).pulls()) {
+            DockSideMode mode = dock.getSideMode(side);
+            if (mode.pulls() || mode.pushes()) {
                 IFluidHandler neighbour = level.getCapability(Capabilities.FluidHandler.BLOCK, pos.relative(side), side.getOpposite());
                 DrainTank tank = neighbour == null ? null : DrainTank.of(dock, null);
-                if (tank != null) {
+                if (tank != null && mode.pulls()) {
                     Transfers.move(neighbour, tank, LiquidXp::is, DeepNullDockBlockEntity.MAX_FLUID_TRANSFER_LIMIT);
+                }
+                if (tank != null && mode.pushes()) {
+                    Transfers.move(tank, neighbour, LiquidXp::is, DeepNullDockBlockEntity.MAX_FLUID_TRANSFER_LIMIT);
                 }
             }
         }
