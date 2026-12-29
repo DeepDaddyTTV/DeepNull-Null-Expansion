@@ -17,6 +17,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.material.FogType;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /** How Liquid XP looks in the world, from outside and from inside. */
@@ -31,14 +32,15 @@ final class LiquidXpClient {
         FluidRenderingRegistry.register(ModFluids.LIQUID_XP.get(), ModFluids.FLOWING_LIQUID_XP.get(),
                 new FluidModel.Unbaked(new Material(NullExpansion.id("block/liquid_xp_still")), new Material(NullExpansion.id("block/liquid_xp_flow")), null, null));
         // The last one is the open air. Blindness and the like still come first.
-        List<FogEnvironment> fogs = FogRendererAccessor.nullexpansion$environments();
+        List<FogEnvironment> fogs = new ArrayList<>(FogRendererAccessor.nullexpansion$environments());
         fogs.add(fogs.size() - 1, new Fog());
+        FogRendererAccessor.nullexpansion$setEnvironments(fogs);
     }
 
     private static final class Fog extends FogEnvironment {
         @Override
         public boolean isApplicable(@Nullable FogType type, Entity entity) {
-            Camera camera = Minecraft.getInstance().gameRenderer.getMainCamera();
+            Camera camera = Minecraft.getInstance().gameRenderer.mainCamera();
             if (type != FogType.ATMOSPHERIC || !camera.isInitialized()) {
                 return false;
             }
