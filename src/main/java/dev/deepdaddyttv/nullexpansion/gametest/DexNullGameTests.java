@@ -32,6 +32,7 @@ import net.minecraft.world.entity.animal.cow.Cow;
 import net.minecraft.world.entity.animal.equine.Donkey;
 import net.minecraft.world.entity.animal.sheep.Sheep;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.player.Player;
@@ -88,7 +89,7 @@ final class DexNullGameTests {
                 return OptionalInt.of(1);
             }
         };
-        player.setPos(helper.absolutePos(new BlockPos(1, 1, 1)).getBottomCenter());
+        player.setPos(Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(1, 1, 1))));
         return player;
     }
 
@@ -133,7 +134,7 @@ final class DexNullGameTests {
     private static void clickFloor(GameTestHelper helper, ServerPlayer player, BlockPos above) {
         BlockPos floor = helper.absolutePos(above.below());
         player.gameMode.useItemOn(player, helper.getLevel(), player.getMainHandItem(), InteractionHand.MAIN_HAND,
-                new BlockHitResult(floor.getCenter().add(0.0D, 0.5D, 0.0D), Direction.UP, floor, false));
+                new BlockHitResult(Vec3.atCenterOf(floor).add(0.0D, 0.5D, 0.0D), Direction.UP, floor, false));
     }
 
     private static Identifier id(String path) {
@@ -212,7 +213,7 @@ final class DexNullGameTests {
     static void catchingUsesBaitAndReleasingBringsTheMobBack(GameTestHelper helper) {
         ServerPlayer player = player(helper);
         ItemStack stack = hold(player, DeepNullTier.REDSTONE);
-        Sheep sheep = spawn(helper, EntityType.SHEEP);
+        Sheep sheep = spawn(helper, EntityTypes.SHEEP);
         sheep.setColor(DyeColor.LIME);
         click(player, sheep);
         helper.assertTrue(sheep.isAlive() && count(vault(helper, stack)) == 0, "Without Bait nothing is caught");
@@ -223,11 +224,11 @@ final class DexNullGameTests {
         helper.assertTrue(stack.get(ModComponents.DEX_LINK.get()).kinds() == 1, "The tooltip knows");
         clickFloor(helper, player, MOB);
         helper.assertTrue(count(vault(helper, stack)) == 0, "It leaves the DexNull");
-        List<Sheep> back = helper.getEntities(EntityType.SHEEP, MOB, 2.0D);
+        List<Sheep> back = helper.getEntities(EntityTypes.SHEEP, MOB, 2.0D);
         helper.assertTrue(back.size() == 1 && back.getFirst().getColor() == DyeColor.LIME, "The lime sheep is back once");
         helper.assertTrue(!back.getFirst().getUUID().equals(sheep.getUUID()), "It has an identity of its own");
         clickFloor(helper, player, MOB);
-        helper.assertTrue(helper.getEntities(EntityType.SHEEP, MOB, 2.0D).size() == 1, "An empty DexNull releases nothing");
+        helper.assertTrue(helper.getEntities(EntityTypes.SHEEP, MOB, 2.0D).size() == 1, "An empty DexNull releases nothing");
         helper.succeed();
     }
 
@@ -235,7 +236,7 @@ final class DexNullGameTests {
         ServerPlayer player = player(helper);
         ItemStack stack = hold(player, DeepNullTier.REDSTONE);
         bait(player, 20);
-        for (EntityType<? extends Mob> type : List.of(EntityType.COW, EntityType.CHICKEN, EntityType.PIG, EntityType.RABBIT)) {
+        for (EntityType<? extends Mob> type : List.of(EntityTypes.COW, EntityTypes.CHICKEN, EntityTypes.PIG, EntityTypes.RABBIT)) {
             int before = vault(helper, stack).mobs().size();
             for (int i = 0; i < 3; i++) {
                 Mob mob = spawn(helper, type);
@@ -246,10 +247,10 @@ final class DexNullGameTests {
             }
             helper.assertTrue(vault(helper, stack).mobs().size() == before + 1, "Three alike share one slot: " + type.toShortString());
         }
-        Sheep red = spawn(helper, EntityType.SHEEP);
+        Sheep red = spawn(helper, EntityTypes.SHEEP);
         red.setColor(DyeColor.RED);
         click(player, red);
-        Sheep blue = spawn(helper, EntityType.SHEEP);
+        Sheep blue = spawn(helper, EntityTypes.SHEEP);
         blue.setColor(DyeColor.BLUE);
         click(player, blue);
         helper.assertTrue(vault(helper, stack).mobs().size() == 6, "Sheep of two colours are two kinds");
@@ -260,16 +261,16 @@ final class DexNullGameTests {
         ServerPlayer player = player(helper);
         ItemStack stack = hold(player, DeepNullTier.REDSTONE);
         ItemStack bait = bait(player, 5);
-        Mob wither = spawn(helper, EntityType.WITHER);
+        Mob wither = spawn(helper, EntityTypes.WITHER);
         click(player, wither);
         helper.assertTrue(wither.isAlive(), "A boss stays");
         wither.discard();
-        TamableAnimal wolf = spawn(helper, EntityType.WOLF);
+        TamableAnimal wolf = spawn(helper, EntityTypes.WOLF);
         wolf.tame(player(helper));
         click(player, wolf);
         helper.assertTrue(wolf.isAlive(), "Another player's pet stays");
         wolf.tame(player);
-        Mob rider = spawn(helper, EntityType.CHICKEN);
+        Mob rider = spawn(helper, EntityTypes.CHICKEN);
         rider.startRiding(wolf, true, true);
         click(player, wolf);
         click(player, rider);
@@ -279,7 +280,7 @@ final class DexNullGameTests {
         click(player, wolf);
         helper.assertTrue(wolf.isRemoved() && count(vault(helper, stack)) == 1, "The player's own pet can be caught");
         clickFloor(helper, player, MOB);
-        var back = helper.getEntities(EntityType.WOLF, MOB, 2.0D);
+        var back = helper.getEntities(EntityTypes.WOLF, MOB, 2.0D);
         helper.assertTrue(back.size() == 1 && back.getFirst().getOwnerReference().getUUID().equals(player.getUUID()), "It still belongs to them");
         helper.succeed();
     }
@@ -288,14 +289,14 @@ final class DexNullGameTests {
         ServerPlayer player = player(helper);
         ItemStack stack = hold(player, DeepNullTier.REDSTONE);
         bait(player, 5);
-        Donkey donkey = spawn(helper, EntityType.DONKEY);
+        Donkey donkey = spawn(helper, EntityTypes.DONKEY);
         donkey.setTamed(true);
         donkey.getSlot(499).set(new ItemStack(Items.CHEST));
         donkey.getSlot(500).set(new ItemStack(Items.DIAMOND, 5));
         click(player, donkey);
-        helper.assertTrue(donkey.isRemoved() && helper.getEntities(EntityType.ITEM, MOB, 6.0D).isEmpty(), "Nothing drops");
+        helper.assertTrue(donkey.isRemoved() && helper.getEntities(EntityTypes.ITEM, MOB, 6.0D).isEmpty(), "Nothing drops");
         clickFloor(helper, player, MOB);
-        var back = helper.getEntities(EntityType.DONKEY, MOB, 2.0D);
+        var back = helper.getEntities(EntityTypes.DONKEY, MOB, 2.0D);
         helper.assertTrue(back.size() == 1 && back.getFirst().hasChest(), "The donkey has its chest");
         int diamonds = 0;
         for (int slot = 0; slot < 15; slot++) {
@@ -317,14 +318,14 @@ final class DexNullGameTests {
             data.putInt("test", i);
             vault.add(id("pig"), data, 1);
         }
-        Mob cow = spawn(helper, EntityType.COW);
+        Mob cow = spawn(helper, EntityTypes.COW);
         click(player, cow);
         helper.assertTrue(cow.isAlive() && bait.getCount() == 5, "No slot is free");
         ItemStack second = hold(player, DeepNullTier.REDSTONE);
         click(player, cow);
         StoredMob cows = vault(helper, second).mobs().getFirst();
         vault(helper, second).add(cows.typeId(), cows.data(), DeepNullTier.REDSTONE.perSlotCapacity() - 1);
-        Mob another = spawn(helper, EntityType.COW);
+        Mob another = spawn(helper, EntityTypes.COW);
         click(player, another);
         helper.assertTrue(another.isAlive() && cows.count() == DeepNullTier.REDSTONE.perSlotCapacity(), "A full slot stays at its limit");
         helper.succeed();
@@ -364,7 +365,7 @@ final class DexNullGameTests {
         menu.select(menu.mobs().get(1).id());
         menu.release(player, menu.mobs().get(1).id());
         menu.broadcastChanges();
-        helper.assertTrue(menu.selected().count() == 1 && helper.getEntities(EntityType.COW, DOCK, 5.0D).size() == 1, "A cow comes out");
+        helper.assertTrue(menu.selected().count() == 1 && helper.getEntities(EntityTypes.COW, DOCK, 5.0D).size() == 1, "A cow comes out");
         menu.release(player, menu.mobs().get(1).id());
         menu.release(player, 999);
         helper.assertTrue(vault.mobs().size() == 1 && vault.selected().typeId().equals(id("pig")), "The last cow frees its slot");
@@ -388,8 +389,8 @@ final class DexNullGameTests {
         ItemStack stack = worker(helper, NullUpgrade.NET, "cow", 0);
         player.setItemInHand(InteractionHand.MAIN_HAND, stack);
         ItemStack bait = bait(player, 1);
-        Mob cow = spawn(helper, EntityType.COW);
-        Mob named = spawn(helper, EntityType.COW);
+        Mob cow = spawn(helper, EntityTypes.COW);
+        Mob named = spawn(helper, EntityTypes.COW);
         named.setCustomName(net.minecraft.network.chat.Component.literal("Bessie"));
         run(helper, player, stack, NullUpgrade.NET);
         helper.assertTrue(cow.isAlive(), "By default only stored kinds are caught");
@@ -397,7 +398,7 @@ final class DexNullGameTests {
         run(helper, player, stack, NullUpgrade.NET);
         helper.assertTrue(cow.isRemoved() && bait.isEmpty(), "A stored kind is caught for a Bait");
         helper.assertTrue(named.isAlive(), "A named one is left alone");
-        Mob other = spawn(helper, EntityType.COW);
+        Mob other = spawn(helper, EntityTypes.COW);
         run(helper, player, stack, NullUpgrade.NET);
         helper.assertTrue(other.isAlive(), "Not without Bait");
         helper.succeed();
@@ -409,7 +410,7 @@ final class DexNullGameTests {
         ItemStack stack = worker(helper, NullUpgrade.NET, "cow", 1);
         player.setItemInHand(InteractionHand.MAIN_HAND, stack);
         ItemStack bait = bait(player, 2);
-        Mob cow = spawn(helper, EntityType.COW);
+        Mob cow = spawn(helper, EntityTypes.COW);
         BlockPos claimed = helper.absolutePos(MOB);
         Consumer<PlayerInteractEvent.EntityInteract> guard = event -> {
             if (event.getTarget() == cow) {
@@ -567,19 +568,19 @@ final class DexNullGameTests {
         vault(helper, dex.getStoredDeepNull()).add(id("mooshroom"), new CompoundTag(), 4);
         var deep = dock(helper, DOCK.east(), deepNull(helper, Items.AIR, 0));
         run(helper, dex, NullUpgrade.SHEAR);
-        int wool = stored(deep.createInventory(), Items.LIME_WOOL);
+        int wool = stored(deep.createInventory(), Items.WOOL.lime());
         helper.assertTrue(wool >= 4 && wool <= 12, "Four sheep give one to three wool each, got " + wool);
         helper.assertTrue(count(vault(helper, dex.getStoredDeepNull())) == 8, "The animals stay");
-        helper.assertTrue(helper.getEntities(EntityType.ITEM, DOCK, 6.0D).isEmpty(), "Nothing drops");
+        helper.assertTrue(helper.getEntities(EntityTypes.ITEM, DOCK, 6.0D).isEmpty(), "Nothing drops");
         run(helper, dex, NullUpgrade.SHEAR);
-        helper.assertTrue(stored(deep.createInventory(), Items.LIME_WOOL) >= wool + 4, "The wool grows back");
+        helper.assertTrue(stored(deep.createInventory(), Items.WOOL.lime()) >= wool + 4, "The wool grows back");
         helper.succeed();
     }
 
     static void upgradesRunOnTheirOwnInADock(GameTestHelper helper) {
         var dex = dock(helper, DOCK, worker(helper, NullUpgrade.NET, "chicken", 1));
         var deep = dock(helper, DOCK.east(), deepNull(helper, ModItems.BAIT.get(), 3));
-        spawn(helper, EntityType.CHICKEN);
+        spawn(helper, EntityTypes.CHICKEN);
         helper.succeedWhen(() -> {
             helper.assertTrue(count(vault(helper, dex.getStoredDeepNull())) == 2, "The docked Net Upgrade catches the chicken");
             helper.assertTrue(stored(deep.createInventory(), ModItems.BAIT.get()) == 2, "With Bait from the DeepNull next to it");
@@ -633,7 +634,7 @@ final class DexNullGameTests {
             var dock = dock(helper, DOCK, stack);
             player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
             player.gameMode.useItemOn(player, helper.getLevel(), ItemStack.EMPTY, InteractionHand.MAIN_HAND,
-                    new BlockHitResult(dock.getBlockPos().getCenter(), Direction.UP, dock.getBlockPos(), false));
+                    new BlockHitResult(Vec3.atCenterOf(dock.getBlockPos()), Direction.UP, dock.getBlockPos(), false));
             helper.assertTrue(player.containerMenu instanceof dev.deepdaddyttv.nullexpansion.menu.NullMenu && player.containerMenu.stillValid(player),
                     "Clicking the dock opens it: " + stack.getHoverName().getString());
             dock.setStoredDeepNull(ItemStack.EMPTY);

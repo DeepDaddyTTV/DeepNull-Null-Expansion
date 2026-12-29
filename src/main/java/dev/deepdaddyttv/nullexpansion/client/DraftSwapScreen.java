@@ -267,7 +267,7 @@ public class DraftSwapScreen extends DraftScreen {
     protected boolean clickPart(double x, double y) {
         if (back().contains(x, y)) {
             clickSound();
-            minecraft.setScreen(DraftNullScreen.list(menu, minecraft.player.getInventory(), title));
+            minecraft.gui.setScreen(DraftNullScreen.list(menu, minecraft.player.getInventory(), title));
             return true;
         }
         for (int i = 0; i < BLOCK_ROWS && usedList.first() + i < used.size(); i++) {

@@ -213,7 +213,7 @@ public class DripNullScreen extends NullScreen<DripMenu> {
 
     /** The figure stands in for the player, so it needs no name above it; the world would show one for any other player nearby. */
     static void onNameTag(RenderNameTagEvent.CanRender event) {
-        if (Minecraft.getInstance().screen instanceof DripNullScreen screen && event.getEntity() == screen.doll) {
+        if (Minecraft.getInstance().gui.screen() instanceof DripNullScreen screen && event.getEntity() == screen.doll) {
             event.setCanRender(TriState.FALSE);
         }
     }
@@ -224,6 +224,8 @@ public class DripNullScreen extends NullScreen<DripMenu> {
         }
         if (doll == null) {
             doll = new RemotePlayer(minecraft.level, minecraft.player.getGameProfile());
+            // Only entities in the world get an ID, and drawing one asks for it.
+            doll.setId(-1);
             var synced = minecraft.player.getEntityData().getNonDefaultValues();
             if (synced != null) {
                 doll.getEntityData().assignValues(synced);

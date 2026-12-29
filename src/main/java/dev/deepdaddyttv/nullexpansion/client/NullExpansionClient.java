@@ -64,7 +64,7 @@ public final class NullExpansionClient {
 
     private static void onScroll(InputEvent.MouseScrollingEvent event) {
         Minecraft minecraft = Minecraft.getInstance();
-        if (minecraft.player == null || minecraft.screen != null || !minecraft.player.isShiftKeyDown() || event.getScrollDeltaY() == 0.0D
+        if (minecraft.player == null || minecraft.gui.screen() != null || !minecraft.player.isShiftKeyDown() || event.getScrollDeltaY() == 0.0D
                 || !DeepNullConfig.isShiftScrollSelectionEnabled()
                 || !scrolls(minecraft.player.getMainHandItem().getItem())) {
             return;

@@ -102,7 +102,7 @@ public final class Potions {
     /** Whether the potion would change anything: an instant effect does, one that is already running doesn't. */
     static boolean helps(ServerPlayer player, ItemStack potion, DrinkRule rule) {
         for (MobEffectInstance effect : potion.getOrDefault(DataComponents.POTION_CONTENTS, PotionContents.EMPTY).getAllEffects()) {
-            if (effect.getEffect().value().isInstantenous()) {
+            if (effect.getEffect().value().isInstantaneous()) {
                 if (rule != DrinkRule.KEEP_ACTIVE) {
                     return true;
                 }

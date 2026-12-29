@@ -10,6 +10,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobCategory;
@@ -33,10 +34,10 @@ public final class MobLoot {
             UUID.nameUUIDFromBytes("nullexpansion:dexnull".getBytes(StandardCharsets.UTF_8)), "[DexNull]");
     /** Mobs whose head only a charged Creeper gets in Minecraft. */
     private static final Map<EntityType<?>, Item> HEADS = Map.of(
-            EntityType.ZOMBIE, Items.ZOMBIE_HEAD,
-            EntityType.SKELETON, Items.SKELETON_SKULL,
-            EntityType.CREEPER, Items.CREEPER_HEAD,
-            EntityType.PIGLIN, Items.PIGLIN_HEAD);
+            EntityTypes.ZOMBIE, Items.ZOMBIE_HEAD,
+            EntityTypes.SKELETON, Items.SKELETON_SKULL,
+            EntityTypes.CREEPER, Items.CREEPER_HEAD,
+            EntityTypes.PIGLIN, Items.PIGLIN_HEAD);
     /** What a copy keeps of the mob it is made from: its looks, and nothing it could carry. */
     private static final List<String> COPIED = List.of("Size", "size", "IsBaby", "variant", "Variant", "Type");
 

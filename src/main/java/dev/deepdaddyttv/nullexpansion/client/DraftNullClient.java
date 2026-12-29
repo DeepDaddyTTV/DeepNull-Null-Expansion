@@ -46,7 +46,7 @@ final class DraftNullClient {
     private static final IKeyConflictContext HOLDING = new IKeyConflictContext() {
         @Override
         public boolean isActive() {
-            return Minecraft.getInstance().screen == null && held() != null;
+            return Minecraft.getInstance().gui.screen() == null && held() != null;
         }
 
         @Override
@@ -169,12 +169,12 @@ final class DraftNullClient {
         }
         while (MENU_KEY.consumeClick()) {
             DraftLink link = heldLink();
-            if (minecraft.screen == null && link != null) {
+            if (minecraft.gui.screen() == null && link != null) {
                 if (link.placing().isEmpty()) {
                     act(DraftNullItem.Action.SHOW, 0);
                 }
                 if (link.builds() > 0) {
-                    minecraft.setScreen(new DraftHoldScreen());
+                    minecraft.gui.setScreen(new DraftHoldScreen());
                 }
             }
         }
@@ -240,7 +240,7 @@ final class DraftNullClient {
     private static void drawTag(GuiGraphicsExtractor graphics, DeltaTracker delta) {
         Minecraft minecraft = Minecraft.getInstance();
         DraftLink link = placing();
-        if (link == null || minecraft.options.hideGui || minecraft.screen instanceof DraftHoldScreen) {
+        if (link == null || minecraft.gui.hud.isHidden() || minecraft.gui.screen() instanceof DraftHoldScreen) {
             return;
         }
         boolean nowhere = DraftNullItem.corner(minecraft.player, link) == null;

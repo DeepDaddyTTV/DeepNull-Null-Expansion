@@ -27,7 +27,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.monster.Slime;
+import net.minecraft.world.entity.monster.cubemob.Slime;
 import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.TamableAnimal;
@@ -147,6 +147,10 @@ public final class Mobs {
             Entity entity = type.create(level, EntitySpawnReason.LOAD);
             if (!(entity instanceof Mob mob)) {
                 return null;
+            }
+            if (level.isClientSide()) {
+                // Only entities in the world get an ID there, and drawing one asks for it.
+                mob.setId(-1);
             }
             mob.load(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), placed));
             mob.setHealth(mob.getMaxHealth());

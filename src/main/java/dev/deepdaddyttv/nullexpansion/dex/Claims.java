@@ -32,7 +32,7 @@ final class Claims {
         asking.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.BAIT.get()));
         try {
             return level.mayInteract(asking, mob.blockPosition())
-                    && !NeoForge.EVENT_BUS.post(new PlayerInteractEvent.EntityInteract(asking, InteractionHand.MAIN_HAND, mob)).isCanceled();
+                    && !NeoForge.EVENT_BUS.post(new PlayerInteractEvent.EntityInteract(asking, InteractionHand.MAIN_HAND, mob, new Vec3(0.0D, mob.getBbHeight() / 2.0D, 0.0D))).isCanceled();
         } finally {
             asking.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         }

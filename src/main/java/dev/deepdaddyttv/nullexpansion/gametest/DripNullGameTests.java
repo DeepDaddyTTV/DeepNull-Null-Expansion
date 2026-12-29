@@ -31,6 +31,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.MenuProvider;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.util.FakePlayer;
 
 import java.util.function.Consumer;
@@ -54,7 +55,7 @@ final class DripNullGameTests {
                 return OptionalInt.of(1);
             }
         };
-        player.setPos(helper.absolutePos(new BlockPos(1, 1, 1)).getBottomCenter());
+        player.setPos(Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(1, 1, 1))));
         return player;
     }
 

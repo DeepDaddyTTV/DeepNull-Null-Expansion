@@ -44,7 +44,7 @@ public final class DiscSounds {
         }
         minecraft.getSoundManager().play(sound);
         if (message.elapsed() <= JOIN_AFTER_TICKS) {
-            minecraft.gui.setNowPlaying(message.song().value().description());
+            minecraft.gui.hud.setNowPlaying(message.song().value().description());
         }
     }
 

@@ -104,7 +104,7 @@ public class DexNullItem extends Item implements DockableNull, StyleableNull, Up
             BlockPos clicked = context.getClickedPos();
             boolean inside = context.getLevel().getBlockState(clicked).getCollisionShape(context.getLevel(), clicked).isEmpty();
             BlockPos target = inside ? clicked : clicked.relative(context.getClickedFace());
-            releaseSelected(player, context.getItemInHand(), target.getBottomCenter());
+            releaseSelected(player, context.getItemInHand(), Vec3.atBottomCenterOf(target));
         }
         return InteractionResult.SUCCESS_SERVER;
     }
@@ -182,7 +182,7 @@ public class DexNullItem extends Item implements DockableNull, StyleableNull, Up
     @Override
     public void dockedTick(ServerLevel level, BlockPos pos, DeepNullDockBlockEntity dock, ItemStack docked) {
         DexVault vault = DexVaults.peek(level.getServer(), docked);
-        if (vault != null && DexWork.tick(level, pos.getCenter(), vault, this, null, () -> NearbyNulls.around(dock))
+        if (vault != null && DexWork.tick(level, Vec3.atCenterOf(pos), vault, this, null, () -> NearbyNulls.around(dock))
                 && DexVaults.save(level.getServer(), docked, vault)) {
             dock.markStoredDeepNullChanged();
         }

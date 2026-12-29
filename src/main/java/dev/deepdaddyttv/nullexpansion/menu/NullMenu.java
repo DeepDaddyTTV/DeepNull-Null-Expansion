@@ -28,6 +28,7 @@ import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jspecify.annotations.Nullable;
 
@@ -221,7 +222,7 @@ public abstract class NullMenu extends AbstractContainerMenu {
             switch (action) {
                 case BACK -> {
                     if (controllerPos != null && user.level().getBlockEntity(controllerPos) instanceof NullControllerBlockEntity controller
-                            && controller.canUse(user.getUUID()) && user.distanceToSqr(controllerPos.getCenter()) <= 64.0D) {
+                            && controller.canUse(user.getUUID()) && user.distanceToSqr(Vec3.atCenterOf(controllerPos)) <= 64.0D) {
                         ControllerMenu.open(user, controller);
                     }
                 }
