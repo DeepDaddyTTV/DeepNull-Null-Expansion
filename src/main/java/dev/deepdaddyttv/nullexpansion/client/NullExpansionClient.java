@@ -1,5 +1,6 @@
 package dev.deepdaddyttv.nullexpansion.client;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import dev.deepdaddyttv.deepnullreforged.DeepNullConfig;
 import dev.deepdaddyttv.nullexpansion.desk.DeskMenu;
 import dev.deepdaddyttv.nullexpansion.dex.DexNullItem;
@@ -18,6 +19,7 @@ import net.minecraft.client.core.registries.ClientRegistries;
 import net.minecraft.client.gui.screens.inventory.MenuAccess;
 import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -40,6 +42,7 @@ import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 import java.util.List;
+import org.jetbrains.annotations.Nullable;
 
 @Mod(value = NullExpansion.MODID, dist = Dist.CLIENT)
 public final class NullExpansionClient {
@@ -126,5 +129,10 @@ public final class NullExpansionClient {
         private static <M extends AbstractContainerMenu, S extends Screen & MenuAccess<M>> void add(DeferredHolder<MenuType<?>, MenuType<M>> menu, MenuScreens.ScreenConstructor<M, S> screen) {
             TYPES.register(menu.getId().getPath(), () -> screen);
         }
+    }
+
+    /** The key mapping that alone gets this key press, or null when every mapping bound to the key does. */
+    public static @Nullable KeyMapping claimKey(InputConstants.Key key) {
+        return Minecraft.getInstance().player == null ? null : DraftNullClient.claim(key);
     }
 }
