@@ -14,6 +14,7 @@ import dev.deepdaddyttv.nullexpansion.gametest.ModGameTests;
 import dev.deepdaddyttv.nullexpansion.network.ModPayloads;
 import dev.deepdaddyttv.nullexpansion.recipe.NullUpgradeRecipe;
 import dev.deepdaddyttv.nullexpansion.registry.ModComponents;
+import dev.deepdaddyttv.nullexpansion.registry.ModFluids;
 import dev.deepdaddyttv.nullexpansion.registry.ModItems;
 import dev.deepdaddyttv.nullexpansion.registry.ModMenus;
 import dev.deepdaddyttv.nullexpansion.upgrade.Ender;
@@ -55,7 +56,9 @@ public final class NullExpansion implements ModInitializer {
         // For the DrinkNull's Auto-Brew screen.
         RecipeSynchronization.synchronizeRecipeSerializer(BrewingRecipe.SERIALIZER);
         ModComponents.COMPONENTS.register();
+        ModFluids.register();
         ModItems.ITEMS.register();
+        ModFluids.registerDispensing();
         ModItems.TABS.register();
         ModMenus.MENUS.register();
         NullUpgradeRecipe.SERIALIZERS.register();
