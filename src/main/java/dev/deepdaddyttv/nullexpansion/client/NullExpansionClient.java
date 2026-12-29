@@ -57,6 +57,7 @@ public final class NullExpansionClient implements ClientModInitializer {
         FluidRenderingRegistry.register(Milk.FLUID, new FluidModel.Unbaked(new Material(NullExpansion.id("block/milk_still")),
                 new Material(NullExpansion.id("block/milk_still")), null, null));
         DripNullClient.register();
+        LiquidXpClient.register();
         DiyNullClient.register();
         DraftNullClient.register();
         // After DeepNull has added its lines, one of which is replaced.
