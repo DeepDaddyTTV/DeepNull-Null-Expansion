@@ -1,5 +1,6 @@
 package dev.deepdaddyttv.nullexpansion.client;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import dev.deepdaddyttv.deepnullreforged.DeepNullConfig;
 import dev.deepdaddyttv.nullexpansion.desk.DeskMenu;
 import dev.deepdaddyttv.nullexpansion.dex.DexNullItem;
@@ -14,6 +15,7 @@ import dev.deepdaddyttv.nullexpansion.NullExpansion;
 import dev.deepdaddyttv.nullexpansion.registry.ModMenus;
 import dev.deepdaddyttv.nullexpansion.upgrade.Ender;
 import net.minecraft.ChatFormatting;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -31,6 +33,7 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
 
 import java.util.List;
+import org.jetbrains.annotations.Nullable;
 
 @Mod(value = NullExpansion.MODID, dist = Dist.CLIENT)
 public final class NullExpansionClient {
@@ -97,5 +100,10 @@ public final class NullExpansionClient {
             }
         }
         lines.add(at, Component.translatable("nullexpansion.ender.linked", new ItemStack(BuiltInRegistries.ITEM.getValue(target.item())).getHoverName()).withStyle(ChatFormatting.DARK_AQUA));
+    }
+
+    /** The key mapping that alone gets this key press, or null when every mapping bound to the key does. */
+    public static @Nullable KeyMapping claimKey(InputConstants.Key key) {
+        return Minecraft.getInstance().player == null ? null : DraftNullClient.claim(key);
     }
 }
