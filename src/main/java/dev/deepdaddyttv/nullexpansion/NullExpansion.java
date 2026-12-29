@@ -16,6 +16,7 @@ import dev.deepdaddyttv.nullexpansion.registry.ModComponents;
 import dev.deepdaddyttv.nullexpansion.registry.ModItems;
 import dev.deepdaddyttv.nullexpansion.registry.ModMenus;
 import dev.deepdaddyttv.nullexpansion.shelf.ShelfHandler;
+import dev.deepdaddyttv.nullexpansion.upgrade.Ender;
 import dev.deepdaddyttv.nullexpansion.upgrade.NullEnergy;
 import net.minecraft.resources.Identifier;
 import net.neoforged.bus.api.EventPriority;
@@ -48,6 +49,7 @@ public final class NullExpansion {
         // The Milk Upgrade puts milk in DampNulls, and NeoForge only has milk as a fluid when a mod asks for it.
         NeoForgeMod.enableMilkFluid();
 
+        NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, Ender::onRightClickBlock);
         NeoForge.EVENT_BUS.addListener(DexNullItem::onEntityInteract);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, MobLoot::onDrops);
         NeoForge.EVENT_BUS.addListener(DiyForms::onPlayerTick);

@@ -6,6 +6,7 @@ import dev.deepdaddyttv.deepnullreforged.block.entity.DeepNullDockBlockEntity;
 import dev.deepdaddyttv.deepnullreforged.inventory.DeepNullInventory;
 import dev.deepdaddyttv.deepnullreforged.inventory.DeepNullTier;
 import dev.deepdaddyttv.deepnullreforged.item.DeepNullItem;
+import dev.deepdaddyttv.deepnullreforged.item.EnderUpgradeItem;
 import dev.deepdaddyttv.deepnullreforged.registry.ModBlocks;
 import dev.deepdaddyttv.nullexpansion.dex.DexMenu;
 import dev.deepdaddyttv.nullexpansion.dex.DexNullItem;
@@ -28,11 +29,13 @@ import dev.deepdaddyttv.nullexpansion.NullExpansionConfig;
 import dev.deepdaddyttv.nullexpansion.registry.ModItems;
 import dev.deepdaddyttv.nullexpansion.shelf.ShelfVault;
 import dev.deepdaddyttv.nullexpansion.shelf.ShelfVaults;
+import dev.deepdaddyttv.nullexpansion.upgrade.Ender;
 import dev.deepdaddyttv.nullexpansion.upgrade.NullUpgrade;
 import dev.deepdaddyttv.nullexpansion.upgrade.UpgradableNull;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
@@ -50,6 +53,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.capabilities.Capabilities;
@@ -61,6 +65,7 @@ import net.neoforged.neoforge.transfer.energy.ItemAccessEnergyHandler;
 import net.neoforged.neoforge.transfer.item.ItemResource;
 import net.neoforged.neoforge.transfer.transaction.Transaction;
 
+import java.util.List;
 import java.util.Map;
 
 /** Every upgrade, and the Upgrades page that all Nulls share. */
@@ -427,6 +432,46 @@ final class UpgradeGameTests {
 
     // ---- Ender ----
 
+    /** Shift+right-clicks the dock the way the server does it for a real click, events included. */
+    private static void crouchClick(GameTestHelper helper, ServerPlayer player, ItemStack held) {
+        BlockPos pos = helper.absolutePos(DOCK);
+        player.setItemInHand(InteractionHand.MAIN_HAND, held);
+        player.setShiftKeyDown(true);
+        player.gameMode.useItemOn(player, helper.getLevel(), held, InteractionHand.MAIN_HAND, new BlockHitResult(pos.getCenter(), Direction.UP, pos, false));
+        player.setShiftKeyDown(false);
+    }
+
+    static void enderLinksAtEveryDock(GameTestHelper helper) {
+        ServerPlayer player = SharedGameTests.player(helper, "Linker");
+        for (var nulls : List.of(ModItems.DRIP_NULLS, ModItems.DEX_NULLS, ModItems.DEPOT_NULLS, ModItems.DRINK_NULLS, ModItems.DESK_NULLS, ModItems.DRAIN_NULLS)) {
+            ItemStack docked = of(nulls, DeepNullTier.DIAMOND);
+            dock(helper, DOCK, docked);
+            ItemStack card = card(NullUpgrade.ENDER);
+            crouchClick(helper, player, card);
+            helper.assertTrue(Ender.target(card) != null && Ender.target(card).item().equals(BuiltInRegistries.ITEM.getKey(docked.getItem())), "Linked at " + docked);
+            helper.assertTrue(player.getMainHandItem() == card && card.getCount() == 1, "The card stays in the hand at " + docked);
+        }
+        helper.succeed();
+    }
+
+    static void enderCardsStayWithOneMod(GameTestHelper helper) {
+        ServerPlayer player = SharedGameTests.player(helper, "Mixer");
+        dock(helper, DOCK, of(ModItems.DEPOT_NULLS, DeepNullTier.IRON));
+        ItemStack ours = card(NullUpgrade.ENDER);
+        crouchClick(helper, player, ours);
+        Ender.Target target = Ender.target(ours);
+        dock(helper, DOCK, deepNull(helper));
+        crouchClick(helper, player, ours);
+        helper.assertTrue(target != null && target.equals(Ender.target(ours)) && !EnderUpgradeItem.isLinked(ours), "A docked DeepNull refuses a DepotNull's card");
+        ItemStack theirs = card(NullUpgrade.ENDER);
+        crouchClick(helper, player, theirs);
+        helper.assertTrue(EnderUpgradeItem.isLinked(theirs), "It still links a new card");
+        dock(helper, DOCK, of(ModItems.DEPOT_NULLS, DeepNullTier.IRON));
+        crouchClick(helper, player, theirs);
+        helper.assertTrue(EnderUpgradeItem.isLinked(theirs) && Ender.target(theirs) == null, "And a docked DepotNull refuses a DeepNull's card");
+        helper.succeed();
+    }
+
     static void enderSharesContents(GameTestHelper helper) {
         ItemStack first = of(ModItems.DEPOT_NULLS, DeepNullTier.IRON);
         ItemStack second = of(ModItems.DEPOT_NULLS, DeepNullTier.IRON);
@@ -437,9 +482,7 @@ final class UpgradeGameTests {
         var dock = dock(helper, DOCK, first);
         ServerPlayer player = SharedGameTests.player(helper, "Ender");
         ItemStack card = card(NullUpgrade.ENDER);
-        player.setItemInHand(InteractionHand.MAIN_HAND, card);
-        player.setShiftKeyDown(true);
-        ((UpgradableNull) first.getItem()).installDocked(player, card, dock);
+        crouchClick(helper, player, card);
         helper.assertTrue(card.getCount() == 1 && ((UpgradableNull) first.getItem()).upgrade(server(helper), dock.getStoredDeepNull(), NullUpgrade.ENDER).isEmpty(), "The card is linked and stays in the hand");
         UpgradableNull item = (UpgradableNull) second.getItem();
         helper.assertFalse(((UpgradableNull) of(ModItems.DEPOT_NULLS, DeepNullTier.GOLD).getItem()).takes(NullUpgrade.ENDER, card), "Another tier refuses it");

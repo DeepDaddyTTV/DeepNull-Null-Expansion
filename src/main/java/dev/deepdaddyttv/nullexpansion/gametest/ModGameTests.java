@@ -48,6 +48,8 @@ public final class ModGameTests {
         test("upgrades/energy_charges_what_is_inside", UpgradeGameTests::energyChargesWhatIsInside);
         test("upgrades/drain_null_mends_gear", UpgradeGameTests::drainNullMendsGear);
         test("upgrades/ender_shares_contents", UpgradeGameTests::enderSharesContents);
+        test("upgrades/ender_links_at_every_dock", UpgradeGameTests::enderLinksAtEveryDock);
+        test("upgrades/ender_cards_stay_with_one_mod", UpgradeGameTests::enderCardsStayWithOneMod);
         test("upgrades/ender_shares_xp", UpgradeGameTests::enderSharesXp);
         test("upgrades/fuzzy_destroys_worn_junk", UpgradeGameTests::fuzzyDestroysWornJunk);
         test("upgrades/auto_brew_makes_potions", UpgradeGameTests::autoBrewMakesPotions);

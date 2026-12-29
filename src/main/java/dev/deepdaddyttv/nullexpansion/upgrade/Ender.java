@@ -2,6 +2,7 @@ package dev.deepdaddyttv.nullexpansion.upgrade;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import dev.deepdaddyttv.deepnullreforged.block.entity.DeepNullDockBlockEntity;
 import dev.deepdaddyttv.deepnullreforged.inventory.DisabledItems;
 import dev.deepdaddyttv.deepnullreforged.item.EnderUpgradeItem;
 import dev.deepdaddyttv.nullexpansion.registry.ModComponents;
@@ -13,10 +14,13 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemStackTemplate;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.UUID;
@@ -72,13 +76,25 @@ public final class Ender {
     static Component link(MinecraftServer server, ItemStack stack, ItemStack card) {
         // A card that a DeepNull uses may be the only way to the items on it.
         if (EnderUpgradeItem.isLinked(card)) {
-            return Component.translatable("nullexpansion.ender.used_by_deepnull");
+            return Component.translatable("nullexpansion.ender.used_by_other");
         }
         if (target(card) == null && DisabledItems.isDisabled(card)) {
             return Component.translatable("nullexpansion.ender.disabled");
         }
         write(server, stack, card);
         return Component.translatable("nullexpansion.ender.linked", stack.getItem().getName(stack));
+    }
+
+    /** Keeps a docked DeepNull from linking a card that a Null of this mod uses, or the card would be on both and work in only one. */
+    public static void onRightClickBlock(PlayerInteractEvent.RightClickBlock event) {
+        if (event.getEntity().isShiftKeyDown() && target(event.getItemStack()) != null
+                && event.getLevel().getBlockEntity(event.getPos()) instanceof DeepNullDockBlockEntity dock && dock.hasStoredDeepNull()) {
+            event.setCanceled(true);
+            event.setCancellationResult(InteractionResult.FAIL);
+            if (event.getEntity() instanceof ServerPlayer player) {
+                player.sendOverlayMessage(Component.translatable("nullexpansion.ender.used_by_other"));
+            }
+        }
     }
 
     private static void write(MinecraftServer server, ItemStack stack, ItemStack card) {

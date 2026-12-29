@@ -407,7 +407,7 @@
   "nullexpansion.upgrade.wrong_tier": "%s doesn't work in a %s",
   "nullexpansion.ender.linked": "Linked to %s",
   "nullexpansion.ender.disabled": "Ender Upgrades are turned off here",
-  "nullexpansion.ender.used_by_deepnull": "This Ender Upgrade is already used by another kind of Null",
+  "nullexpansion.ender.used_by_other": "This Ender Upgrade is already used by another kind of Null",
   "nullexpansion.dex.message.hostile": "%s is hostile. The DexNull needs a Danger Upgrade to catch it",
   "nullexpansion.dex.farm_above": "Farm above",
   "nullexpansion.dex.farm_above.tooltip": "Harvests this mob while more than this many are stored, and keeps the rest. Shift for bigger steps.",
