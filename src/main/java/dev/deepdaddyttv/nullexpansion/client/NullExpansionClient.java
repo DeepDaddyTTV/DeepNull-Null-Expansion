@@ -1,5 +1,6 @@
 package dev.deepdaddyttv.nullexpansion.client;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import com.google.common.collect.Multimaps;
 import dev.deepdaddyttv.deepnullreforged.DeepNullConfig;
 import dev.deepdaddyttv.nullexpansion.compat.PayloadRegistrar;
@@ -26,6 +27,7 @@ import net.fabricmc.fabric.api.client.render.fluid.v1.FluidRenderingRegistry;
 import net.fabricmc.fabric.api.event.Event;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.screens.MenuScreens;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.block.FluidModel;
 import net.minecraft.client.resources.model.sprite.Material;
@@ -40,6 +42,7 @@ import net.minecraft.world.item.ItemStack;
 
 import java.util.List;
 import java.util.Map;
+import org.jetbrains.annotations.Nullable;
 
 public final class NullExpansionClient implements ClientModInitializer {
     private static final Identifier LATE = NullExpansion.id("late");
@@ -127,5 +130,10 @@ public final class NullExpansionClient implements ClientModInitializer {
             }
         }
         lines.add(at, Component.translatable("nullexpansion.ender.linked", new ItemStack(BuiltInRegistries.ITEM.getValue(target.item())).getHoverName()).withStyle(ChatFormatting.DARK_AQUA));
+    }
+
+    /** The key mapping that alone gets this key press, or null when every mapping bound to the key does. */
+    public static @Nullable KeyMapping claimKey(InputConstants.Key key) {
+        return Minecraft.getInstance().player == null ? null : DraftNullClient.claim(key);
     }
 }
