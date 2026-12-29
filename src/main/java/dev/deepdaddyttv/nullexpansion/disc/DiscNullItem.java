@@ -3,6 +3,7 @@ package dev.deepdaddyttv.nullexpansion.disc;
 import dev.deepdaddyttv.deepnullreforged.block.entity.DeepNullDockBlockEntity;
 import dev.deepdaddyttv.deepnullreforged.inventory.DeepNullTier;
 import dev.deepdaddyttv.nullexpansion.NullExpansionConfig;
+import dev.deepdaddyttv.nullexpansion.item.FrameColors;
 import dev.deepdaddyttv.nullexpansion.menu.NullPlace;
 import dev.deepdaddyttv.nullexpansion.registry.ModComponents;
 import dev.deepdaddyttv.nullexpansion.shelf.Shelf;
@@ -37,6 +38,11 @@ public class DiscNullItem extends ShelfNullItem {
 
     public DiscNullItem(DeepNullTier tier, Properties properties) {
         super(tier, properties);
+    }
+
+    @Override
+    public int styleFrameColor(ItemStack stack) {
+        return FrameColors.DISC;
     }
 
     @Override

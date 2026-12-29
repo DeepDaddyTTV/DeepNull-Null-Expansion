@@ -5,6 +5,7 @@ import dev.deepdaddyttv.deepnullreforged.api.StyleableNull;
 import dev.deepdaddyttv.deepnullreforged.block.entity.DeepNullDockBlockEntity;
 import dev.deepdaddyttv.deepnullreforged.inventory.DeepNullTier;
 import dev.deepdaddyttv.nullexpansion.NullExpansionConfig;
+import dev.deepdaddyttv.nullexpansion.item.FrameColors;
 import dev.deepdaddyttv.nullexpansion.menu.NullPlace;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -41,6 +42,11 @@ public class DrainNullItem extends Item implements DockableNull, StyleableNull {
     @Override
     public DeepNullTier styleTier(ItemStack stack) {
         return tier;
+    }
+
+    @Override
+    public int styleFrameColor(ItemStack stack) {
+        return FrameColors.DRAIN;
     }
 
     /** In XP points. */

@@ -6,6 +6,7 @@ import dev.deepdaddyttv.deepnullreforged.block.DeepNullDockBlock;
 import dev.deepdaddyttv.deepnullreforged.block.entity.DeepNullDockBlockEntity;
 import dev.deepdaddyttv.deepnullreforged.inventory.DeepNullTier;
 import dev.deepdaddyttv.nullexpansion.NullExpansionConfig;
+import dev.deepdaddyttv.nullexpansion.item.FrameColors;
 import dev.deepdaddyttv.nullexpansion.menu.NullPlace;
 import dev.deepdaddyttv.nullexpansion.network.ModPayloads;
 import dev.deepdaddyttv.nullexpansion.registry.ModComponents;
@@ -62,6 +63,11 @@ public class DraftNullItem extends Item implements DockableNull, StyleableNull {
     @Override
     public DeepNullTier styleTier(ItemStack stack) {
         return tier;
+    }
+
+    @Override
+    public int styleFrameColor(ItemStack stack) {
+        return FrameColors.DRAFT;
     }
 
     // ---- limits ----

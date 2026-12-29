@@ -84,16 +84,16 @@ def plain(text):
 
 
 def stage_models():
-    """Writes model/<kind>.json for viewer.js: the DeepNull's own model with this mod's glass."""
+    """Writes model/<kind>.json for viewer.js: the DeepNull's own model with this mod's frames and glass."""
     dest = OUT / "model"
     dest.mkdir()
-    shutil.copy(SITE / "deepnull/frame.png", dest)
     elements = json.loads((SITE / "deepnull/deep_null.json").read_text())["elements"]
     for kind, _, _ in NULLS:
         glass = [f"{kind}_glass_{t}.png" for t in TIERS]
-        for name in glass:
+        frame = f"{kind}_frame.png"
+        for name in (frame, *glass):
             shutil.copy(TEX / name, dest)
-        spec = {"elements": elements, "textures": {"0": "frame.png", "1": glass[0]}, "translucent": ["1"],
+        spec = {"elements": elements, "textures": {"0": frame, "1": glass[0]}, "translucent": ["1"],
                 "tiers": {"key": "1", "names": TIERS, "urls": glass}}
         (dest / f"{kind}.json").write_text(json.dumps(spec))
 

@@ -3,6 +3,7 @@ package dev.deepdaddyttv.nullexpansion.desk;
 import dev.deepdaddyttv.deepnullreforged.block.entity.DeepNullDockBlockEntity;
 import dev.deepdaddyttv.deepnullreforged.inventory.DeepNullTier;
 import dev.deepdaddyttv.nullexpansion.NullExpansionConfig;
+import dev.deepdaddyttv.nullexpansion.item.FrameColors;
 import dev.deepdaddyttv.nullexpansion.menu.NullPlace;
 import dev.deepdaddyttv.nullexpansion.registry.ModComponents;
 import dev.deepdaddyttv.nullexpansion.shelf.Shelf;
@@ -32,6 +33,11 @@ import java.util.function.Consumer;
 public class DeskNullItem extends ShelfNullItem {
     public DeskNullItem(DeepNullTier tier, Properties properties) {
         super(tier, properties);
+    }
+
+    @Override
+    public int styleFrameColor(ItemStack stack) {
+        return FrameColors.DESK;
     }
 
     public static boolean makesBooks(DeepNullTier tier) {

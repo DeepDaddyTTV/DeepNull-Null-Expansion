@@ -3,6 +3,7 @@ package dev.deepdaddyttv.nullexpansion.depot;
 import dev.deepdaddyttv.deepnullreforged.block.entity.DeepNullDockBlockEntity;
 import dev.deepdaddyttv.deepnullreforged.inventory.DeepNullTier;
 import dev.deepdaddyttv.nullexpansion.NullExpansionConfig;
+import dev.deepdaddyttv.nullexpansion.item.FrameColors;
 import dev.deepdaddyttv.nullexpansion.menu.NullPlace;
 import dev.deepdaddyttv.nullexpansion.registry.ModComponents;
 import dev.deepdaddyttv.nullexpansion.shelf.ShelfLink;
@@ -28,6 +29,11 @@ import java.util.function.Consumer;
 public class DepotNullItem extends ShelfNullItem {
     public DepotNullItem(DeepNullTier tier, Properties properties) {
         super(tier, properties);
+    }
+
+    @Override
+    public int styleFrameColor(ItemStack stack) {
+        return FrameColors.DEPOT;
     }
 
     @Override

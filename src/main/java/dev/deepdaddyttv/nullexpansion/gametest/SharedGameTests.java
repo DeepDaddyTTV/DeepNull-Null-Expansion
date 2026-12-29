@@ -2,6 +2,7 @@ package dev.deepdaddyttv.nullexpansion.gametest;
 
 import com.mojang.authlib.GameProfile;
 import dev.deepdaddyttv.deepnullreforged.api.DockableNull;
+import dev.deepdaddyttv.deepnullreforged.api.StyleableNull;
 import dev.deepdaddyttv.deepnullreforged.block.entity.DeepNullDockBlockEntity;
 import dev.deepdaddyttv.deepnullreforged.block.entity.NullWorkbenchBlockEntity;
 import dev.deepdaddyttv.deepnullreforged.inventory.DeepNullInventory;
@@ -38,6 +39,11 @@ import net.minecraft.world.item.crafting.ShapedRecipe;
 import net.minecraft.world.phys.BlockHitResult;
 import net.neoforged.neoforge.common.util.FakePlayer;
 
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.UncheckedIOException;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -114,6 +120,44 @@ final class SharedGameTests {
     }
 
     /** The Workbench colours and trims these Nulls like a DeepNull, and the style stays through tier upgrades and transforming. */
+    static void everyKindHasItsOwnFrame(GameTestHelper helper) {
+        Set<Integer> frames = new HashSet<>();
+        for (DeepNullTier tier : DeepNullTier.values()) {
+            for (Item item : BuiltInRegistries.ITEM) {
+                String name = BuiltInRegistries.ITEM.getKey(item).getPath();
+                if (!(item instanceof StyleableNull) || !name.endsWith("_null_" + tier.ordinalId()) || !(item instanceof DockableNull)) {
+                    continue;
+                }
+                ItemStack stack = new ItemStack(item);
+                var fresh = DeepNullInventory.readStyleRenderData(stack);
+                frames.add(fresh.frameColor());
+                DeepNullInventory.writeAddOnStyle(stack, fresh.frameColor(), 0x123456, NullTrimPattern.NONE, NullTrimPattern.DEFAULT_COLOR);
+                helper.assertTrue(DeepNullInventory.readStyleRenderData(stack).frameColor() == fresh.frameColor(), name + " keeps its frame when only the glass is coloured");
+                helper.assertTrue(looksLike(name.substring(0, name.indexOf("_null_")), fresh.frameColor()), name + " has the same frame before and after colouring");
+            }
+        }
+        helper.assertTrue(frames.size() == 9 && !frames.contains(DeepNullInventory.DEFAULT_DEEPNULL_FRAME_COLOR), "Nine kinds, nine frames, got " + frames.size());
+        helper.succeed();
+    }
+
+    /** Whether the frame's picture is DeepNull's greyscale frame in this tint. */
+    private static boolean looksLike(String kind, int tint) {
+        try (InputStream frame = NullExpansion.class.getResourceAsStream("/assets/nullexpansion/textures/item/" + kind + "_frame.png");
+             InputStream grey = DeepNullInventory.class.getResourceAsStream("/assets/deepnullreforged/textures/item/deepnull/frame_greyscale.png")) {
+            BufferedImage picture = ImageIO.read(frame);
+            BufferedImage base = ImageIO.read(grey);
+            for (int shift = 0; shift <= 16; shift += 8) {
+                int expected = (base.getRGB(3, 3) & 0xFF) * (tint >> shift & 0xFF) / 255;
+                if (Math.abs((picture.getRGB(3, 3) >> shift & 0xFF) - expected) > 1) {
+                    return false;
+                }
+            }
+            return true;
+        } catch (IOException broken) {
+            throw new UncheckedIOException(broken);
+        }
+    }
+
     static void everyNullCanBeStyled(GameTestHelper helper) {
         BlockPos pos = new BlockPos(2, 1, 2);
         var player = player(helper, "Stylist");

@@ -2,6 +2,7 @@ package dev.deepdaddyttv.nullexpansion.drink;
 
 import dev.deepdaddyttv.deepnullreforged.inventory.DeepNullTier;
 import dev.deepdaddyttv.nullexpansion.NullExpansionConfig;
+import dev.deepdaddyttv.nullexpansion.item.FrameColors;
 import dev.deepdaddyttv.nullexpansion.menu.NullPlace;
 import dev.deepdaddyttv.nullexpansion.registry.ModComponents;
 import dev.deepdaddyttv.nullexpansion.shelf.Shelf;
@@ -38,6 +39,11 @@ public class DrinkNullItem extends ShelfNullItem {
 
     public DrinkNullItem(DeepNullTier tier, Properties properties) {
         super(tier, properties);
+    }
+
+    @Override
+    public int styleFrameColor(ItemStack stack) {
+        return FrameColors.DRINK;
     }
 
     @Override
