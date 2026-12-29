@@ -463,10 +463,10 @@ public class DrinkNullScreen extends SplitScreen<DrinkMenu> {
             return false;
         }
         if (hasRule(selected.item()) && ruleButton().contains(x, y)) {
-            return press(DrinkMenu.BUTTON_RULE);
+            return press(menu.on(DrinkMenu.BUTTON_RULE));
         }
         if (useButton().contains(x, y)) {
-            return press(DrinkMenu.BUTTON_USE);
+            return press(menu.on(DrinkMenu.BUTTON_USE));
         }
         if (takeButton().contains(x, y)) {
             clickSound();

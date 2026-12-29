@@ -116,6 +116,11 @@ public class DiyMenu extends NullMenu {
         return Math.clamp(data.get(DATA_SELECTED), 0, toolSlots - 1);
     }
 
+    @Override
+    protected int subject() {
+        return selected();
+    }
+
     public ItemStack selectedTool() {
         return getSlot(selected()).getItem();
     }
@@ -146,20 +151,21 @@ public class DiyMenu extends NullMenu {
     }
 
     @Override
-    public boolean clickMenuButton(Player clicker, int button) {
+    public boolean clickMenuButton(Player clicker, int sent) {
         if (!(clicker instanceof ServerPlayer serverPlayer) || vault == null) {
             return false;
         }
+        int button = button(sent);
         if (button == BUTTON_REOPEN) {
             open(serverPlayer, place);
             return true;
         }
-        if (button == BUTTON_OWN_MOD && ToolMatch.hasOwnMod(selectedTool())) {
+        if (button == BUTTON_OWN_MOD && isCurrent(sent) && ToolMatch.hasOwnMod(selectedTool())) {
             vault.setOwnMod(selected(), !vault.ownMod(selected()));
             save();
             return true;
         }
-        if (button == BUTTON_TRANSFORM && canTransform()) {
+        if (button == BUTTON_TRANSFORM && isCurrent(sent) && canTransform()) {
             int inventorySlot = lockedSlot();
             ItemStack diyNull = place.stack();
             int slot = selected();

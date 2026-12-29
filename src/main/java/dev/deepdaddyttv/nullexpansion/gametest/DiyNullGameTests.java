@@ -432,7 +432,7 @@ final class DiyNullGameTests {
 
         menu.clickMenuButton(player, DiyMenu.BUTTON_SELECT);
         helper.assertTrue(menu.selected() == 0 && menu.selectedTool().is(Items.IRON_AXE), "Selecting works");
-        menu.clickMenuButton(player, DiyMenu.BUTTON_TRANSFORM);
+        menu.clickMenuButton(player, menu.on(DiyMenu.BUTTON_TRANSFORM));
         helper.assertTrue(holds(player, Items.IRON_AXE) && player.containerMenu == player.inventoryMenu, "Transform closes the screen with the axe in hand");
         helper.assertTrue(!menu.stillValid(player), "The old screen is no longer valid");
         helper.succeed();

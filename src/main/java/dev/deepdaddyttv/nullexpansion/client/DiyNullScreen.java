@@ -171,10 +171,10 @@ public class DiyNullScreen extends NullScreen<DiyMenu> {
             return press(DiyMenu.BUTTON_REOPEN);
         }
         if (transform().contains(x, y)) {
-            return !menu.canTransform() || press(DiyMenu.BUTTON_TRANSFORM);
+            return !menu.canTransform() || press(menu.on(DiyMenu.BUTTON_TRANSFORM));
         }
         if (ownMod().contains(x, y) && ToolMatch.hasOwnMod(menu.selectedTool()) && !menu.selectedTool().isEmpty()) {
-            return press(DiyMenu.BUTTON_OWN_MOD);
+            return press(menu.on(DiyMenu.BUTTON_OWN_MOD));
         }
         // The first click on a tool selects it, the next one picks it up.
         for (int slot = 0; slot < menu.slots.size() && menu.getSlot(slot) instanceof DiyMenu.ToolSlot toolSlot; slot++) {

@@ -193,6 +193,12 @@ public class DripMenu extends NullMenu {
         return data.get(DATA_WORN);
     }
 
+    /** Another player with the same docked DripNull can select or wear a loadout too. */
+    @Override
+    protected int subject() {
+        return selected() << 5 | worn() + 1;
+    }
+
     public int secondsLeft() {
         return data.get(DATA_SECONDS);
     }
@@ -259,10 +265,11 @@ public class DripMenu extends NullMenu {
     // ---- actions ----
 
     @Override
-    public boolean clickMenuButton(Player clicker, int button) {
+    public boolean clickMenuButton(Player clicker, int sent) {
         if (!(clicker instanceof ServerPlayer serverPlayer) || vault == null) {
             return false;
         }
+        int button = button(sent);
         if (button >= BUTTON_SELECT && button < BUTTON_SELECT + names.size()) {
             DripTimer.cancel(clicker);
             vault.select(button - BUTTON_SELECT);
@@ -270,6 +277,9 @@ public class DripMenu extends NullMenu {
             return true;
         }
         if (button >= BUTTON_PART && button < BUTTON_PART + Loadout.Part.values().length) {
+            if (!isCurrent(sent)) {
+                return false;
+            }
             report(serverPlayer, DripSwap.togglePart(serverPlayer, vault, vault.selected(), Loadout.Part.values()[button - BUTTON_PART]));
             save();
             return true;
@@ -287,6 +297,9 @@ public class DripMenu extends NullMenu {
         if (button == BUTTON_WEAR) {
             if (DripTimer.cancel(clicker)) {
                 return true;
+            }
+            if (!isCurrent(sent)) {
+                return false;
             }
             if (vault.worn() < 0 && vault.loadout(vault.selected()).hasNothingToWear()) {
                 // Nothing moves: the gear already on the player becomes this loadout, so there is nothing to wait for.

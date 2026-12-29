@@ -184,6 +184,6 @@ public class DiscNullScreen extends SplitScreen<DiscMenu> {
         if (skipButton(true).contains(x, y)) {
             return press(DiscMenu.BUTTON_NEXT);
         }
-        return menu.selected() != null && playButton().contains(x, y) && press(DiscMenu.BUTTON_PLAY);
+        return menu.selected() != null && playButton().contains(x, y) && press(menu.on(DiscMenu.BUTTON_PLAY));
     }
 }

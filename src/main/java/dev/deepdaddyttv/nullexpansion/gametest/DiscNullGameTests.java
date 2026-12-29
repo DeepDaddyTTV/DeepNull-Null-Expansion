@@ -189,7 +189,7 @@ final class DiscNullGameTests {
         DiscMenu menu = (DiscMenu) player.containerMenu;
         menu.clickMenuButton(player, DiscMenu.BUTTON_NEXT);
         helper.assertTrue(DiscPlayback.of(vault) == null && vault.selected().item().is(DISCS[1]), "Next only selects while nothing plays");
-        menu.clickMenuButton(player, DiscMenu.BUTTON_PLAY);
+        menu.clickMenuButton(player, menu.on(DiscMenu.BUTTON_PLAY));
         menu.clickMenuButton(player, DiscMenu.BUTTON_PREVIOUS);
         menu.clickMenuButton(player, DiscMenu.BUTTON_PREVIOUS);
         helper.assertTrue(plays(vault, DISCS[3]), "Previous goes round at the start of the list");
@@ -200,7 +200,7 @@ final class DiscNullGameTests {
         menu.clickMenuButton(player, DiscMenu.BUTTON_HEARD);
         DiscSettings all = new DiscSettings(true, true, true);
         helper.assertTrue(vault.discs().equals(all) && menu.settings().equals(all), "The three settings are on");
-        menu.clickMenuButton(player, DiscMenu.BUTTON_PLAY);
+        menu.clickMenuButton(player, menu.on(DiscMenu.BUTTON_PLAY));
         helper.assertTrue(DiscPlayback.of(vault) == null, "Stop");
         var ops = helper.getLevel().registryAccess().createSerializationContext(JsonOps.INSTANCE);
         ShelfVault loaded = ShelfVault.CODEC.parse(ops, ShelfVault.CODEC.encodeStart(ops, vault).getOrThrow()).getOrThrow();

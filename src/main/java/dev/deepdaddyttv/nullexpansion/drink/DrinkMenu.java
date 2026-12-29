@@ -61,16 +61,17 @@ public class DrinkMenu extends SplitMenu {
     }
 
     @Override
-    public boolean clickMenuButton(Player clicker, int button) {
+    public boolean clickMenuButton(Player clicker, int sent) {
         if (!(clicker instanceof ServerPlayer serverPlayer) || vault == null || serverPlayer.isSpectator() || !stillValid(clicker)) {
             return false;
         }
+        int button = button(sent);
         Shelf.Entry selected = vault.selected();
         if (button == BUTTON_REOPEN) {
             open(serverPlayer, place);
             return true;
         }
-        if (selected == null) {
+        if (selected == null || !isCurrent(sent)) {
             return false;
         }
         boolean drinkable = Potions.isDrinkable(selected.item().toStack(1));

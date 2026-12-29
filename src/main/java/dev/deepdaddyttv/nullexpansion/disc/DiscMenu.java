@@ -106,11 +106,12 @@ public class DiscMenu extends SplitMenu {
     }
 
     @Override
-    public boolean clickMenuButton(Player clicker, int button) {
+    public boolean clickMenuButton(Player clicker, int sent) {
         if (!(clicker instanceof ServerPlayer serverPlayer) || vault == null || serverPlayer.isSpectator() || !stillValid(clicker)) {
             return false;
         }
         DiscSettings settings = vault.discs();
+        int button = button(sent);
         switch (button) {
             case BUTTON_REOPEN -> {
                 open(serverPlayer, place);
@@ -118,7 +119,7 @@ public class DiscMenu extends SplitMenu {
             }
             case BUTTON_PLAY -> {
                 Shelf.Entry selected = vault.selected();
-                if (selected == null) {
+                if (selected == null || !isCurrent(sent)) {
                     return false;
                 }
                 DiscNullItem.playOrStop(vault, selected, source());

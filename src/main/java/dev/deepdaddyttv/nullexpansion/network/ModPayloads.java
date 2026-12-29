@@ -128,12 +128,12 @@ public final class ModPayloads {
             }
         });
         registrar.playToServer(RenameBuild.TYPE, RenameBuild.STREAM_CODEC, (payload, context) -> {
-            if (context.player().containerMenu instanceof DraftMenu menu && menu.containerId == payload.containerId() && menu.stillValid(context.player())) {
+            if (context.player().containerMenu instanceof DraftMenu menu && menu.containerId == payload.containerId() && menu.stillValid(context.player()) && menu.subject() == payload.revision()) {
                 menu.rename(payload.build(), payload.name());
             }
         });
         registrar.playToServer(SwapBlocks.TYPE, SwapBlocks.STREAM_CODEC, (payload, context) -> {
-            if (context.player().containerMenu instanceof DraftMenu menu && menu.containerId == payload.containerId() && menu.stillValid(context.player())) {
+            if (context.player().containerMenu instanceof DraftMenu menu && menu.containerId == payload.containerId() && menu.stillValid(context.player()) && menu.subject() == payload.revision()) {
                 BuiltInRegistries.BLOCK.getOptional(payload.to()).ifPresent(block -> menu.swap(payload.from(), block));
             }
         });
@@ -150,7 +150,7 @@ public final class ModPayloads {
         registrar.playToClient(BuildData.TYPE, BuildData.STREAM_CODEC, (payload, context) -> ClientBuilds.receive(payload.part()));
         registrar.playToClient(DraftList.TYPE, DraftList.STREAM_CODEC, (payload, context) -> {
             if (context.player().containerMenu instanceof DraftMenu menu && menu.containerId == payload.containerId()) {
-                menu.receive(payload.builds(), payload.selected(), payload.canUndo());
+                menu.receive(payload.revision(), payload.builds(), payload.selected(), payload.canUndo());
             }
         });
         registrar.playToClient(DraftNotice.TYPE, DraftNotice.STREAM_CODEC, (payload, context) -> {
@@ -336,10 +336,11 @@ public final class ModPayloads {
     }
 
     /** A new name for one of the open DraftNull's builds. */
-    public record RenameBuild(int containerId, int build, String name) implements CustomPacketPayload {
+    public record RenameBuild(int containerId, int revision, int build, String name) implements CustomPacketPayload {
         public static final Type<RenameBuild> TYPE = new Type<>(NullExpansion.id("rename_build"));
         public static final StreamCodec<ByteBuf, RenameBuild> STREAM_CODEC = StreamCodec.composite(
                 ByteBufCodecs.VAR_INT, RenameBuild::containerId,
+                ByteBufCodecs.VAR_INT, RenameBuild::revision,
                 ByteBufCodecs.VAR_INT, RenameBuild::build,
                 ByteBufCodecs.stringUtf8(BuildRef.MAX_NAME), RenameBuild::name,
                 RenameBuild::new);
@@ -351,10 +352,11 @@ public final class ModPayloads {
     }
 
     /** Turns a block of the selected build into another. The first one can be from a missing mod. */
-    public record SwapBlocks(int containerId, Identifier from, Identifier to) implements CustomPacketPayload {
+    public record SwapBlocks(int containerId, int revision, Identifier from, Identifier to) implements CustomPacketPayload {
         public static final Type<SwapBlocks> TYPE = new Type<>(NullExpansion.id("swap_blocks"));
         public static final StreamCodec<ByteBuf, SwapBlocks> STREAM_CODEC = StreamCodec.composite(
                 ByteBufCodecs.VAR_INT, SwapBlocks::containerId,
+                ByteBufCodecs.VAR_INT, SwapBlocks::revision,
                 Identifier.STREAM_CODEC, SwapBlocks::from,
                 Identifier.STREAM_CODEC, SwapBlocks::to,
                 SwapBlocks::new);
@@ -407,10 +409,11 @@ public final class ModPayloads {
     }
 
     /** The builds of an open DraftNull. */
-    public record DraftList(int containerId, List<BuildRef> builds, int selected, boolean canUndo) implements CustomPacketPayload {
+    public record DraftList(int containerId, int revision, List<BuildRef> builds, int selected, boolean canUndo) implements CustomPacketPayload {
         public static final Type<DraftList> TYPE = new Type<>(NullExpansion.id("draft_list"));
         public static final StreamCodec<ByteBuf, DraftList> STREAM_CODEC = StreamCodec.composite(
                 ByteBufCodecs.VAR_INT, DraftList::containerId,
+                ByteBufCodecs.VAR_INT, DraftList::revision,
                 BuildRef.STREAM_CODEC.apply(ByteBufCodecs.list()), DraftList::builds,
                 ByteBufCodecs.VAR_INT, DraftList::selected,
                 ByteBufCodecs.BOOL, DraftList::canUndo,

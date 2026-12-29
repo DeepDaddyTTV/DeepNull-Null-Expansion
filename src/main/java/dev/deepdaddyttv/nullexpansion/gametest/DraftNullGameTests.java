@@ -1,8 +1,10 @@
 package dev.deepdaddyttv.nullexpansion.gametest;
 
 import com.mojang.serialization.JsonOps;
+import dev.deepdaddyttv.deepnullreforged.block.entity.DeepNullDockBlockEntity;
 import dev.deepdaddyttv.deepnullreforged.inventory.DeepNullInventory;
 import dev.deepdaddyttv.deepnullreforged.inventory.DeepNullTier;
+import dev.deepdaddyttv.deepnullreforged.registry.ModBlocks;
 import dev.deepdaddyttv.nullexpansion.draft.BlueprintItem;
 import dev.deepdaddyttv.nullexpansion.draft.Build;
 import dev.deepdaddyttv.nullexpansion.draft.BuildCodes;
@@ -16,6 +18,7 @@ import dev.deepdaddyttv.nullexpansion.draft.DraftNullItem;
 import dev.deepdaddyttv.nullexpansion.draft.DraftPlacing;
 import dev.deepdaddyttv.nullexpansion.draft.DraftVault;
 import dev.deepdaddyttv.nullexpansion.draft.DraftVaults;
+import dev.deepdaddyttv.nullexpansion.menu.NullPlace;
 import dev.deepdaddyttv.nullexpansion.registry.ModComponents;
 import dev.deepdaddyttv.nullexpansion.registry.ModItems;
 import net.minecraft.core.BlockPos;
@@ -548,7 +551,7 @@ final class DraftNullGameTests {
             menu.swap(Identifier.withDefaultNamespace("oak_planks"), Blocks.WATER);
             helper.assertTrue(after.equals(vault(helper, stack).selected()), "Water isn't a block to build with");
             menu.rename(0, "  Cabin ");
-            menu.clickMenuButton(player, DraftMenu.BUTTON_UNDO);
+            menu.clickMenuButton(player, menu.on(DraftMenu.BUTTON_UNDO));
             menu.broadcastChanges();
             helper.assertTrue(menu.selected().equals(before.named("Cabin")) && !menu.canUndo(), "Undo keeps the new name");
         }
@@ -608,6 +611,44 @@ final class DraftNullGameTests {
         helper.succeed();
     }
 
+    /** Two players with the same docked DraftNull open. */
+    static void twoPlayersDeleteOneBuild(GameTestHelper helper) {
+        ItemStack stack = draft(DeepNullTier.EMERALD);
+        BuildRef hut = store(helper, stack, "Hut", hut(helper));
+        BuildRef line = store(helper, stack, "Line", copied(helper, new Vec3i(4, 1, 1), corner -> helper.setBlock(corner, Blocks.STONE)));
+        BuildRef copy = store(helper, stack, "Line", copied(helper, new Vec3i(4, 1, 1), corner -> helper.setBlock(corner, Blocks.STONE)));
+        helper.setBlock(new BlockPos(1, 1, 1), ModBlocks.DEEP_NULL_DOCK.get());
+        var dock = helper.getBlockEntity(new BlockPos(1, 1, 1), DeepNullDockBlockEntity.class);
+        dock.setStoredDeepNull(stack);
+        DraftVault vault = vault(helper, dock.getStoredDeepNull());
+        ServerPlayer first = SharedGameTests.player(helper, "First");
+        ServerPlayer second = SharedGameTests.player(helper, "Second");
+        for (ServerPlayer player : List.of(first, second)) {
+            player.snapTo(dock.getBlockPos().getCenter());
+            DraftMenu.open(player, new NullPlace.Docked(dock, null));
+            menu(player).broadcastChanges();
+        }
+        int delete = menu(first).on(DraftMenu.BUTTON_DELETE);
+        helper.assertTrue(delete == menu(second).on(DraftMenu.BUTTON_DELETE), "Both see the same");
+        menu(first).clickMenuButton(first, delete);
+        menu(second).clickMenuButton(second, delete);
+        helper.assertTrue(vault.builds().equals(List.of(hut, line)), "Only one is deleted, even with an equal one next to it: " + vault.builds() + copy);
+
+        Identifier stone = Identifier.withDefaultNamespace("stone");
+        menu(first).swap(stone, Blocks.DIRT);
+        menu(first).broadcastChanges();
+        helper.assertTrue(menu(first).canUndo(), "The first player can undo the swap");
+        menu(second).clickMenuButton(second, DraftMenu.BUTTON_SELECT);
+        menu(first).broadcastChanges();
+        menu(first).clickMenuButton(first, menu(first).on(DraftMenu.BUTTON_UNDO));
+        helper.assertTrue(!menu(first).canUndo() && vault.builds().getFirst().equals(hut), "Undo leaves the build the other player selected alone");
+        menu(second).clickMenuButton(second, DraftMenu.BUTTON_SELECT + 1);
+        menu(first).broadcastChanges();
+        menu(first).clickMenuButton(first, menu(first).on(DraftMenu.BUTTON_UNDO));
+        helper.assertTrue(vault.builds().equals(List.of(hut, line)), "With the swapped build selected it works again");
+        helper.succeed();
+    }
+
     static void deletedBuildsLeaveThePreview(GameTestHelper helper) {
         ItemStack stack = draft(DeepNullTier.REDSTONE);
         ServerPlayer player = holding(helper, stack);
@@ -616,7 +657,7 @@ final class DraftNullGameTests {
         DraftMenu menu = opened(helper, player);
         menu.rename(0, "Shed");
         helper.assertTrue(stack.get(ModComponents.DRAFT_LINK.get()).placing().orElseThrow().name().equals("Shed"), "The preview has the new name");
-        menu.clickMenuButton(player, DraftMenu.BUTTON_DELETE);
+        menu.clickMenuButton(player, menu.on(DraftMenu.BUTTON_DELETE));
         menu.broadcastChanges();
         helper.assertTrue(menu.builds().isEmpty() && stack.get(ModComponents.DRAFT_LINK.get()).placing().isEmpty(), "Gone from both");
         helper.succeed();

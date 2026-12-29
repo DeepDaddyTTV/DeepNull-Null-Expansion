@@ -59,6 +59,9 @@ public abstract class NullMenu extends AbstractContainerMenu {
                 Info::new);
     }
 
+    private static final int BUTTON_BITS = 10;
+    private static final int SUBJECTS = 0xFFFFF;
+
     protected final Player player;
     /** Where the Null is; only the server knows. */
     protected final @Nullable NullPlace place;
@@ -66,6 +69,28 @@ public abstract class NullMenu extends AbstractContainerMenu {
     private final DeepNullTier tier;
     private final int lockedSlot;
     private final NullLayout layout;
+
+    /**
+     * What the buttons change, such as the selected item, as a number both sides know. Players with the same docked Null
+     * open share the selection, so a click also tells the server what the player saw.
+     */
+    protected int subject() {
+        return 0;
+    }
+
+    /** The number to send for a button that only counts for what is shown right now. */
+    public final int on(int button) {
+        return button | (subject() & SUBJECTS) << BUTTON_BITS;
+    }
+
+    protected static int button(int sent) {
+        return sent & (1 << BUTTON_BITS) - 1;
+    }
+
+    /** Whether the player saw what the server has now. */
+    protected final boolean isCurrent(int sent) {
+        return sent >>> BUTTON_BITS == (subject() & SUBJECTS);
+    }
 
     protected NullMenu(MenuType<?> type, int containerId, Inventory inventory, DeepNullTier tier, int lockedSlot, @Nullable NullPlace place, NullLayout layout) {
         super(type, containerId);

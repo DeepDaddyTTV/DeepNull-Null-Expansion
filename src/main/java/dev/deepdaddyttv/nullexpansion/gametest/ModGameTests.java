@@ -182,6 +182,7 @@ public final class ModGameTests {
         test("draft_null/swapping_needs_diamond", DraftNullGameTests::swappingNeedsDiamond);
         test("draft_null/missing_blocks_can_be_swapped", DraftNullGameTests::missingBlocksCanBeSwapped);
         test("draft_null/the_held_menu_moves_the_preview", DraftNullGameTests::theHeldMenuMovesThePreview);
+        test("draft_null/two_players_delete_one_build", DraftNullGameTests::twoPlayersDeleteOneBuild);
         test("draft_null/deleted_builds_leave_the_preview", DraftNullGameTests::deletedBuildsLeaveThePreview);
         test("draft_null/builds_are_saved", DraftNullGameTests::buildsAreSaved);
     }

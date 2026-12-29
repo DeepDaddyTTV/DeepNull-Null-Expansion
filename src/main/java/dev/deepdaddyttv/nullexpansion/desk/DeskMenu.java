@@ -143,6 +143,23 @@ public class DeskMenu extends ShelfMenu {
                 .map(view -> new Choice(view, Books.enchantment(view.item()), view.note() & 0xFF)).toList();
     }
 
+    /** Making a book is about the chosen enchantments. */
+    @Override
+    protected int subject() {
+        int chosen = 0;
+        if (vault == null) {
+            for (Choice choice : choices()) {
+                chosen = 31 * chosen + choice.view.id() * 256 + choice.level;
+            }
+        } else {
+            for (var choice : vault.desk().chosen().entrySet()) {
+                Shelf.Entry entry = vault.shelf().entry(choice.getKey());
+                chosen = entry == null ? chosen : 31 * chosen + entry.id() * 256 + choice.getValue();
+            }
+        }
+        return chosen;
+    }
+
     public long cost() {
         return choices().stream().mapToLong(choice -> Books.cost(choice.enchantment, choice.level, costPerLevel)).sum();
     }
@@ -201,15 +218,16 @@ public class DeskMenu extends ShelfMenu {
     }
 
     @Override
-    public boolean clickMenuButton(Player clicker, int button) {
+    public boolean clickMenuButton(Player clicker, int sent) {
         if (!(clicker instanceof ServerPlayer serverPlayer) || vault == null || serverPlayer.isSpectator() || !stillValid(clicker)) {
             return false;
         }
+        int button = button(sent);
         if (button == BUTTON_REOPEN) {
             open(serverPlayer, place);
             return true;
         }
-        return button == BUTTON_WITHDRAW && makesBooks() && withdraw(serverPlayer);
+        return button == BUTTON_WITHDRAW && isCurrent(sent) && makesBooks() && withdraw(serverPlayer);
     }
 
     private boolean withdraw(ServerPlayer payer) {

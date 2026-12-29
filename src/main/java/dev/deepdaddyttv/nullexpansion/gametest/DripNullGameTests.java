@@ -299,23 +299,23 @@ final class DripNullGameTests {
         toggle(helper, player, vault);
         DripMenu menu = openMenu(player, DripMenu.View.LOADOUT);
         int armor = DripMenu.BUTTON_PART + Loadout.Part.ARMOR.ordinal();
-        menu.clickMenuButton(player, armor);
+        menu.clickMenuButton(player, menu.on(armor));
         toggle(helper, player, vault);
         helper.assertTrue(player.getInventory().getItem(HELMET).isEmpty() && vault.loadout(0).get(HELMET).is(Items.IRON_HELMET), "Armor is off, so it stays stored");
         put(player, HELMET, Items.GOLDEN_HELMET);
-        menu.clickMenuButton(player, armor);
+        menu.clickMenuButton(player, menu.on(armor));
         helper.assertTrue(has(player, HELMET, Items.GOLDEN_HELMET) && vault.returned(0).is(Items.IRON_HELMET), "The stored helmet has no free slot, so it is returned");
         helper.succeed();
     }
 
     static void changeWaitsAndMovingCancels(GameTestHelper helper) {
         ServerPlayer player = player(helper);
-        ItemStack stack = giveNull(player, DeepNullTier.REDSTONE);
+        ItemStack stack = giveNull(player, DeepNullTier.LAPIS);
         DripVault vault = DripVaults.open(player, stack);
         vault.loadout(0).set(0, new ItemStack(Items.IRON_SWORD));
         DripMenu menu = openMenu(player, DripMenu.View.LOADOUT);
         var event = new net.neoforged.neoforge.event.tick.PlayerTickEvent.Post(player);
-        menu.clickMenuButton(player, DripMenu.BUTTON_WEAR);
+        menu.clickMenuButton(player, menu.on(DripMenu.BUTTON_WEAR));
         for (int i = 0; i < DripTimer.TICKS - 1; i++) {
             DripTimer.onPlayerTick(event);
         }
@@ -323,7 +323,13 @@ final class DripNullGameTests {
         player.setPos(player.position().add(1, 0, 0));
         DripTimer.onPlayerTick(event);
         helper.assertTrue(vault.worn() == -1 && DripTimer.secondsLeft(player) == 0, "Moving cancels it");
-        menu.clickMenuButton(player, DripMenu.BUTTON_WEAR);
+        menu.clickMenuButton(player, menu.on(DripMenu.BUTTON_WEAR));
+        ServerPlayer other = player(helper);
+        menu.clickMenuButton(other, DripMenu.BUTTON_SELECT + 1);
+        DripTimer.onPlayerTick(event);
+        helper.assertTrue(DripTimer.secondsLeft(player) == 0, "So does another player who selects another loadout");
+        menu.clickMenuButton(other, DripMenu.BUTTON_SELECT);
+        menu.clickMenuButton(player, menu.on(DripMenu.BUTTON_WEAR));
         for (int i = 0; i < DripTimer.TICKS; i++) {
             DripTimer.onPlayerTick(event);
         }

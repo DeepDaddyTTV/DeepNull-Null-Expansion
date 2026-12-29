@@ -368,10 +368,10 @@ public class DripNullScreen extends NullScreen<DripMenu> {
         }
         for (Loadout.Part part : Loadout.Part.values()) {
             if (part(part).contains(x, y)) {
-                return DripMenu.BUTTON_PART + part.ordinal();
+                return menu.on(DripMenu.BUTTON_PART + part.ordinal());
             }
         }
-        return wear().contains(x, y) ? DripMenu.BUTTON_WEAR : -1;
+        return wear().contains(x, y) ? menu.on(DripMenu.BUTTON_WEAR) : -1;
     }
 
     /** A view's own tab goes back to the loadouts. */

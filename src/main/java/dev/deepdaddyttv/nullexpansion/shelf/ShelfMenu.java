@@ -79,6 +79,16 @@ public abstract class ShelfMenu extends NullMenu {
         return views.get(selected);
     }
 
+    /** The selected kind. */
+    @Override
+    protected int subject() {
+        if (vault == null) {
+            return selected + 1;
+        }
+        Shelf.Entry entry = vault.selected();
+        return entry == null ? 0 : entry.id() + 1;
+    }
+
     public int total() {
         return views.values().stream().mapToInt(ShelfView::count).sum();
     }

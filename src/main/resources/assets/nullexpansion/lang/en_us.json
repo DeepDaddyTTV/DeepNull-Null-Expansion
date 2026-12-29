@@ -423,7 +423,7 @@
   "nullexpansion.dex.work.no_room": "No room for the drops",
   "nullexpansion.depot.lists": "Filter",
   "nullexpansion.depot.destroyed": "Destroyed",
-  "nullexpansion.depot.destroyed.tooltip": "Items like these are destroyed instead of stored, whatever their damage and enchantments.",
+  "nullexpansion.depot.destroyed.tooltip": "Worn copies of these are destroyed instead of stored when hoppers or pipes bring them. The first one, and enchanted or named ones, are kept.",
   "nullexpansion.drink.rule.throw": "Throw it for me",
   "nullexpansion.drink.rule.at_monster": "At monsters",
   "nullexpansion.drink.rule.at_monster.tooltip": "At a monster within 8 blocks that is after you, unless it would hit a player, a pet or a villager.",

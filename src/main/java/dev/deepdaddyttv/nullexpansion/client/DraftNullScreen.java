@@ -53,8 +53,10 @@ public class DraftNullScreen extends DraftScreen {
     private boolean opened;
     private @Nullable EditBox nameBox;
     private int renamed = -1;
+    private @Nullable BuildRef renaming;
     /** The build whose Delete button was clicked once. */
     private @Nullable BuildRef deleting;
+    private int deletingAt;
     private @Nullable Build countedBuild;
     private List<Needed> needed = List.of();
     private int ticks;
@@ -154,13 +156,22 @@ public class DraftNullScreen extends DraftScreen {
             opened = true;
             buildList.show(shown().indexOf(menu.selectedIndex()));
         }
+        if (renamed >= 0 && (renamed >= menu.builds().size() || !menu.builds().get(renamed).equals(renaming))) {
+            // Another player changed the list.
+            renamed = menu.builds().indexOf(renaming);
+            if (renamed < 0) {
+                removeWidget(nameBox);
+                nameBox = null;
+                setFocused(null);
+            }
+        }
         BuildRef selected = menu.selected();
         Build build = selected == null ? null : ClientBuilds.get(selected.id());
         if (build != countedBuild || ++ticks % 10 == 0) {
             countedBuild = build;
             needed = build == null ? List.of() : countNeeded(minecraft.player, build);
         }
-        if (deleting != null && !deleting.equals(selected)) {
+        if (deleting != null && deletingAt != menu.subject()) {
             deleting = null;
         }
     }
@@ -335,10 +346,11 @@ public class DraftNullScreen extends DraftScreen {
             if (deleting == null) {
                 clickSound();
                 deleting = menu.selected();
+                deletingAt = menu.subject();
                 return true;
             }
             deleting = null;
-            return press(DraftMenu.BUTTON_DELETE);
+            return press(menu.on(DraftMenu.BUTTON_DELETE));
         }
         deleting = null;
         if (selected && rename().contains(x, y)) {
@@ -420,6 +432,7 @@ public class DraftNullScreen extends DraftScreen {
         buildList.show(place);
         Box row = build(place - buildList.first());
         renamed = menu.selectedIndex();
+        renaming = menu.selected();
         nameBox = textBox(new Box(row.x() + 24, row.y() - 1, 80, 13), Component.translatable("nullexpansion.draft.rename"), menu.selected().name(), text -> {
         });
         nameBox.setTextColor(listTextColor());
@@ -433,7 +446,7 @@ public class DraftNullScreen extends DraftScreen {
         }
         String name = nameBox.getValue().strip();
         if (!name.isEmpty() && renamed < menu.builds().size() && !name.equals(menu.builds().get(renamed).name())) {
-            ClientPacketDistributor.sendToServer(new ModPayloads.RenameBuild(menu.containerId, renamed, name));
+            ClientPacketDistributor.sendToServer(new ModPayloads.RenameBuild(menu.containerId, menu.subject(), renamed, name));
         }
         removeWidget(nameBox);
         nameBox = null;

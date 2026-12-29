@@ -286,7 +286,7 @@ public class DeskMakingScreen extends DeskScreen {
             }
         }
         if (withdraw().contains(x, y)) {
-            return missing() != null || press(DeskMenu.BUTTON_WITHDRAW);
+            return missing() != null || press(menu.on(DeskMenu.BUTTON_WITHDRAW));
         }
         return super.clickPart(x, y);
     }

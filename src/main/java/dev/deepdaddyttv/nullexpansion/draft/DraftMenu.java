@@ -34,6 +34,7 @@ import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.function.IntSupplier;
 import java.util.List;
+import java.util.UUID;
 
 /** A DraftNull's screen: its builds, the In and Out slots for Blueprints, and swapping blocks. */
 public class DraftMenu extends NullMenu {
@@ -60,6 +61,8 @@ public class DraftMenu extends NullMenu {
     private int sentRevision = -1;
     /** What the selected build was before each swap. */
     private final Deque<BuildRef> undo = new ArrayDeque<>();
+    /** The build that the last swap or undo here made. Another player can have selected or changed another since. */
+    private @Nullable UUID swapped;
     private final BuildParts upload = new BuildParts();
     /** The client hides the slots while blocks are swapped. */
     private boolean slotsShown = true;
@@ -67,6 +70,7 @@ public class DraftMenu extends NullMenu {
     // What the client was last told
     private List<BuildRef> builds = List.of();
     private int selected;
+    private int listRevision;
     private boolean canUndo;
     private Component notice = Component.empty();
     private int notices;
@@ -183,10 +187,17 @@ public class DraftMenu extends NullMenu {
         notices++;
     }
 
-    public void receive(List<BuildRef> newBuilds, int newSelected, boolean newCanUndo) {
+    public void receive(int revision, List<BuildRef> newBuilds, int newSelected, boolean newCanUndo) {
+        listRevision = revision;
         builds = newBuilds;
         selected = newSelected;
         canUndo = newCanUndo;
+    }
+
+    /** The version of the list, so that deleting and the like never hit a build the player hasn't seen selected. */
+    @Override
+    public int subject() {
+        return vault == null ? listRevision : vault.revision();
     }
 
     /** A docked DraftNull has no hand to place from. */
@@ -248,11 +259,15 @@ public class DraftMenu extends NullMenu {
             copyToPaper();
             if (sentRevision != vault.revision()) {
                 sentRevision = vault.revision();
-                receive(List.copyOf(vault.builds()), vault.selectedIndex(), !undo.isEmpty());
-                send(new ModPayloads.DraftList(containerId, builds, selected, canUndo));
+                receive(sentRevision, List.copyOf(vault.builds()), vault.selectedIndex(), canUndoNow());
+                send(new ModPayloads.DraftList(containerId, sentRevision, builds, selected, canUndo));
             }
         }
         super.broadcastChanges();
+    }
+
+    private boolean canUndoNow() {
+        return !undo.isEmpty() && vault.selected() != null && vault.selected().id().equals(swapped);
     }
 
     // ---- ports ----
@@ -364,6 +379,9 @@ public class DraftMenu extends NullMenu {
         if (build != null) {
             BuildRef after = Builds.save(server(), before.name(), build.swap(from, to));
             if (!after.id().equals(before.id())) {
+                if (!before.id().equals(swapped)) {
+                    undo.clear();
+                }
                 undo.push(before);
                 if (undo.size() > MAX_UNDO) {
                     undo.removeLast();
@@ -376,6 +394,7 @@ public class DraftMenu extends NullMenu {
     /** Puts another version in the selected build's place, also in the preview. */
     private void change(BuildRef after) {
         BuildRef before = vault.selected();
+        swapped = after.id();
         vault.replace(vault.selectedIndex(), after);
         DraftLink link = place.stack().get(ModComponents.DRAFT_LINK.get());
         if (link.placing().filter(before::equals).isPresent()) {
@@ -385,10 +404,11 @@ public class DraftMenu extends NullMenu {
     }
 
     @Override
-    public boolean clickMenuButton(Player clicker, int button) {
+    public boolean clickMenuButton(Player clicker, int sent) {
         if (!(clicker instanceof ServerPlayer serverPlayer) || vault == null) {
             return false;
         }
+        int button = button(sent);
         if (button == BUTTON_REOPEN) {
             open(serverPlayer, place);
             return true;
@@ -403,14 +423,14 @@ public class DraftMenu extends NullMenu {
         switch (button) {
             case BUTTON_IMPORT -> importBlueprint();
             case BUTTON_DELETE -> {
-                if (build != null) {
+                if (build != null && isCurrent(sent)) {
                     undo.clear();
                     vault.remove(vault.selectedIndex());
                     save();
                 }
             }
             case BUTTON_UNDO -> {
-                if (!undo.isEmpty()) {
+                if (canUndoNow() && isCurrent(sent)) {
                     // The build may have been renamed since.
                     change(undo.pop().named(build.name()));
                 }

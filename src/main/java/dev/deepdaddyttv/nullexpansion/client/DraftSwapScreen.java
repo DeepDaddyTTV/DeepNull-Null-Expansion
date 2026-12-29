@@ -283,11 +283,11 @@ public class DraftSwapScreen extends DraftScreen {
             }
         }
         if (menu.canUndo() && undo().contains(x, y)) {
-            return press(DraftMenu.BUTTON_UNDO);
+            return press(menu.on(DraftMenu.BUTTON_UNDO));
         }
         if (canSwapNow() && swap().contains(x, y)) {
             clickSound();
-            ClientPacketDistributor.sendToServer(new ModPayloads.SwapBlocks(menu.containerId, from, BuiltInRegistries.BLOCK.getKey(to)));
+            ClientPacketDistributor.sendToServer(new ModPayloads.SwapBlocks(menu.containerId, menu.subject(), from, BuiltInRegistries.BLOCK.getKey(to)));
             return true;
         }
         return false;
