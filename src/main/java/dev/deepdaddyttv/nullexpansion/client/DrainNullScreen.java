@@ -1,5 +1,6 @@
 package dev.deepdaddyttv.nullexpansion.client;
 
+import dev.deepdaddyttv.deepnullreforged.DeepNullReforged;
 import dev.deepdaddyttv.nullexpansion.drain.DrainMenu;
 import dev.deepdaddyttv.nullexpansion.drain.PlayerXp;
 import dev.deepdaddyttv.nullexpansion.NullExpansion;
@@ -9,6 +10,7 @@ import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Inventory;
 
 import java.util.List;
@@ -16,9 +18,17 @@ import java.util.Locale;
 
 /** The DrainNull's tank, with buttons to move levels in and out. */
 public class DrainNullScreen extends NullScreen<DrainMenu> {
-    private static final Identifier LIQUID = NullExpansion.id("textures/gui/liquid_xp.png");
-    private static final int LIQUID_SIZE = 16;
-
+    private static final Identifier LIQUID = NullExpansion.id("liquid_xp");
+    private static final int LIQUID_SIZE = 32;
+    private static final int TANK_SPRITE = 18;
+    /** The first tank on DeepNull's sheets for the Legacy theme, with the dark brackets around it. */
+    private static final int SHEET_X = 7;
+    private static final int SHEET_Y = 17;
+    private static final int SHEET_WIDTH = 20;
+    /** The corners of that tank, brackets and glints included. What is between them gets as long as it has to be. */
+    private static final int CORNER_X = 9;
+    private static final int CORNER_Y = 11;
+    private static final int LEGACY_TANK_FILL = 0xFF1F1F1F;
 
     public DrainNullScreen(DrainMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title, menu.layout().width(false), menu.inventoryY() + 4 * menu.layout().pitch() + (menu.layout().isLegacy() ? 8 : 11),
@@ -93,25 +103,61 @@ public class DrainNullScreen extends NullScreen<DrainMenu> {
         super.extractContents(graphics, mouseX, mouseY, partialTick);
     }
 
+    /** The tank of the DampNull, in every theme, but wider. */
     private void drawTank(GuiGraphicsExtractor graphics) {
         Box tank = tank();
-        well(graphics, tank);
+        if (theme.isLegacy()) {
+            graphics.fill(tank.x(), tank.y(), tank.x() + tank.width(), tank.y() + tank.height(), LEGACY_TANK_FILL);
+            drawLiquid(graphics, tank);
+            drawLegacyGlass(graphics, new Box(tank.x() - 1, tank.y() - 1, tank.width() + 2, tank.height() + 2));
+            return;
+        }
+        // The marks and Vanilla's glint would repeat across a tank that is wider than theirs.
+        int part = Math.min(TANK_SPRITE, tank.width());
+        theme.blit(graphics, "tank_back", tank.x(), tank.y(), tank.width(), tank.height());
+        drawLiquid(graphics, tank);
+        theme.blit(graphics, "tank_gauge", tank.x() + tank.width() - part, tank.y() + 1, part, tank.height() - 2);
+        theme.blit(graphics, "tank_glass", tank.x(), tank.y(), theme.isVanillaStyle() ? part : tank.width(), tank.height());
+    }
+
+    private void drawLiquid(GuiGraphicsExtractor graphics, Box tank) {
+        long points = menu.drain().points();
+        if (points <= 0) {
+            return;
+        }
+        int inside = tank.height() - 2;
+        int filled = (int) Math.clamp(inside * points / Math.max(1, menu.capacity()), 1, inside);
         int left = tank.x() + 1;
         int right = tank.x() + tank.width() - 1;
         int bottom = tank.y() + tank.height() - 1;
-        int inside = tank.height() - 2;
-        long points = menu.drain().points();
-        int filled = points == 0 ? 0 : (int) Math.clamp(inside * points / Math.max(1, menu.capacity()), 1, inside);
-        for (int y = 0; y < filled; y += LIQUID_SIZE) {
-            int height = Math.min(LIQUID_SIZE, filled - y);
-            for (int x = left; x < right; x += LIQUID_SIZE) {
-                graphics.blit(RenderPipelines.GUI_TEXTURED, LIQUID, x, bottom - y - height, 0, LIQUID_SIZE - height, Math.min(LIQUID_SIZE, right - x), height, LIQUID_SIZE, LIQUID_SIZE);
+        int tiles = Mth.positiveCeilDiv(filled, LIQUID_SIZE) * LIQUID_SIZE;
+        graphics.enableScissor(left, bottom - filled, right, bottom);
+        graphics.blitSprite(RenderPipelines.GUI_TEXTURED, LIQUID, left, bottom - tiles, right - left, tiles);
+        graphics.disableScissor();
+        graphics.fill(left, bottom - filled, right, bottom - filled + 1, 0xA0E4FF9C);
+    }
+
+    private void drawLegacyGlass(GuiGraphicsExtractor graphics, Box box) {
+        Identifier sheet = DeepNullReforged.id("textures/gui/dampnullscreen" + menu.tier().ordinalId() + "_tank.png");
+        int sheetHeight = switch (menu.tier()) {
+            case REDSTONE -> 29;
+            case LAPIS -> 50;
+            case IRON -> 71;
+            case GOLD -> 45;
+            case DIAMOND -> 56;
+            case EMERALD, CREATIVE -> 60;
+        };
+        int[] x = {0, CORNER_X, box.width() - CORNER_X, box.width()};
+        int[] y = {0, CORNER_Y, box.height() - CORNER_Y, box.height()};
+        int[] u = {0, CORNER_X, SHEET_WIDTH - CORNER_X, SHEET_WIDTH};
+        int[] v = {0, CORNER_Y, sheetHeight - CORNER_Y, sheetHeight};
+        for (int row = 0; row < 3; row++) {
+            for (int column = 0; column < 3; column++) {
+                if (row != 1 || column != 1) {
+                    graphics.blit(RenderPipelines.GUI_TEXTURED, sheet, box.x() + x[column], box.y() + y[row], SHEET_X + u[column], SHEET_Y + v[row],
+                            x[column + 1] - x[column], y[row + 1] - y[row], u[column + 1] - u[column], v[row + 1] - v[row], 256, 256);
+                }
             }
-        }
-        int markColor = theme.isLegacy() ? legacyOutline() : theme.isReimagined() ? theme.accentColor() : theme.isDark() ? 0xFF8A8A8A : 0xFF373737;
-        for (int i = 1; i < 8; i++) {
-            int y = tank.y() + tank.height() * i / 8;
-            graphics.fill(right - (i % 2 == 0 ? 11 : 6), y, right, y + 1, markColor);
         }
     }
 
