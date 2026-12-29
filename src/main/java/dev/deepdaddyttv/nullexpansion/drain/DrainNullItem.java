@@ -22,15 +22,14 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.item.component.TooltipDisplay;
+import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemUtils;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
-import net.neoforged.neoforge.transfer.access.ItemAccess;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.function.Consumer;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -72,9 +71,15 @@ public class DrainNullItem extends Item implements DockableNull, StyleableNull, 
     }
 
     @Override
-    public InteractionResult use(Level level, Player user, InteractionHand hand) {
+    public InteractionResultHolder<ItemStack> use(Level level, Player user, InteractionHand hand) {
+        // The hand is asked afterwards, since the click can change what it holds.
+        InteractionResult result = click(level, user, hand);
+        return new InteractionResultHolder<>(result, user.getItemInHand(hand));
+    }
+
+    private InteractionResult click(Level level, Player user, InteractionHand hand) {
         if (user instanceof ServerPlayer player) {
-            DrainMenu.open(player, new NullPlace.Held(player, hand == InteractionHand.MAIN_HAND ? player.getInventory().getSelectedSlot() : Inventory.SLOT_OFFHAND));
+            DrainMenu.open(player, new NullPlace.Held(player, hand == InteractionHand.MAIN_HAND ? player.getInventory().selected : Inventory.SLOT_OFFHAND));
         }
         return InteractionResult.SUCCESS;
     }
@@ -91,7 +96,10 @@ public class DrainNullItem extends Item implements DockableNull, StyleableNull, 
             return installDocked(player, held, dock);
         }
         if (player instanceof ServerPlayer) {
-            LiquidXp.empty(ItemAccess.forPlayerInteraction(player, hand), DrainTank.of(dock, null));
+            ItemStack emptied = LiquidXp.empty(held, DrainTank.of(dock, null));
+            if (emptied != null) {
+                player.setItemInHand(hand, ItemUtils.createFilledResult(held, player, emptied));
+            }
         }
         return InteractionResult.SUCCESS;
     }
@@ -165,7 +173,13 @@ public class DrainNullItem extends Item implements DockableNull, StyleableNull, 
 
     /** The Mend Upgrade: repairs what its owner wears and holds with the stored XP. */
     @Override
-    public void inventoryTick(ItemStack stack, ServerLevel level, Entity holder, @Nullable EquipmentSlot slot) {
+    public void inventoryTick(ItemStack stack, Level level, Entity holder, int slot, boolean selected) {
+        if (level instanceof ServerLevel serverLevel) {
+            carriedTick(stack, serverLevel, holder);
+        }
+    }
+
+    private void carriedTick(ItemStack stack, ServerLevel level, Entity holder) {
         if (level.getGameTime() % 10 == 0) {
             Drain.refresh(stack);
         }
@@ -226,10 +240,10 @@ public class DrainNullItem extends Item implements DockableNull, StyleableNull, 
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> builder, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> builder, TooltipFlag flag) {
         long points = Drain.of(stack).points();
-        builder.accept(Component.translatable("nullexpansion.drain.tooltip.levels", String.format("%,d", PlayerXp.levelForPoints(points))).withStyle(ChatFormatting.GREEN));
-        builder.accept(Component.translatable("nullexpansion.drain.amount", String.format("%,d", points), String.format("%,d", capacity())).withStyle(ChatFormatting.GRAY));
-        builder.accept(Component.translatable("nullexpansion.shelf.tooltip.open").withStyle(ChatFormatting.DARK_GRAY));
+        builder.add(Component.translatable("nullexpansion.drain.tooltip.levels", String.format("%,d", PlayerXp.levelForPoints(points))).withStyle(ChatFormatting.GREEN));
+        builder.add(Component.translatable("nullexpansion.drain.amount", String.format("%,d", points), String.format("%,d", capacity())).withStyle(ChatFormatting.GRAY));
+        builder.add(Component.translatable("nullexpansion.shelf.tooltip.open").withStyle(ChatFormatting.DARK_GRAY));
     }
 }

@@ -1,12 +1,13 @@
 package dev.deepdaddyttv.nullexpansion.dex;
 
+import dev.deepdaddyttv.nullexpansion.compat.MoreCodecs;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 
 import java.util.List;
 
@@ -16,7 +17,7 @@ import java.util.List;
  * @param look   the data that changes how the mob looks, for its picture
  * @param limits what the Farm and Duplicator Upgrades do with it
  */
-public record MobView(int id, Identifier type, int count, Component name, List<Row> rows, CompoundTag look, Limits limits) {
+public record MobView(int id, ResourceLocation type, int count, Component name, List<Row> rows, CompoundTag look, Limits limits) {
     /**
      * @param farmAbove how many Farm leaves, 0 for off
      * @param copyUpTo  how many Duplicator makes, 0 for off
@@ -40,9 +41,9 @@ public record MobView(int id, Identifier type, int count, Component name, List<R
                 Row::new);
     }
 
-    public static final StreamCodec<RegistryFriendlyByteBuf, MobView> STREAM_CODEC = StreamCodec.composite(
+    public static final StreamCodec<RegistryFriendlyByteBuf, MobView> STREAM_CODEC = MoreCodecs.composite(
             ByteBufCodecs.VAR_INT, MobView::id,
-            Identifier.STREAM_CODEC, MobView::type,
+            ResourceLocation.STREAM_CODEC, MobView::type,
             ByteBufCodecs.VAR_INT, MobView::count,
             ComponentSerialization.STREAM_CODEC, MobView::name,
             Row.STREAM_CODEC.apply(ByteBufCodecs.list()), MobView::rows,

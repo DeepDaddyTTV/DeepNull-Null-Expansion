@@ -7,9 +7,15 @@
     "aba"
   ],
   "key": {
-    "a": "minecraft:netherite_ingot",
-    "b": "deepnullreforged:deep_null_panel_5",
-    "c": "minecraft:armor_stand"
+    "a": {
+      "item": "minecraft:netherite_ingot"
+    },
+    "b": {
+      "item": "deepnullreforged:deep_null_panel_5"
+    },
+    "c": {
+      "item": "minecraft:armor_stand"
+    }
   },
   "result": {
     "id": "nullexpansion:drip_null_5",

@@ -5,11 +5,10 @@ import dev.deepdaddyttv.deepnullreforged.client.DeepNullCountFormatter;
 import dev.deepdaddyttv.nullexpansion.draft.BuildRef;
 import dev.deepdaddyttv.nullexpansion.draft.DraftLink;
 import dev.deepdaddyttv.nullexpansion.draft.DraftNullItem;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import dev.deepdaddyttv.deepnullreforged.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.Vec3i;
 import net.minecraft.network.chat.CommonComponents;
@@ -117,12 +116,13 @@ class DraftHoldScreen extends Screen {
 
     /** The game stays as it is behind the menu. */
     @Override
-    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+    public void render(GuiGraphics raw, int mouseX, int mouseY, float partialTick) {
+        super.render(raw, mouseX, mouseY, partialTick);
+        GuiGraphicsExtractor graphics = new GuiGraphicsExtractor(raw);
         DraftLink link = DraftNullClient.placing();
         if (link == null) {
             return;
@@ -139,7 +139,7 @@ class DraftHoldScreen extends Screen {
         for (boolean next : new boolean[]{false, true}) {
             Button button = cycle(next);
             soft(graphics, button, true, mouseX, mouseY);
-            graphics.centeredText(font, next ? ">" : "<", button.x + 7, button.y + 7, 0xFFFFFFFF);
+            graphics.centeredText(font, Component.literal(next ? ">" : "<"), button.x + 7, button.y + 7, 0xFFFFFFFF);
         }
         centred(graphics, build.name(), x + LEFT_WIDTH / 2, y + 7);
         centred(graphics, build.sizeText(), x + LEFT_WIDTH / 2, y + 18);
@@ -182,10 +182,10 @@ class DraftHoldScreen extends Screen {
             for (boolean more : new boolean[]{false, true}) {
                 Button button = move(axis, more);
                 soft(graphics, button, anchored, mouseX, mouseY);
-                graphics.centeredText(font, more ? "+" : "-", button.x + 9, top + 5, color);
+                graphics.centeredText(font, Component.literal(more ? "+" : "-"), button.x + 9, top + 5, color);
             }
             graphics.fill(x + 44, top, x + LEFT_WIDTH - 24, top + 17, 0x90000000);
-            graphics.centeredText(font, Integer.toString(values[axis]), x + 69, top + 5, color);
+            graphics.centeredText(font, Component.literal(Integer.toString(values[axis])), x + 69, top + 5, color);
         }
         line(graphics, Component.translatable(anchored ? "nullexpansion.draft.menu.shift" : "nullexpansion.draft.menu.first"), x + 6, y + 81, 0xFFFFFFFF);
         line(graphics, Component.translatable("nullexpansion.draft.menu.close", DraftNullClient.MENU_KEY.getTranslatedKeyMessage()), x + 6, y + 95, 0xFFFFFFFF);
@@ -218,13 +218,13 @@ class DraftHoldScreen extends Screen {
     // ---- input ----
 
     @Override
-    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-        Button button = event.button() == 0 ? buttonAt(event.x(), event.y()) : null;
+    public boolean mouseClicked(double x, double y, int pressed) {
+        Button button = pressed == 0 ? buttonAt(x, y) : null;
         if (button == null) {
-            return super.mouseClicked(event, doubleClick);
+            return super.mouseClicked(x, y, pressed);
         }
         minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
-        DraftNullClient.act(button.action, event.hasShiftDown() ? button.amount * 5 : button.amount);
+        DraftNullClient.act(button.action, hasShiftDown() ? button.amount * 5 : button.amount);
         if (button.action == DraftNullItem.Action.STOP) {
             onClose();
         }
@@ -235,7 +235,7 @@ class DraftHoldScreen extends Screen {
     @Override
     public void tick() {
         InputConstants.Key key = DraftNullClient.MENU_KEY.getKey();
-        long window = minecraft.getWindow().handle();
+        long window = minecraft.getWindow().getWindow();
         boolean down = key.getType() == InputConstants.Type.MOUSE ? GLFW.glfwGetMouseButton(window, key.getValue()) == GLFW.GLFW_PRESS
                 : key.getType() != InputConstants.Type.KEYSYM || GLFW.glfwGetKey(window, key.getValue()) == GLFW.GLFW_PRESS;
         if (!down || DraftNullClient.held() == null) {
@@ -244,12 +244,12 @@ class DraftHoldScreen extends Screen {
     }
 
     @Override
-    public boolean keyReleased(KeyEvent event) {
-        if (DraftNullClient.MENU_KEY.matches(event)) {
+    public boolean keyReleased(int key, int scanCode, int modifiers) {
+        if (DraftNullClient.MENU_KEY.matches(key, scanCode)) {
             onClose();
             return true;
         }
-        return super.keyReleased(event);
+        return super.keyReleased(key, scanCode, modifiers);
     }
 
     @Override
@@ -261,10 +261,5 @@ class DraftHoldScreen extends Screen {
     @Override
     public boolean isPauseScreen() {
         return false;
-    }
-
-    @Override
-    public boolean isInGameUi() {
-        return true;
     }
 }

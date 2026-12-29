@@ -3,7 +3,7 @@ package dev.deepdaddyttv.nullexpansion.client;
 import dev.deepdaddyttv.nullexpansion.shelf.ShelfMenu;
 import dev.deepdaddyttv.nullexpansion.shelf.ShelfView;
 import dev.deepdaddyttv.nullexpansion.shelf.SplitMenu;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import dev.deepdaddyttv.deepnullreforged.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import org.jetbrains.annotations.Nullable;

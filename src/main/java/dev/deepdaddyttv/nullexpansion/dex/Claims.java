@@ -45,7 +45,7 @@ final class Claims {
      * @param mob the mob at the place it would get, not in the world yet
      */
     static boolean mayRelease(ServerPlayer player, Mob mob) {
-        ServerLevel level = player.level();
+        ServerLevel level = player.serverLevel();
         BlockPos pos = mob.blockPosition();
         return mayCatch(level, player.getGameProfile(), player.position(), mob) && !EventHooks.onBlockPlace(player, BlockSnapshot.create(level.dimension(), level, pos), Direction.UP);
     }

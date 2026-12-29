@@ -13,9 +13,8 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.transfer.item.ItemResource;
-import net.neoforged.neoforge.transfer.ResourceHandler;
-import net.neoforged.neoforge.transfer.transaction.Transaction;
+import net.neoforged.neoforge.items.IItemHandler;
+import net.neoforged.neoforge.items.ItemHandlerHelper;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -116,7 +115,7 @@ public final class NearbyNulls {
 
     /** Who the work is done for: the player, or whoever placed the dock. */
     GameProfile user() {
-        return player != null ? player.getGameProfile() : dock == null || dock.getOwner() == null ? MobLoot.FARMER : new GameProfile(dock.getOwner(), MobLoot.FARMER.name());
+        return player != null ? player.getGameProfile() : dock == null || dock.getOwner() == null ? MobLoot.FARMER : new GameProfile(dock.getOwner(), MobLoot.FARMER.getName());
     }
 
     /** One item from the player's own inventory if they have it, otherwise from a DeepNull. */
@@ -189,21 +188,14 @@ public final class NearbyNulls {
         }
         for (Direction side : Direction.values()) {
             if (!left.isEmpty() && dock != null && dock.isAutoExportEnabled() && dock.getSideMode(side).pushes()) {
-                left = insertInto(dock.getLevel().getCapability(Capabilities.Item.BLOCK, dock.getBlockPos().relative(side), side.getOpposite()), left);
+                left = insertInto(dock.getLevel().getCapability(Capabilities.ItemHandler.BLOCK, dock.getBlockPos().relative(side), side.getOpposite()), left);
             }
         }
         return left;
     }
 
-    private static ItemStack insertInto(@Nullable ResourceHandler<ItemResource> target, ItemStack stack) {
-        if (target == null) {
-            return stack;
-        }
-        try (Transaction transaction = Transaction.openRoot()) {
-            int stored = target.insert(ItemResource.of(stack), stack.getCount(), transaction);
-            transaction.commit();
-            return stack.copyWithCount(stack.getCount() - stored);
-        }
+    private static ItemStack insertInto(@Nullable IItemHandler target, ItemStack stack) {
+        return target == null ? stack : ItemHandlerHelper.insertItem(target, stack, false);
     }
 
     /** The XP in the DrainNulls around the dock. */
@@ -240,7 +232,7 @@ public final class NearbyNulls {
     boolean pour(FluidStack fluid) {
         for (boolean matching : new boolean[]{true, false}) {
             for (DeepNullInventory inventory : fluidNulls) {
-                if (inventory.hasMatchingFluidSlotWithRoom(fluid) == matching && inventory.fillFluid(fluid, true) == fluid.getAmount()) {
+                if (inventory.fillExistingFluidSlotsOnly(fluid.copyWithAmount(1), true) > 0 == matching && inventory.fillFluid(fluid, true) == fluid.getAmount()) {
                     inventory.fillFluid(fluid, false);
                     filled = true;
                     return true;

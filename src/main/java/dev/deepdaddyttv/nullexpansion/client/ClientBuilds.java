@@ -4,7 +4,7 @@ import dev.deepdaddyttv.nullexpansion.NullExpansion;
 import dev.deepdaddyttv.nullexpansion.draft.Build;
 import dev.deepdaddyttv.nullexpansion.draft.BuildParts;
 import dev.deepdaddyttv.nullexpansion.network.ModPayloads;
-import net.neoforged.neoforge.client.network.ClientPacketDistributor;
+import dev.deepdaddyttv.deepnullreforged.client.gui.ClientPacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
 import java.io.IOException;

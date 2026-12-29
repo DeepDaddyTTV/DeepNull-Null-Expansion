@@ -1,12 +1,11 @@
 package dev.deepdaddyttv.nullexpansion.drip;
 
+import dev.deepdaddyttv.nullexpansion.compat.WorldData;
 import dev.deepdaddyttv.nullexpansion.NullExpansion;
 import dev.deepdaddyttv.nullexpansion.registry.ModComponents;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.saveddata.SavedData;
-import net.minecraft.world.level.saveddata.SavedDataType;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.HashMap;
@@ -15,21 +14,26 @@ import java.util.Map;
 import java.util.UUID;
 
 /** The world's DripNull contents, by ID. */
-public final class DripVaults extends SavedData {
-    public static final SavedDataType<DripVaults> TYPE = new SavedDataType<>(
-            NullExpansion.id("drip_vaults"),
+public final class DripVaults extends WorldData<DripVaults> {
+    public static final Type<DripVaults> TYPE = new Type<>(
+            NullExpansion.MODID + "_drip_vaults",
             () -> new DripVaults(List.of()),
             DripVault.CODEC.listOf().fieldOf("vaults").codec().xmap(DripVaults::new, data -> List.copyOf(data.vaults.values()))
     );
 
     private final Map<UUID, DripVault> vaults = new HashMap<>();
 
+    @Override
+    protected Type<DripVaults> type() {
+        return TYPE;
+    }
+
     private DripVaults(List<DripVault> saved) {
         saved.forEach(vault -> vaults.put(vault.id(), vault));
     }
 
     public static DripVaults get(MinecraftServer server) {
-        return server.overworld().getDataStorage().computeIfAbsent(TYPE);
+        return TYPE.get(server);
     }
 
     /** The vault behind a DripNull, made on first use. Null when the stack isn't a DripNull. */

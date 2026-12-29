@@ -2,19 +2,27 @@
   "type": "deepnullreforged:null_workbench",
   "ingredients": [
     {
-      "ingredient": "minecraft:glass_bottle",
+      "ingredient": {
+        "item": "minecraft:glass_bottle"
+      },
       "count": 3
     },
     {
-      "ingredient": "minecraft:glistering_melon_slice",
+      "ingredient": {
+        "item": "minecraft:glistering_melon_slice"
+      },
       "count": 1
     },
     {
-      "ingredient": "minecraft:clock",
+      "ingredient": {
+        "item": "minecraft:clock"
+      },
       "count": 1
     },
     {
-      "ingredient": "deepnullreforged:upgrade_core",
+      "ingredient": {
+        "item": "deepnullreforged:upgrade_core"
+      },
       "count": 1
     }
   ],

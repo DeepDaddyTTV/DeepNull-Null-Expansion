@@ -8,7 +8,7 @@ import dev.deepdaddyttv.nullexpansion.upgrade.NullUpgrade;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.component.BundleContents;
 import net.minecraft.world.item.component.ItemContainerContents;
@@ -53,7 +53,7 @@ public final class DepotRules {
     /** Nulls, shulker boxes and filled containers never go in, whatever the lists say: storage inside storage grows without end. */
     private static boolean holdsItems(ItemStack stack) {
         return stack.getItem() instanceof DockableNull || stack.getItem() instanceof DeepNullItem || !stack.canFitInsideContainerItems()
-                || stack.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY).nonEmptyItemCopyStream().findAny().isPresent()
+                || stack.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY).nonEmptyStream().findAny().isPresent()
                 || !stack.getOrDefault(DataComponents.BUNDLE_CONTENTS, BundleContents.EMPTY).isEmpty();
     }
 
@@ -70,7 +70,7 @@ public final class DepotRules {
     private static boolean listed(List<? extends String> list, ItemStack stack) {
         for (String entry : list) {
             boolean tag = entry.startsWith("#");
-            Identifier id = Identifier.tryParse(tag ? entry.substring(1) : entry);
+            ResourceLocation id = ResourceLocation.tryParse(tag ? entry.substring(1) : entry);
             if (id != null && (tag ? stack.is(TagKey.<Item>create(Registries.ITEM, id)) : BuiltInRegistries.ITEM.getKey(stack.getItem()).equals(id))) {
                 return true;
             }

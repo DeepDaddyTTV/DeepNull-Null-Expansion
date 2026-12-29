@@ -41,7 +41,7 @@ public final class BuildRules {
 
     /** Each of these counts how many of the item are in the block. */
     private static final List<IntegerProperty> AMOUNTS = List.of(BlockStateProperties.LAYERS, BlockStateProperties.CANDLES, BlockStateProperties.PICKLES,
-            BlockStateProperties.EGGS, BlockStateProperties.FLOWER_AMOUNT, BlockStateProperties.SEGMENT_AMOUNT);
+            BlockStateProperties.EGGS, BlockStateProperties.FLOWER_AMOUNT);
     /** Something is inside the block, or it grew, which the block's own item doesn't pay for. */
     private static final Set<String> NOT_PAID_FOR = Set.of("age", "berries", "bloom", "can_summon", "charges", "extended", "eye", "has_book", "has_bottle_0", "has_bottle_1",
             "has_bottle_2", "has_record", "hatch", "honey_level", "hydration", "natural", "stage", "slot_0_occupied", "slot_1_occupied", "slot_2_occupied",
@@ -57,10 +57,14 @@ public final class BuildRules {
         return state.isAir() || state.getBlock() instanceof LiquidBlock || state.getBlock().defaultDestroyTime() < 0.0F || state.is(Blocks.PISTON_HEAD) || state.is(LEFT_OUT);
     }
 
+    static <T extends Comparable<T>> T value(BlockState state, Property<T> property, T other) {
+        return state.hasProperty(property) ? state.getValue(property) : other;
+    }
+
     /** The upper half of a door or tall plant, or the head of a bed. It comes with the other half. */
     static boolean isSecondHalf(BlockState state) {
-        return state.getValueOrElse(BlockStateProperties.DOUBLE_BLOCK_HALF, DoubleBlockHalf.LOWER) == DoubleBlockHalf.UPPER
-                || state.getValueOrElse(BlockStateProperties.BED_PART, BedPart.FOOT) == BedPart.HEAD;
+        return value(state, BlockStateProperties.DOUBLE_BLOCK_HALF, DoubleBlockHalf.LOWER) == DoubleBlockHalf.UPPER
+                || value(state, BlockStateProperties.BED_PART, BedPart.FOOT) == BedPart.HEAD;
     }
 
     /** What the block costs. Empty for a second half, and for a block no item places; see {@link #isPlaceable}. */
@@ -85,9 +89,9 @@ public final class BuildRules {
         if (item == Items.AIR) {
             return List.of();
         }
-        int count = state.getValueOrElse(BlockStateProperties.SLAB_TYPE, SlabType.BOTTOM) == SlabType.DOUBLE ? 2 : 1;
+        int count = value(state, BlockStateProperties.SLAB_TYPE, SlabType.BOTTOM) == SlabType.DOUBLE ? 2 : 1;
         for (IntegerProperty amount : AMOUNTS) {
-            count = Math.max(count, state.getValueOrElse(amount, 1));
+            count = Math.max(count, value(state, amount, 1));
         }
         if (state.getBlock() instanceof VineBlock || state.getBlock() instanceof MultifaceBlock) {
             count = Math.max(1, (int) state.getProperties().stream()
@@ -152,6 +156,6 @@ public final class BuildRules {
     }
 
     private static <T extends Comparable<T>> BlockState withFirstValue(BlockState state, Property<T> property) {
-        return property instanceof BooleanProperty bool ? state.setValue(bool, false) : state.setValue(property, property.getPossibleValues().getFirst());
+        return property instanceof BooleanProperty bool ? state.setValue(bool, false) : state.setValue(property, property.getPossibleValues().iterator().next());
     }
 }

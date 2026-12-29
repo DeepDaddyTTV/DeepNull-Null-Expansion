@@ -2,15 +2,21 @@
   "type": "deepnullreforged:null_workbench",
   "ingredients": [
     {
-      "ingredient": "deepnullreforged:deep_null_5",
+      "ingredient": {
+        "item": "deepnullreforged:deep_null_5"
+      },
       "count": 1
     },
     {
-      "ingredient": "minecraft:lectern",
+      "ingredient": {
+        "item": "minecraft:lectern"
+      },
       "count": 1
     },
     {
-      "ingredient": "minecraft:experience_bottle",
+      "ingredient": {
+        "item": "minecraft:experience_bottle"
+      },
       "count": 4
     }
   ],

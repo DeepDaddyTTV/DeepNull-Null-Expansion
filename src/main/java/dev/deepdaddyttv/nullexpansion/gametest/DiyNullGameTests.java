@@ -1,5 +1,6 @@
 package dev.deepdaddyttv.nullexpansion.gametest;
 
+import net.minecraft.world.entity.player.StackedContents;
 import com.mojang.authlib.GameProfile;
 import com.mojang.serialization.JsonOps;
 import dev.deepdaddyttv.deepnullreforged.inventory.DeepNullTier;
@@ -20,19 +21,17 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
-import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.AnvilMenu;
 import net.minecraft.world.inventory.ChestMenu;
-import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.inventory.CraftingMenu;
 import net.minecraft.world.inventory.EnchantmentMenu;
@@ -54,7 +53,7 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.registries.RegisterEvent;
-import net.neoforged.neoforge.server.loading.ServerModLoader;
+import net.neoforged.neoforge.gametest.GameTestHooks;
 
 import java.util.List;
 import java.util.OptionalInt;
@@ -65,21 +64,19 @@ final class DiyNullGameTests {
     private static final BlockPos BLOCK = new BlockPos(2, 1, 1);
 
     /** A wrench of the only mod with blocks here, DeepNull. It exists only on the GameTest server. */
-    private static final Identifier WRENCH = Identifier.fromNamespaceAndPath("deepnullreforged", "test_wrench");
+    private static final ResourceLocation WRENCH = ResourceLocation.fromNamespaceAndPath("deepnullreforged", "test_wrench");
 
     /** Like some mods' wrenches: it claims to dig every block at once, so that crouch-clicking takes machines down. */
-    private static final Identifier FAST_WRENCH = Identifier.fromNamespaceAndPath("deepnullreforged", "test_fast_wrench");
+    private static final ResourceLocation FAST_WRENCH = ResourceLocation.fromNamespaceAndPath("deepnullreforged", "test_fast_wrench");
 
     private DiyNullGameTests() {
     }
 
     static void registerItem(IEventBus modEventBus) {
         modEventBus.addListener((RegisterEvent event) -> {
-            if (ServerModLoader.isGameTestServer()) {
-                event.register(Registries.ITEM, WRENCH, () -> new Item(new Item.Properties()
-                        .setId(ResourceKey.create(Registries.ITEM, WRENCH)).stacksTo(1)));
-                event.register(Registries.ITEM, FAST_WRENCH, () -> new Item(new Item.Properties()
-                        .setId(ResourceKey.create(Registries.ITEM, FAST_WRENCH)).stacksTo(1)) {
+            if (GameTestHooks.isGametestServer()) {
+                event.register(Registries.ITEM, WRENCH, () -> new Item(new Item.Properties().stacksTo(1)));
+                event.register(Registries.ITEM, FAST_WRENCH, () -> new Item(new Item.Properties().stacksTo(1)) {
                     @Override
                     public float getDestroySpeed(ItemStack stack, BlockState state) {
                         return 1000.0F;
@@ -180,7 +177,7 @@ final class DiyNullGameTests {
         hold(helper, player, Items.IRON_PICKAXE);
         player.getInventory().setItem(4, new ItemStack(Items.WHITE_WOOL));
         pick(helper, player, Blocks.WHITE_WOOL);
-        helper.assertTrue(player.getInventory().getSelectedSlot() == 4, "Pick block selects the wool");
+        helper.assertTrue(player.getInventory().selected == 4, "Pick block selects the wool");
         helper.assertTrue(player.getInventory().getItem(0).getItem() instanceof DiyNullItem, "The DIYNull stays a Null");
         helper.succeed();
     }
@@ -203,7 +200,7 @@ final class DiyNullGameTests {
     static void wrenchesMatchTheirMod(GameTestHelper helper) {
         ServerPlayer player = player(helper);
         DiyVault vault = hold(helper, player, Items.IRON_PICKAXE);
-        Item wrench = BuiltInRegistries.ITEM.getValue(WRENCH);
+        Item wrench = BuiltInRegistries.ITEM.get(WRENCH);
         vault.setTool(1, new ItemStack(wrench));
         var dock = dev.deepdaddyttv.deepnullreforged.registry.ModBlocks.DEEP_NULL_DOCK.get().defaultBlockState();
         helper.assertTrue(ToolMatch.isTool(new ItemStack(wrench)) && ToolMatch.find(vault, dock) == 1, "A block of the wrench's mod gives the wrench");
@@ -213,7 +210,7 @@ final class DiyNullGameTests {
 
     static void aWrenchIsNotADiggingTool(GameTestHelper helper) {
         ServerPlayer player = player(helper);
-        DiyVault vault = hold(helper, player, BuiltInRegistries.ITEM.getValue(FAST_WRENCH), Items.IRON_PICKAXE, Items.IRON_AXE, Items.IRON_SHOVEL, Items.SHEARS);
+        DiyVault vault = hold(helper, player, BuiltInRegistries.ITEM.get(FAST_WRENCH), Items.IRON_PICKAXE, Items.IRON_AXE, Items.IRON_SHOVEL, Items.SHEARS);
         var dock = dev.deepdaddyttv.deepnullreforged.registry.ModBlocks.DEEP_NULL_DOCK.get().defaultBlockState();
         helper.assertTrue(ToolMatch.find(vault, dock) == 0, "Its own mod's block gives the wrench");
         helper.assertTrue(ToolMatch.find(vault, Blocks.STONE.defaultBlockState()) == 1, "Stone gives the pickaxe");
@@ -277,22 +274,22 @@ final class DiyNullGameTests {
     static void aFurnaceNeverBurnsTheNull(GameTestHelper helper) {
         ServerPlayer player = player(helper);
         DiyVault vault = hold(helper, player, Items.WOODEN_PICKAXE, Items.IRON_AXE);
-        for (ContainerInput way : List.of(ContainerInput.QUICK_MOVE, ContainerInput.PICKUP, ContainerInput.SWAP)) {
+        for (ClickType way : List.of(ClickType.QUICK_MOVE, ClickType.PICKUP, ClickType.SWAP)) {
             helper.setBlock(BLOCK, Blocks.AIR);
             player.containerMenu = player.inventoryMenu;
             pick(helper, player, Blocks.STONE);
             helper.assertTrue(holds(player, Items.WOODEN_PICKAXE), "It is a wooden pickaxe");
             helper.setBlock(BLOCK, Blocks.FURNACE);
-            FurnaceBlockEntity furnace = helper.getBlockEntity(BLOCK, FurnaceBlockEntity.class);
+            FurnaceBlockEntity furnace = helper.getBlockEntity(BLOCK);
             furnace.setItem(0, new ItemStack(Items.RAW_IRON, 8));
             var menu = furnace.createMenu(1, player.getInventory(), player);
             player.containerMenu = menu;
-            int hand = 30 + player.getInventory().getSelectedSlot();
-            if (way == ContainerInput.SWAP) {
-                menu.clicked(1, player.getInventory().getSelectedSlot(), way, player);
+            int hand = 30 + player.getInventory().selected;
+            if (way == ClickType.SWAP) {
+                menu.clicked(1, player.getInventory().selected, way, player);
             } else {
                 menu.clicked(hand, 0, way, player);
-                if (way == ContainerInput.PICKUP) {
+                if (way == ClickType.PICKUP) {
                     menu.clicked(1, 0, way, player);
                 }
             }
@@ -317,17 +314,22 @@ final class DiyNullGameTests {
         helper.succeed();
     }
 
+    private static boolean countsForCrafting(ItemStack stack) {
+        var contents = new StackedContents();
+        contents.accountSimpleStack(stack);
+        return contents.contents.get(StackedContents.getStackingIndex(stack)) > 0;
+    }
+
     static void theToolIsNoFuelOrIngredient(GameTestHelper helper) {
         ServerPlayer player = player(helper);
         hold(helper, player, Items.WOODEN_PICKAXE);
         pick(helper, player, Blocks.STONE);
         ItemStack form = player.getMainHandItem();
-        var fuels = helper.getLevel().fuelValues();
-        helper.assertTrue(new ItemStack(Items.WOODEN_PICKAXE).getBurnTime(RecipeType.SMELTING, fuels) > 0, "A plain wooden pickaxe is still fuel");
-        helper.assertTrue(form.getBurnTime(RecipeType.SMELTING, fuels) == 0 && form.getBurnTime(null, fuels) == 0, "The DIYNull is not");
-        helper.assertTrue(!Inventory.isUsableForCrafting(form) && Inventory.isUsableForCrafting(new ItemStack(Items.WOODEN_PICKAXE)), "The recipe book leaves only the DIYNull alone");
+        helper.assertTrue(new ItemStack(Items.WOODEN_PICKAXE).getBurnTime(RecipeType.SMELTING) > 0, "A plain wooden pickaxe is still fuel");
+        helper.assertTrue(form.getBurnTime(RecipeType.SMELTING) == 0 && form.getBurnTime(null) == 0, "The DIYNull is not");
+        helper.assertTrue(!countsForCrafting(form) && countsForCrafting(new ItemStack(Items.WOODEN_PICKAXE)), "The recipe book leaves only the DIYNull alone");
         helper.setBlock(BLOCK, Blocks.FURNACE);
-        FurnaceBlockEntity furnace = helper.getBlockEntity(BLOCK, FurnaceBlockEntity.class);
+        FurnaceBlockEntity furnace = helper.getBlockEntity(BLOCK);
         ItemStack left = HopperBlockEntity.addItem(null, furnace, form.copy(), Direction.NORTH);
         helper.assertTrue(left.getCount() == 1 && furnace.getItem(1).isEmpty(), "A hopper can't push it into a furnace as fuel");
         helper.succeed();
@@ -349,7 +351,7 @@ final class DiyNullGameTests {
             int input = menu instanceof CraftingMenu ? 1 : 0;
             menu.setCarried(player.getMainHandItem());
             player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
-            menu.clicked(input, 0, ContainerInput.PICKUP, player);
+            menu.clicked(input, 0, ClickType.PICKUP, player);
             menu.broadcastChanges();
             helper.assertTrue(menu.getSlot(input).getItem().getItem() instanceof DiyNullItem, "It turns back at once in " + name);
             player.setItemInHand(InteractionHand.MAIN_HAND, menu.getSlot(input).getItem().copy());
@@ -370,7 +372,7 @@ final class DiyNullGameTests {
                 new BlockHitResult(pos.getCenter(), Direction.UP, pos, false));
         helper.assertTrue(player.getMainHandItem().isEmpty(), "The pot takes it");
         helper.runAfterDelay(2, () -> {
-            var pot = helper.getBlockEntity(BLOCK, DecoratedPotBlockEntity.class);
+            DecoratedPotBlockEntity pot = helper.getBlockEntity(BLOCK);
             helper.assertTrue(pot.getTheItem().getItem() instanceof DiyNullItem && vault.toolCount() == 1, "The pot holds the DIYNull");
             helper.succeed();
         });
@@ -415,20 +417,20 @@ final class DiyNullGameTests {
         DiyMenu menu = (DiyMenu) player.containerMenu;
         for (int slot = 0; slot < menu.slots.size(); slot++) {
             if (menu.slots.get(slot).container == player.getInventory() && menu.slots.get(slot).getContainerSlot() == 12) {
-                menu.clicked(slot, 0, ContainerInput.QUICK_MOVE, player);
+                menu.clicked(slot, 0, ClickType.QUICK_MOVE, player);
             }
         }
         helper.assertTrue(vault.tool(1).is(Items.IRON_PICKAXE) && vault.selected() == 1, "Shift-click stores the pickaxe and selects it");
 
         int block = DiyNullItem.slots(DeepNullTier.DIAMOND);
         menu.setCarried(new ItemStack(Items.HOPPER, 3));
-        menu.clicked(block, 0, ContainerInput.PICKUP, player);
+        menu.clicked(block, 0, ClickType.PICKUP, player);
         helper.assertTrue(vault.block(1, 0).equals("minecraft:hopper") && menu.getCarried().getCount() == 3, "A block is noted, not taken");
         menu.setCarried(ItemStack.EMPTY);
-        menu.clicked(block, 0, ContainerInput.QUICK_MOVE, player);
+        menu.clicked(block, 0, ClickType.QUICK_MOVE, player);
         helper.assertTrue(vault.block(1, 0).isEmpty() && menu.getCarried().isEmpty() && player.getInventory().countItem(Items.HOPPER) == 0, "Removing it gives nothing");
-        menu.clicked(block, 0, ContainerInput.THROW, player);
-        menu.clicked(block, 0, ContainerInput.CLONE, player);
+        menu.clicked(block, 0, ClickType.THROW, player);
+        menu.clicked(block, 0, ClickType.CLONE, player);
 
         menu.clickMenuButton(player, DiyMenu.BUTTON_SELECT);
         helper.assertTrue(menu.selected() == 0 && menu.selectedTool().is(Items.IRON_AXE), "Selecting works");
@@ -463,7 +465,7 @@ final class DiyNullGameTests {
         ItemStack copper = new ItemStack(Items.COPPER_INGOT);
         CraftingInput input = CraftingInput.of(3, 3, List.of(copper, panel, copper, panel, stack, panel, copper, panel, copper));
         ItemStack result = helper.getLevel().getServer().getRecipeManager().getRecipeFor(RecipeType.CRAFTING, input, helper.getLevel())
-                .orElseThrow().value().assemble(input);
+                .orElseThrow().value().assemble(input, helper.getLevel().registryAccess());
         helper.assertTrue(result.is(ModItems.DIY_NULLS.get(DeepNullTier.LAPIS).get()), "It becomes the next tier");
         DiyLink link = result.get(ModComponents.DIY_LINK.get());
         helper.assertTrue(link != null && link.id().equals(vault.id()), "With the same tools");

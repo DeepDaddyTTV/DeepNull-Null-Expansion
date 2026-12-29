@@ -18,7 +18,7 @@ import dev.deepdaddyttv.nullexpansion.registry.ModMenus;
 import dev.deepdaddyttv.nullexpansion.shelf.ShelfHandler;
 import dev.deepdaddyttv.nullexpansion.upgrade.Ender;
 import dev.deepdaddyttv.nullexpansion.upgrade.NullEnergy;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
@@ -69,7 +69,7 @@ public final class NullExpansion {
         NeoForge.EVENT_BUS.addListener(DraftPlacing::onServerStopped);
     }
 
-    public static Identifier id(String path) {
-        return Identifier.fromNamespaceAndPath(MODID, path);
+    public static ResourceLocation id(String path) {
+        return ResourceLocation.fromNamespaceAndPath(MODID, path);
     }
 }

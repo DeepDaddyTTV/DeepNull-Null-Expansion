@@ -7,9 +7,15 @@
     "aba"
   ],
   "key": {
-    "a": "minecraft:lapis_lazuli",
-    "b": "deepnullreforged:deep_null_panel_1",
-    "c": "minecraft:enchanting_table"
+    "a": {
+      "item": "minecraft:lapis_lazuli"
+    },
+    "b": {
+      "item": "deepnullreforged:deep_null_panel_1"
+    },
+    "c": {
+      "item": "minecraft:enchanting_table"
+    }
   },
   "result": {
     "id": "nullexpansion:drain_null_1",

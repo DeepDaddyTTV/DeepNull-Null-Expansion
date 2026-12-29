@@ -7,17 +7,17 @@ import dev.deepdaddyttv.nullexpansion.draft.BuildRef;
 import dev.deepdaddyttv.nullexpansion.draft.BuildRules;
 import dev.deepdaddyttv.nullexpansion.draft.DraftMenu;
 import dev.deepdaddyttv.nullexpansion.network.ModPayloads;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import dev.deepdaddyttv.deepnullreforged.client.gui.GuiGraphicsExtractor;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
-import net.neoforged.neoforge.client.network.ClientPacketDistributor;
+import dev.deepdaddyttv.deepnullreforged.client.gui.ClientPacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -45,7 +45,7 @@ public class DraftSwapScreen extends DraftScreen {
     private ScrollList grid;
     private @Nullable Build shownBuild;
     private List<Used> used = List.of();
-    private @Nullable Identifier from;
+    private @Nullable ResourceLocation from;
     private @Nullable Block to;
     private List<Block> choices = List.of();
 
@@ -135,7 +135,7 @@ public class DraftSwapScreen extends DraftScreen {
 
     /** Blocks of missing mods first, then the most used. */
     private static List<Used> count(Build build) {
-        Map<Identifier, Used> found = new LinkedHashMap<>();
+        Map<ResourceLocation, Used> found = new LinkedHashMap<>();
         int[] counts = build.counts();
         for (int kind = 1; kind < counts.length; kind++) {
             BuildBlock block = build.palette().get(kind);
@@ -146,7 +146,7 @@ public class DraftSwapScreen extends DraftScreen {
         return sorted;
     }
 
-    private @Nullable Used find(@Nullable Identifier id) {
+    private @Nullable Used find(@Nullable ResourceLocation id) {
         return used.stream().filter(kind -> kind.block.id().equals(id)).findFirst().orElse(null);
     }
 

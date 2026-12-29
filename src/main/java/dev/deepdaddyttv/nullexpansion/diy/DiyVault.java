@@ -7,7 +7,7 @@ import com.mojang.serialization.Dynamic;
 import dev.deepdaddyttv.nullexpansion.upgrade.Upgrades;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.UUIDUtil;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
@@ -25,20 +25,20 @@ public final class DiyVault {
     /** What a tool is picked for on top of the automatic match. It belongs to one kind of tool, not to the slot. */
     private static final class Rules {
         private static final Codec<Rules> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-                Identifier.CODEC.fieldOf("tool").forGetter(rules -> rules.tool),
+                ResourceLocation.CODEC.fieldOf("tool").forGetter(rules -> rules.tool),
                 Codec.BOOL.optionalFieldOf("own_mod").forGetter(rules -> Optional.ofNullable(rules.ownMod)),
                 Codec.STRING.listOf().optionalFieldOf("blocks", List.of()).forGetter(rules -> List.of(rules.blocks))
         ).apply(instance, Rules::new));
 
-        private final Identifier tool;
+        private final ResourceLocation tool;
         private @Nullable Boolean ownMod;
         private final String[] blocks = new String[BLOCKS];
 
-        private Rules(Identifier tool) {
+        private Rules(ResourceLocation tool) {
             this(tool, Optional.empty(), List.of());
         }
 
-        private Rules(Identifier tool, Optional<Boolean> ownMod, List<String> saved) {
+        private Rules(ResourceLocation tool, Optional<Boolean> ownMod, List<String> saved) {
             this.tool = tool;
             this.ownMod = ownMod.orElse(null);
             for (int i = 0; i < BLOCKS; i++) {

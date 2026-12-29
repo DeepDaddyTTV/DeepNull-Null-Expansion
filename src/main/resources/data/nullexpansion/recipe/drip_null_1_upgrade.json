@@ -7,9 +7,15 @@
     "aba"
   ],
   "key": {
-    "a": "minecraft:leather",
-    "b": "deepnullreforged:deep_null_panel_1",
-    "c": "nullexpansion:drip_null_0"
+    "a": {
+      "item": "minecraft:leather"
+    },
+    "b": {
+      "item": "deepnullreforged:deep_null_panel_1"
+    },
+    "c": {
+      "item": "nullexpansion:drip_null_0"
+    }
   },
   "result": {
     "id": "nullexpansion:drip_null_1",

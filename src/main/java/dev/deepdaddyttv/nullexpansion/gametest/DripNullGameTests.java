@@ -22,7 +22,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.ExperienceOrb;
-import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.RecipeType;
@@ -220,12 +220,12 @@ final class DripNullGameTests {
         put(player, 10, Items.IRON_HELMET);
         DripMenu menu = openMenu(player, DripMenu.View.LOADOUT);
         int helmetBelow = DripMenu.LOADOUT_SLOTS + 1;
-        menu.clicked(helmetBelow, 0, ContainerInput.QUICK_MOVE, player);
+        menu.clicked(helmetBelow, 0, ClickType.QUICK_MOVE, player);
         helper.assertTrue(vault.loadout(0).get(HELMET).is(Items.IRON_HELMET), "Shift-click stores armor in its slot");
         helper.assertTrue(!menu.getSlot(1).mayPlace(new ItemStack(Items.IRON_HELMET)), "A helmet doesn't go in the chest slot");
         toggle(helper, player, vault);
         helper.assertTrue(has(player, HELMET, Items.IRON_HELMET), "It is worn");
-        menu.clicked(0, 0, ContainerInput.PICKUP, player);
+        menu.clicked(0, 0, ClickType.PICKUP, player);
         helper.assertTrue(player.getInventory().getItem(HELMET).isEmpty() && menu.getCarried().is(Items.IRON_HELMET), "Taking it from the worn loadout takes it off");
         helper.assertTrue(countEverywhere(player, vault, Items.IRON_HELMET) == 1, "There is still one helmet");
         helper.succeed();
@@ -238,7 +238,7 @@ final class DripNullGameTests {
         player.getInventory().setItem(0, new ItemStack(Items.DIRT, 10));
         toggle(helper, player, vault);
         DripMenu menu = openMenu(player, DripMenu.View.LOADOUT);
-        for (ContainerInput input : new ContainerInput[]{ContainerInput.QUICK_MOVE, ContainerInput.SWAP, ContainerInput.PICKUP, ContainerInput.PICKUP_ALL}) {
+        for (ClickType input : new ClickType[]{ClickType.QUICK_MOVE, ClickType.SWAP, ClickType.PICKUP, ClickType.PICKUP_ALL}) {
             for (int button = 0; button < 2; button++) {
                 for (Slot slot : menu.slots) {
                     menu.clicked(slot.index, button, input, player);
@@ -251,15 +251,15 @@ final class DripNullGameTests {
         while (menu.getCarried().isEmpty()) {
             for (Slot slot : menu.slots) {
                 if (slot.getItem().is(Items.DIRT) && menu.getCarried().isEmpty()) {
-                    menu.clicked(slot.index, 0, ContainerInput.PICKUP, player);
+                    menu.clicked(slot.index, 0, ClickType.PICKUP, player);
                 }
             }
         }
         int below = DripMenu.LOADOUT_SLOTS + 27 + 4;
-        menu.clicked(-999, 0, ContainerInput.QUICK_CRAFT, player);
-        menu.clicked(DripMenu.HOTBAR_START + 4, 1, ContainerInput.QUICK_CRAFT, player);
-        menu.clicked(below, 1, ContainerInput.QUICK_CRAFT, player);
-        menu.clicked(-999, 2, ContainerInput.QUICK_CRAFT, player);
+        menu.clicked(-999, 0, ClickType.QUICK_CRAFT, player);
+        menu.clicked(DripMenu.HOTBAR_START + 4, 1, ClickType.QUICK_CRAFT, player);
+        menu.clicked(below, 1, ClickType.QUICK_CRAFT, player);
+        menu.clicked(-999, 2, ClickType.QUICK_CRAFT, player);
         int count = countEverywhere(player, vault, Items.DIRT);
         helper.assertTrue(count == 10, "Dragging left " + count + " dirt");
         helper.succeed();
@@ -272,9 +272,9 @@ final class DripNullGameTests {
         toggle(helper, player, vault);
         DripMenu menu = openMenu(player, DripMenu.View.LOADOUT);
         for (Slot slot : menu.slots) {
-            menu.clicked(slot.index, NULL_SLOT, ContainerInput.SWAP, player);
-            menu.clicked(slot.index, 0, ContainerInput.QUICK_MOVE, player);
-            menu.clicked(slot.index, 0, ContainerInput.PICKUP, player);
+            menu.clicked(slot.index, NULL_SLOT, ClickType.SWAP, player);
+            menu.clicked(slot.index, 0, ClickType.QUICK_MOVE, player);
+            menu.clicked(slot.index, 0, ClickType.PICKUP, player);
         }
         helper.assertTrue(player.getInventory().getItem(NULL_SLOT) == stack && menu.getCarried().isEmpty(), "The open DripNull stays in its slot");
         helper.succeed();
@@ -383,7 +383,7 @@ final class DripNullGameTests {
         ItemStack leather = new ItemStack(Items.LEATHER);
         CraftingInput input = CraftingInput.of(3, 3, List.of(leather, panel, leather, panel, stack, panel, leather, panel, leather));
         ItemStack result = helper.getLevel().getServer().getRecipeManager().getRecipeFor(RecipeType.CRAFTING, input, helper.getLevel())
-                .orElseThrow().value().assemble(input);
+                .orElseThrow().value().assemble(input, helper.getLevel().registryAccess());
         helper.assertTrue(result.is(ModItems.DRIP_NULLS.get(DeepNullTier.LAPIS).get()), "It becomes the next tier");
         helper.assertTrue(result.getHoverName().getString().equals("Wardrobe"), "It keeps its name");
         helper.assertTrue(result.get(ModComponents.DRIP_LINK.get()).id().equals(vault.id()), "It keeps its contents");

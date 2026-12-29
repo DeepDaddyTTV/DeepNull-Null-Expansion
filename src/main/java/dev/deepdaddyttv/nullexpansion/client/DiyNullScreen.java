@@ -2,8 +2,8 @@ package dev.deepdaddyttv.nullexpansion.client;
 
 import dev.deepdaddyttv.nullexpansion.diy.DiyMenu;
 import dev.deepdaddyttv.nullexpansion.diy.ToolMatch;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.input.MouseButtonEvent;
+import dev.deepdaddyttv.deepnullreforged.client.gui.GuiGraphicsExtractor;
+import dev.deepdaddyttv.deepnullreforged.client.gui.MouseButtonEvent;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
@@ -64,7 +64,7 @@ public class DiyNullScreen extends NullScreen<DiyMenu> {
     private void drawDetails(GuiGraphicsExtractor graphics) {
         ItemStack tool = menu.selectedTool();
         if (tool.isEmpty()) {
-            graphics.textWithWordWrap(font, Component.translatable(anyTool() ? "nullexpansion.diy.none_selected" : "nullexpansion.diy.empty"),
+            wrapped(graphics, Component.translatable(anyTool() ? "nullexpansion.diy.none_selected" : "nullexpansion.diy.empty"),
                     detailX(), detailY(21, 19), detailWidth(), theme.textColor(), false);
             return;
         }
@@ -104,13 +104,12 @@ public class DiyNullScreen extends NullScreen<DiyMenu> {
 
     @Override
     protected void extractLabels(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+        drawOverSlots(graphics);
         graphics.text(font, title, titleLabelX, titleLabelY, theme.titleColor(), false);
         graphics.text(font, playerInventoryTitle, inventoryLabelX, inventoryLabelY, theme.titleColor(), false);
     }
 
-    @Override
-    protected void extractSlots(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
-        super.extractSlots(graphics, mouseX, mouseY);
+    private void drawOverSlots(GuiGraphicsExtractor graphics) {
         if (!menu.selectedTool().isEmpty()) {
             Slot selected = menu.getSlot(menu.selected());
             int edge = legacyLayout ? 2 : 1;

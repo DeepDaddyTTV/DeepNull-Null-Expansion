@@ -100,18 +100,18 @@ public interface UpgradableNull {
             MinecraftServer server = player.level().getServer();
             ItemStack docked = dock.getStoredDeepNull();
             if (upgrade == NullUpgrade.ENDER) {
-                player.sendOverlayMessage(Ender.link(server, docked, held));
+                player.displayClientMessage(Ender.link(server, docked, held), true);
                 dock.markStoredDeepNullChanged();
             } else if (!takes(upgrade, held)) {
-                player.sendOverlayMessage(Component.translatable("nullexpansion.upgrade.wrong_tier", held.getHoverName(), docked.getHoverName()));
+                player.displayClientMessage(Component.translatable("nullexpansion.upgrade.wrong_tier", held.getHoverName(), docked.getHoverName()), true);
             } else if (upgrade(server, docked, upgrade).isEmpty()) {
                 setUpgrade(server, docked, upgrade, held.copyWithCount(1));
                 dock.markStoredDeepNullChanged();
                 dock.invalidateCapabilities();
-                player.sendOverlayMessage(Component.translatable("nullexpansion.upgrade.installed", held.getHoverName()));
+                player.displayClientMessage(Component.translatable("nullexpansion.upgrade.installed", held.getHoverName()), true);
                 held.consume(1, player);
             }
         }
-        return user.level().isClientSide() ? InteractionResult.SUCCESS : InteractionResult.SUCCESS_SERVER;
+        return user.level().isClientSide() ? InteractionResult.SUCCESS : InteractionResult.SUCCESS;
     }
 }

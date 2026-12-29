@@ -78,7 +78,7 @@ public final class DraftPlacing {
 
     private DraftPlacing(ServerPlayer player, Build build, BlockPos corner) {
         this.user = player;
-        this.level = player.level();
+        this.level = player.serverLevel();
         this.build = build;
         this.corner = corner;
     }
@@ -86,9 +86,9 @@ public final class DraftPlacing {
     /** Starts placing a build with its lowest corner here. A player can have one build going at a time. */
     static void start(ServerPlayer player, Build build, BlockPos corner) {
         if (RUNNING.containsKey(player.getUUID())) {
-            player.sendOverlayMessage(Component.translatable("nullexpansion.draft.message.busy"));
+            player.displayClientMessage(Component.translatable("nullexpansion.draft.message.busy"), true);
         } else if (!player.mayBuild()) {
-            player.sendOverlayMessage(Component.translatable("nullexpansion.draft.placed.not_allowed"));
+            player.displayClientMessage(Component.translatable("nullexpansion.draft.placed.not_allowed"), true);
         } else {
             RUNNING.put(player.getUUID(), new DraftPlacing(player, build, corner));
         }
@@ -272,7 +272,7 @@ public final class DraftPlacing {
                 Block.updateOrDestroy(state, Block.updateFromNeighbourShapes(state, level, pos), level, pos, WITHOUT_NEIGHBOURS);
                 level.updateNeighborsAt(pos, state.getBlock());
                 // Named as air, because a door ignores changes that come from the same kind of door.
-                level.neighborChanged(pos, Blocks.AIR, null);
+                level.neighborChanged(pos, Blocks.AIR, pos);
             }
         }
         return unsettled.isEmpty();

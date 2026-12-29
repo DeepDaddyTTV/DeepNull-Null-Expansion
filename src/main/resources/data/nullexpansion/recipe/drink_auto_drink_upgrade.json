@@ -7,10 +7,18 @@
     "bgb"
   ],
   "key": {
-    "b": "minecraft:glass_bottle",
-    "g": "minecraft:glistering_melon_slice",
-    "k": "minecraft:clock",
-    "c": "deepnullreforged:upgrade_core"
+    "b": {
+      "item": "minecraft:glass_bottle"
+    },
+    "g": {
+      "item": "minecraft:glistering_melon_slice"
+    },
+    "k": {
+      "item": "minecraft:clock"
+    },
+    "c": {
+      "item": "deepnullreforged:upgrade_core"
+    }
   },
   "result": {
     "id": "nullexpansion:drink_auto_drink_upgrade",

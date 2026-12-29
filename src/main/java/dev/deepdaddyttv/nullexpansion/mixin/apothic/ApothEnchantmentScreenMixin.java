@@ -9,7 +9,7 @@ import org.spongepowered.asm.mixin.injection.At;
 /** Apothic Enchanting's screen lights up what carried DrainNulls can pay for. */
 @Mixin(targets = "dev.shadowsoffire.apothic_enchanting.table.ApothEnchantmentScreen")
 abstract class ApothEnchantmentScreenMixin {
-    @ModifyExpressionValue(method = {"extractBackground", "extractRenderState"},
+    @ModifyExpressionValue(method = {"renderBg", "render"},
             at = @At(value = "FIELD", target = "Lnet/minecraft/client/player/LocalPlayer;experienceLevel:I"))
     private int nullexpansion$countStoredXp(int level) {
         return CarriedXp.level(Minecraft.getInstance().player, level);

@@ -7,9 +7,15 @@
     "aba"
   ],
   "key": {
-    "a": "minecraft:sculk_catalyst",
-    "b": "deepnullreforged:deep_null_panel_5",
-    "c": "nullexpansion:drain_null_4"
+    "a": {
+      "item": "minecraft:sculk_catalyst"
+    },
+    "b": {
+      "item": "deepnullreforged:deep_null_panel_5"
+    },
+    "c": {
+      "item": "nullexpansion:drain_null_4"
+    }
   },
   "result": {
     "id": "nullexpansion:drain_null_5",

@@ -1,5 +1,6 @@
 package dev.deepdaddyttv.nullexpansion.gametest;
 
+import net.neoforged.neoforge.items.IItemHandler;
 import com.mojang.serialization.JsonOps;
 import dev.deepdaddyttv.deepnullreforged.block.DockSideMode;
 import dev.deepdaddyttv.deepnullreforged.block.entity.DeepNullDockBlockEntity;
@@ -23,7 +24,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.item.alchemy.Potions;
 import net.minecraft.world.item.Item;
@@ -35,9 +36,7 @@ import net.minecraft.world.level.block.entity.HopperBlockEntity;
 import net.minecraft.world.level.block.HopperBlock;
 import net.minecraft.world.phys.BlockHitResult;
 import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.transfer.item.ItemResource;
-import net.neoforged.neoforge.transfer.ResourceHandler;
-import net.neoforged.neoforge.transfer.transaction.Transaction;
+import dev.deepdaddyttv.nullexpansion.compat.ItemKey;
 
 import java.util.List;
 
@@ -56,7 +55,7 @@ final class DepotNullGameTests {
     }
 
     private static boolean takes(GameTestHelper helper, ItemStack depot, ItemStack stack) {
-        return ((DepotNullItem) depot.getItem()).accepts(vault(helper, depot), ItemResource.of(stack));
+        return ((DepotNullItem) depot.getItem()).accepts(vault(helper, depot), ItemKey.of(stack));
     }
 
     private static int count(ShelfVault vault, Item item) {
@@ -73,7 +72,7 @@ final class DepotNullGameTests {
     /** A DepotNull in the main hand with its list open. */
     private static DepotMenu open(ServerPlayer player, ItemStack depot, DepotMenu.View view) {
         player.setItemInHand(InteractionHand.MAIN_HAND, depot);
-        DepotMenu.open(player, new NullPlace.Held(player, player.getInventory().getSelectedSlot()), view);
+        DepotMenu.open(player, new NullPlace.Held(player, player.getInventory().selected), view);
         player.containerMenu.broadcastChanges();
         return (DepotMenu) player.containerMenu;
     }
@@ -91,7 +90,7 @@ final class DepotNullGameTests {
             helper.assertFalse(takes(helper, depot, PotionContents.createItemStack(item, Potions.HEALING)), "It leaves out " + item);
         }
         ItemStack bundle = new ItemStack(Items.BUNDLE);
-        bundle.set(DataComponents.BUNDLE_CONTENTS, new net.minecraft.world.item.component.BundleContents(List.of(new net.minecraft.world.item.ItemStackTemplate(Items.STONE))));
+        bundle.set(DataComponents.BUNDLE_CONTENTS, new net.minecraft.world.item.component.BundleContents(List.of(new ItemStack(Items.STONE))));
         helper.assertFalse(takes(helper, depot, bundle), "It leaves out a filled bundle");
         helper.succeed();
     }
@@ -123,16 +122,16 @@ final class DepotNullGameTests {
         UpgradeMenu upgrades = (UpgradeMenu) player.containerMenu;
         helper.assertFalse(upgrades.clickMenuButton(player, UpgradeMenu.BUTTON_LISTS), "No lists without the upgrade");
         upgrades.setCarried(new ItemStack(upgrade));
-        upgrades.clicked(0, 0, ContainerInput.PICKUP, player);
+        upgrades.clicked(0, 0, ClickType.PICKUP, player);
         helper.assertTrue(upgrades.getCarried().isEmpty() && upgrades.clickMenuButton(player, UpgradeMenu.BUTTON_LISTS), "The upgrade opens the lists");
         DepotMenu menu = (DepotMenu) player.containerMenu;
         menu.setCarried(new ItemStack(Items.ENDER_PEARL, 16));
-        menu.clicked(0, 0, ContainerInput.PICKUP, player);
+        menu.clicked(0, 0, ClickType.PICKUP, player);
         helper.assertValueEqual(menu.getCarried().getCount(), 16, "The filter only notes the item");
         menu.setCarried(new ItemStack(Items.WOODEN_SWORD));
-        menu.clicked(ShelfVault.FILTER_SLOTS, 0, ContainerInput.PICKUP, player);
-        menu.clicked(ShelfVault.FILTER_SLOTS, 0, ContainerInput.QUICK_MOVE, player);
-        menu.clicked(ShelfVault.FILTER_SLOTS, 0, ContainerInput.SWAP, player);
+        menu.clicked(ShelfVault.FILTER_SLOTS, 0, ClickType.PICKUP, player);
+        menu.clicked(ShelfVault.FILTER_SLOTS, 0, ClickType.QUICK_MOVE, player);
+        menu.clicked(ShelfVault.FILTER_SLOTS, 0, ClickType.SWAP, player);
         helper.assertValueEqual(player.getInventory().countItem(Items.WOODEN_SWORD), 0, "Listed items can't be taken");
         helper.assertTrue(takes(helper, depot, new ItemStack(Items.ENDER_PEARL)), "Allowed adds an item");
         helper.assertFalse(takes(helper, depot, new ItemStack(Items.WOODEN_SWORD)), "Blocked keeps one out");
@@ -157,20 +156,20 @@ final class DepotNullGameTests {
         worn.setDamageValue(7);
         player.getInventory().setItem(9, worn);
         player.getInventory().setItem(10, new ItemStack(Items.BOW));
-        menu.clicked(0, 0, ContainerInput.QUICK_MOVE, player);
+        menu.clicked(0, 0, ClickType.QUICK_MOVE, player);
         helper.assertTrue(player.getInventory().getItem(9).isEmpty() && vault.shelf().kinds() == 2, "A worn sword is a kind of its own");
-        menu.clicked(1, 0, ContainerInput.QUICK_MOVE, player);
+        menu.clicked(1, 0, ClickType.QUICK_MOVE, player);
         helper.assertTrue(player.getInventory().getItem(10).is(Items.BOW) && vault.shelf().total() == capacity, "Nothing goes past the limit");
         menu.broadcastChanges();
         helper.assertTrue(menu.views().size() == 2 && menu.total() == capacity, "The screen shows both kinds");
 
-        int wornId = vault.shelf().entry(ItemResource.of(new ItemStack(Items.IRON_SWORD))).id();
+        int wornId = vault.shelf().entry(ItemKey.of(new ItemStack(Items.IRON_SWORD))).id();
         menu.click(wornId, ShelfMenu.Click.QUICK_MOVE);
         helper.assertValueEqual(player.getInventory().countItem(Items.IRON_SWORD), 1, "Shift-click takes one sword");
         menu.click(wornId, ShelfMenu.Click.PICKUP);
         helper.assertTrue(menu.getCarried().is(Items.IRON_SWORD) && menu.getCarried().getCount() == 1, "Click takes one sword");
         menu.setCarried(ItemStack.EMPTY);
-        for (int i = 0; i < player.getInventory().getNonEquipmentItems().size(); i++) {
+        for (int i = 0; i < player.getInventory().items.size(); i++) {
             if (player.getInventory().getItem(i).isEmpty()) {
                 player.getInventory().setItem(i, new ItemStack(Items.STONE));
             }
@@ -192,9 +191,9 @@ final class DepotNullGameTests {
         ServerPlayer player = SharedGameTests.player(helper, "Depot");
         ItemStack depot = depot(DeepNullTier.REDSTONE);
         DepotMenu menu = open(player, depot, DepotMenu.View.ITEMS);
-        int slot = 27 + player.getInventory().getSelectedSlot();
-        menu.clicked(slot, 0, ContainerInput.PICKUP, player);
-        menu.clicked(slot, 0, ContainerInput.QUICK_MOVE, player);
+        int slot = 27 + player.getInventory().selected;
+        menu.clicked(slot, 0, ClickType.PICKUP, player);
+        menu.clicked(slot, 0, ClickType.QUICK_MOVE, player);
         helper.assertTrue(menu.getCarried().isEmpty() && player.getMainHandItem() == depot, "The open DepotNull can't be moved");
         helper.succeed();
     }
@@ -218,34 +217,28 @@ final class DepotNullGameTests {
     static void pipesCanChangeTheirMind(GameTestHelper helper) {
         var dock = dock(helper, depot(DeepNullTier.REDSTONE));
         var level = helper.getLevel();
-        ResourceHandler<ItemResource> pipe = level.getCapability(Capabilities.Item.BLOCK, dock.getBlockPos(), Direction.UP);
+        IItemHandler pipe = level.getCapability(Capabilities.ItemHandler.BLOCK, dock.getBlockPos(), Direction.UP);
         ShelfVault vault = vault(helper, dock.getStoredDeepNull());
-        ItemResource sword = ItemResource.of(Items.IRON_SWORD);
-        ItemResource bow = ItemResource.of(Items.BOW);
-        try (Transaction transaction = Transaction.openRoot()) {
-            helper.assertValueEqual(pipe.insert(sword, 100, transaction), 64, "Only what fits goes in");
+        ItemKey sword = ItemKey.of(Items.IRON_SWORD);
+        ItemKey bow = ItemKey.of(Items.BOW);
+        helper.assertValueEqual(SharedGameTests.insert(pipe, sword, 100, true), 64, "Only what fits goes in");
+        helper.assertTrue(vault.shelf().total() == 0 && vault.shelf().kinds() == 0, "Asking first leaves nothing");
+        helper.assertTrue(pipe.insertItem(0, sword.toStack(5), false).isEmpty(), "Into the empty slot");
+        helper.assertTrue(pipe.insertItem(1, bow.toStack(2), false).isEmpty(), "Into the next one");
+        helper.assertValueEqual(pipe.extractItem(0, 9, true).getCount(), 1, "One stack at a time, and a sword is a stack");
+        helper.assertTrue(count(vault, Items.IRON_SWORD) == 5 && count(vault, Items.BOW) == 2, "Asking first takes nothing out");
+        for (int i = 0; i < 5; i++) {
+            helper.assertTrue(pipe.extractItem(0, 1, false).is(Items.IRON_SWORD), "All swords out");
+            helper.assertTrue(pipe.getStackInSlot(1).is(Items.BOW), "The slots don't move meanwhile");
         }
-        helper.assertTrue(vault.shelf().total() == 0 && vault.shelf().kinds() == 0, "A cancelled insert leaves nothing");
-        try (Transaction transaction = Transaction.openRoot()) {
-            helper.assertValueEqual(pipe.insert(0, sword, 5, transaction), 5, "Into the empty slot");
-            helper.assertValueEqual(pipe.insert(1, bow, 2, transaction), 2, "Into the next one");
-            try (Transaction inner = Transaction.open(transaction)) {
-                helper.assertValueEqual(pipe.extract(0, sword, 9, inner), 5, "All swords out");
-                helper.assertTrue(pipe.getResource(1).equals(bow), "The slots don't move meanwhile");
-            }
-            transaction.commit();
-        }
-        helper.assertTrue(count(vault, Items.IRON_SWORD) == 5 && count(vault, Items.BOW) == 2, "Only the outer change stays");
-        try (Transaction transaction = Transaction.openRoot()) {
-            pipe.extract(sword, 5, transaction);
-            transaction.commit();
-        }
-        helper.assertTrue(vault.shelf().kinds() == 1 && pipe.size() == 2, "An empty kind disappears");
+        helper.assertTrue(pipe.extractItem(0, 1, false).isEmpty() && count(vault, Items.BOW) == 2, "No more than there were");
+        vault.shelf().tidy();
+        helper.assertTrue(vault.shelf().kinds() == 1 && pipe.getSlots() == 2, "An empty kind disappears");
         dock.setSideMode(Direction.UP, DockSideMode.BLOCKED);
-        helper.assertTrue(pipe.size() == 0 && level.getCapability(Capabilities.Item.BLOCK, dock.getBlockPos(), Direction.UP) == null, "A blocked side gives nothing");
+        helper.assertTrue(pipe.getSlots() == 0 && level.getCapability(Capabilities.ItemHandler.BLOCK, dock.getBlockPos(), Direction.UP) == null, "A blocked side gives nothing");
         dock.setSideMode(Direction.UP, DockSideMode.NEUTRAL);
         dock.removeStoredDeepNull();
-        helper.assertValueEqual(pipe.size(), 0, "A Null that left the dock can't be reached");
+        helper.assertValueEqual(pipe.getSlots(), 0, "A Null that left the dock can't be reached");
         helper.succeed();
     }
 
@@ -285,9 +278,9 @@ final class DepotNullGameTests {
         ShelfVault vault = vault(helper, depot);
         ItemStack worn = new ItemStack(Items.IRON_SWORD);
         worn.setDamageValue(7);
-        vault.shelf().add(ItemResource.of(worn), 300);
-        vault.shelf().add(ItemResource.of(Items.BOW), 2);
-        vault.select(vault.shelf().entry(ItemResource.of(Items.BOW)).id());
+        vault.shelf().add(ItemKey.of(worn), 300);
+        vault.shelf().add(ItemKey.of(Items.BOW), 2);
+        vault.select(vault.shelf().entry(ItemKey.of(Items.BOW)).id());
         vault.blocked().set(3, new ItemStack(Items.STONE));
         var ops = helper.getLevel().registryAccess().createSerializationContext(JsonOps.INSTANCE);
         var json = ShelfVault.CODEC.encodeStart(ops, vault).getOrThrow().getAsJsonObject();
@@ -295,7 +288,7 @@ final class DepotNullGameTests {
         gone.getAsJsonObject().getAsJsonObject("item").addProperty("id", "missing_mod:hammer");
         json.getAsJsonArray("items").add(gone);
         ShelfVault read = ShelfVault.CODEC.parse(ops, json).getOrThrow();
-        helper.assertTrue(read.shelf().count(ItemResource.of(worn)) == 300 && read.shelf().total() == 302, "The items are back");
+        helper.assertTrue(read.shelf().count(ItemKey.of(worn)) == 300 && read.shelf().total() == 302, "The items are back");
         helper.assertTrue(read.selected().item().is(Items.BOW) && read.blocked().get(3).is(Items.STONE), "The selection and filter are back");
         helper.assertTrue(ShelfVault.CODEC.encodeStart(ops, read).getOrThrow().toString().contains("missing_mod:hammer"), "The item of the missing mod is kept");
         helper.succeed();
@@ -309,11 +302,8 @@ final class DepotNullGameTests {
                 new BlockHitResult(dock.getBlockPos().getCenter(), Direction.UP, dock.getBlockPos(), false));
         DepotMenu menu = (DepotMenu) player.containerMenu;
         menu.broadcastChanges();
-        ResourceHandler<ItemResource> pipe = helper.getLevel().getCapability(Capabilities.Item.BLOCK, dock.getBlockPos(), Direction.UP);
-        try (Transaction transaction = Transaction.openRoot()) {
-            pipe.insert(ItemResource.of(Items.BOW), 3, transaction);
-            transaction.commit();
-        }
+        IItemHandler pipe = helper.getLevel().getCapability(Capabilities.ItemHandler.BLOCK, dock.getBlockPos(), Direction.UP);
+        SharedGameTests.insert(pipe, ItemKey.of(Items.BOW), 3, false);
         menu.broadcastChanges();
         helper.assertTrue(menu.stillValid(player) && menu.total() == 3, "The open screen shows the new items");
         dock.removeStoredDeepNull();

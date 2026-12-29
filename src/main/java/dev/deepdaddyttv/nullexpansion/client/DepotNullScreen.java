@@ -6,7 +6,7 @@ import dev.deepdaddyttv.nullexpansion.depot.DepotMenu;
 import dev.deepdaddyttv.nullexpansion.menu.NullMenu;
 import dev.deepdaddyttv.nullexpansion.shelf.ShelfMenu;
 import dev.deepdaddyttv.nullexpansion.shelf.ShelfView;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import dev.deepdaddyttv.deepnullreforged.client.gui.GuiGraphicsExtractor;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.CommonComponents;
@@ -14,6 +14,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.Equipable;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.ItemStack;
@@ -39,8 +40,8 @@ public class DepotNullScreen extends ShelfScreen<DepotMenu> {
         }
 
         private static Category of(ItemStack stack) {
-            var equippable = stack.get(DataComponents.EQUIPPABLE);
-            if (equippable != null && (equippable.slot().isArmor() || equippable.slot() == EquipmentSlot.BODY)) {
+            Equipable equippable = Equipable.get(stack);
+            if (equippable != null && (equippable.getEquipmentSlot().isArmor() || equippable.getEquipmentSlot() == EquipmentSlot.BODY)) {
                 return ARMOR;
             }
             if (stack.is(ItemTags.SWORDS) || stack.is(Tags.Items.RANGED_WEAPON_TOOLS) || stack.is(Tags.Items.MELEE_WEAPON_TOOLS) && !stack.is(ItemTags.AXES)
@@ -297,7 +298,7 @@ public class DepotNullScreen extends ShelfScreen<DepotMenu> {
     }
 
     @Override
-    protected boolean hasClickedOutside(double mouseX, double mouseY, int left, int top) {
-        return tabAt(mouseX, mouseY) == null && !(!listView() && back().contains(mouseX, mouseY)) && super.hasClickedOutside(mouseX, mouseY, left, top);
+    protected boolean hasClickedOutside(double mouseX, double mouseY, int left, int top, int button) {
+        return tabAt(mouseX, mouseY) == null && !(!listView() && back().contains(mouseX, mouseY)) && super.hasClickedOutside(mouseX, mouseY, left, top, button);
     }
 }

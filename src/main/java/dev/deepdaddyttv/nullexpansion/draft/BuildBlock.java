@@ -5,7 +5,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.datafix.DataFixers;
 import net.minecraft.util.datafix.fixes.BlockStateData;
 import net.minecraft.util.datafix.fixes.References;
@@ -23,7 +23,7 @@ import java.util.TreeMap;
  *
  * @param state the block in this game, or null when no mod adds it
  */
-public record BuildBlock(Identifier id, Map<String, String> properties, @Nullable BlockState state) {
+public record BuildBlock(ResourceLocation id, Map<String, String> properties, @Nullable BlockState state) {
     /** Blocks were renamed often since Building Gadgets' first codes. This is the data version of Minecraft 1.13, the oldest with today's kind of names. */
     private static final int OLDEST_NAMES = 1519;
 
@@ -33,7 +33,7 @@ public record BuildBlock(Identifier id, Map<String, String> properties, @Nullabl
         return new BuildBlock(BuiltInRegistries.BLOCK.getKey(state.getBlock()), properties, state);
     }
 
-    public static BuildBlock of(Identifier id, Map<String, String> properties) {
+    public static BuildBlock of(ResourceLocation id, Map<String, String> properties) {
         Block block = BuiltInRegistries.BLOCK.getOptional(id).orElse(null);
         if (block == null) {
             return new BuildBlock(id, Map.copyOf(properties), null);
@@ -54,24 +54,24 @@ public record BuildBlock(Identifier id, Map<String, String> properties, @Nullabl
         }
         if (!isCurrent(current)) {
             Dynamic<?> fixed = DataFixers.getDataFixer().update(References.BLOCK_STATE, new Dynamic<>(NbtOps.INSTANCE, current),
-                    OLDEST_NAMES, SharedConstants.getCurrentVersion().dataVersion().version());
+                    OLDEST_NAMES, SharedConstants.getCurrentVersion().getDataVersion().getVersion());
             if (fixed.getValue() instanceof CompoundTag renamed && isKnown(renamed)) {
                 current = renamed;
             }
         }
-        Identifier id = Identifier.tryParse(current.getStringOr("Name", ""));
+        ResourceLocation id = ResourceLocation.tryParse(current.getString("Name"));
         return id == null || id.getPath().isEmpty() ? null : of(id, properties(current));
     }
 
     private static Map<String, String> properties(CompoundTag tag) {
         Map<String, String> properties = new TreeMap<>();
-        CompoundTag saved = tag.getCompoundOrEmpty("Properties");
-        saved.keySet().forEach(name -> saved.getString(name).ifPresent(value -> properties.put(name, value)));
+        CompoundTag saved = tag.getCompound("Properties");
+        saved.getAllKeys().forEach(name -> properties.put(name, saved.getString(name)));
         return properties;
     }
 
     private static boolean isKnown(CompoundTag tag) {
-        Identifier id = Identifier.tryParse(tag.getStringOr("Name", ""));
+        ResourceLocation id = ResourceLocation.tryParse(tag.getString("Name"));
         return id != null && BuiltInRegistries.BLOCK.containsKey(id);
     }
 
@@ -80,7 +80,7 @@ public record BuildBlock(Identifier id, Map<String, String> properties, @Nullabl
         if (!isKnown(tag)) {
             return false;
         }
-        Block block = BuiltInRegistries.BLOCK.getValue(Identifier.parse(tag.getStringOr("Name", "")));
+        Block block = BuiltInRegistries.BLOCK.get(ResourceLocation.parse(tag.getString("Name")));
         return properties(tag).entrySet().stream().allMatch(entry -> {
             Property<?> property = block.getStateDefinition().getProperty(entry.getKey());
             return property != null && property.getValue(entry.getValue()).isPresent();

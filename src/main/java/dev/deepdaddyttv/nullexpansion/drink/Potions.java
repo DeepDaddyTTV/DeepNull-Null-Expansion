@@ -16,6 +16,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.LingeringPotionItem;
 import net.minecraft.world.item.PotionItem;
 import net.minecraft.world.item.ProjectileItem;
+import net.minecraft.world.item.UseAnim;
 import net.minecraft.world.phys.Vec3;
 
 /** What a DrinkNull does with one of its potions. */
@@ -35,7 +36,7 @@ public final class Potions {
     }
 
     public static boolean isDrinkable(ItemStack stack) {
-        return stack.has(DataComponents.CONSUMABLE);
+        return stack.getUseAnimation() == UseAnim.DRINK && !(stack.getItem() instanceof ProjectileItem);
     }
 
     /** Drinks one at once, like a player who has just finished the bottle. */
@@ -54,8 +55,10 @@ public final class Potions {
     static void throwOne(ServerPlayer player, ShelfVault vault, Shelf.Entry entry) {
         ItemStack bottle = entry.item().toStack(1);
         if (bottle.getItem() instanceof ProjectileItem item) {
-            ServerLevel level = player.level();
-            Projectile.spawnProjectileFromRotation((in, thrower, stack) -> thrown(item, level, player, stack), level, bottle, player, -20.0F, 0.5F, 1.0F);
+            ServerLevel level = player.serverLevel();
+            Projectile thrown = thrown(item, level, player, bottle);
+            thrown.shootFromRotation(player, player.getXRot(), player.getYRot(), -20.0F, 0.5F, 1.0F);
+            level.addFreshEntity(thrown);
             afterThrow(player, vault, entry, bottle);
         }
     }
@@ -64,10 +67,11 @@ public final class Potions {
     static void throwAt(ServerPlayer player, ShelfVault vault, Shelf.Entry entry, Vec3 target) {
         ItemStack bottle = entry.item().toStack(1);
         if (bottle.getItem() instanceof ProjectileItem item) {
-            Projectile thrown = thrown(item, player.level(), player, bottle);
+            Projectile thrown = thrown(item, player.serverLevel(), player, bottle);
             Vec3 way = target.subtract(thrown.position());
             double flat = way.horizontalDistance();
-            Projectile.spawnProjectileUsingShoot(thrown, player.level(), bottle, way.x, way.y + flat * 0.2D, way.z, 0.75F, 0.5F);
+            thrown.shoot(way.x, way.y + flat * 0.2D, way.z, 0.75F, 0.5F);
+            player.level().addFreshEntity(thrown);
             afterThrow(player, vault, entry, bottle);
         }
     }

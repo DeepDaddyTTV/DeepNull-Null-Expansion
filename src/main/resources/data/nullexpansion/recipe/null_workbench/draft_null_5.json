@@ -2,15 +2,21 @@
   "type": "deepnullreforged:null_workbench",
   "ingredients": [
     {
-      "ingredient": "deepnullreforged:deep_null_5",
+      "ingredient": {
+        "item": "deepnullreforged:deep_null_5"
+      },
       "count": 1
     },
     {
-      "ingredient": "minecraft:cartography_table",
+      "ingredient": {
+        "item": "minecraft:cartography_table"
+      },
       "count": 1
     },
     {
-      "ingredient": "minecraft:echo_shard",
+      "ingredient": {
+        "item": "minecraft:echo_shard"
+      },
       "count": 4
     }
   ],

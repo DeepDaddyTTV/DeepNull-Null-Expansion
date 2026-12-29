@@ -7,10 +7,18 @@
     "bmb"
   ],
   "key": {
-    "b": "minecraft:bucket",
-    "m": "minecraft:milk_bucket",
-    "i": "minecraft:iron_ingot",
-    "c": "deepnullreforged:upgrade_core"
+    "b": {
+      "item": "minecraft:bucket"
+    },
+    "m": {
+      "item": "minecraft:milk_bucket"
+    },
+    "i": {
+      "item": "minecraft:iron_ingot"
+    },
+    "c": {
+      "item": "deepnullreforged:upgrade_core"
+    }
   },
   "result": {
     "id": "nullexpansion:dex_milk_upgrade",

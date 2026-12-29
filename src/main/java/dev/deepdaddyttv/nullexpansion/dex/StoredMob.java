@@ -4,7 +4,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EntityType;
 import net.neoforged.neoforge.fluids.FluidStack;
 import org.jetbrains.annotations.Nullable;
@@ -13,7 +13,7 @@ import org.jetbrains.annotations.Nullable;
 public final class StoredMob {
     public static final Codec<StoredMob> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             Codec.INT.fieldOf("entry").forGetter(StoredMob::id),
-            Identifier.CODEC.fieldOf("type").forGetter(StoredMob::typeId),
+            ResourceLocation.CODEC.fieldOf("type").forGetter(StoredMob::typeId),
             CompoundTag.CODEC.optionalFieldOf("data", new CompoundTag()).forGetter(StoredMob::data),
             Codec.INT.fieldOf("count").forGetter(StoredMob::count),
             Codec.INT.optionalFieldOf("farm_above", 0).forGetter(StoredMob::farmAbove),
@@ -26,7 +26,7 @@ public final class StoredMob {
     }));
 
     private final int id;
-    private final Identifier typeId;
+    private final ResourceLocation typeId;
     private final CompoundTag data;
     private int count;
     private int farmAbove;
@@ -38,7 +38,7 @@ public final class StoredMob {
     private @Nullable Boolean hasDrops;
     private @Nullable CompoundTag copy;
 
-    StoredMob(int id, Identifier typeId, CompoundTag data, int count) {
+    StoredMob(int id, ResourceLocation typeId, CompoundTag data, int count) {
         this.id = id;
         this.typeId = typeId;
         this.data = data;
@@ -50,7 +50,7 @@ public final class StoredMob {
         return id;
     }
 
-    public Identifier typeId() {
+    public ResourceLocation typeId() {
         return typeId;
     }
 
@@ -106,7 +106,7 @@ public final class StoredMob {
         copy = data;
     }
 
-    boolean isKind(Identifier otherType, CompoundTag otherData) {
+    boolean isKind(ResourceLocation otherType, CompoundTag otherData) {
         return typeId.equals(otherType) && data.equals(otherData);
     }
 

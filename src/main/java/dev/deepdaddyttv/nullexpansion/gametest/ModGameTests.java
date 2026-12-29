@@ -1,32 +1,24 @@
 package dev.deepdaddyttv.nullexpansion.gametest;
 
 import dev.deepdaddyttv.nullexpansion.NullExpansion;
-import net.minecraft.core.Holder;
-import net.minecraft.core.registries.Registries;
-import net.minecraft.gametest.framework.FunctionGameTestInstance;
+import net.minecraft.gametest.framework.GameTestGenerator;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.gametest.framework.TestData;
-import net.minecraft.gametest.framework.TestEnvironmentDefinition;
-import net.minecraft.resources.Identifier;
-import net.minecraft.resources.ResourceKey;
+import net.minecraft.gametest.framework.TestFunction;
 import net.minecraft.world.level.block.Rotation;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.RegisterGameTestsEvent;
-import net.neoforged.neoforge.registries.DeferredRegister;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.function.Consumer;
 import java.util.List;
 
 public final class ModGameTests {
-    private static final Identifier EMPTY_STRUCTURE = NullExpansion.id("empty");
+    private static final String EMPTY_STRUCTURE = NullExpansion.MODID + ":empty";
     /** Mob tests need floor space, and distance from the next test's mobs. */
-    private static final Identifier ROOM_STRUCTURE = NullExpansion.id("room");
-    private static final int ROOM_PADDING = 6;
+    private static final String ROOM_STRUCTURE = NullExpansion.MODID + ":room";
     private static final int MAX_TICKS = 200;
-    private static final DeferredRegister<Consumer<GameTestHelper>> TEST_FUNCTIONS =
-            DeferredRegister.create(Registries.TEST_FUNCTION, NullExpansion.MODID);
-    private static final List<Identifier> TESTS = new ArrayList<>();
+    private static final List<TestFunction> TESTS = new ArrayList<>();
 
     static {
         test("setup/deepnull_is_loaded", SetupGameTests::deepNullIsLoaded);
@@ -202,27 +194,20 @@ public final class ModGameTests {
     }
 
     public static void register(IEventBus modEventBus) {
-        TEST_FUNCTIONS.register(modEventBus);
         DiyNullGameTests.registerItem(modEventBus);
         DexNullGameTests.registerMob(modEventBus);
         UpgradeGameTests.register(modEventBus);
-        modEventBus.addListener(ModGameTests::registerGameTests);
+        modEventBus.addListener((RegisterGameTestsEvent event) -> event.register(ModGameTests.class));
     }
 
     private static void test(String path, Consumer<GameTestHelper> body) {
-        TEST_FUNCTIONS.register(path, () -> body);
-        TESTS.add(NullExpansion.id(path));
+        boolean room = path.startsWith("dex_null/") || path.startsWith("diy_null/") || path.startsWith("upgrades/");
+        TESTS.add(new TestFunction("nullexpansion", NullExpansion.MODID + "." + path.replace('/', '.'), room ? ROOM_STRUCTURE : EMPTY_STRUCTURE,
+                Rotation.NONE, MAX_TICKS, 0L, true, body));
     }
 
-    private static void registerGameTests(RegisterGameTestsEvent event) {
-        Holder<TestEnvironmentDefinition<?>> environment = event.registerEnvironment(
-                NullExpansion.id("default"), new TestEnvironmentDefinition.AllOf());
-        for (Identifier id : TESTS) {
-            boolean room = id.getPath().startsWith("dex_null/") || id.getPath().startsWith("diy_null/") || id.getPath().startsWith("upgrades/");
-            TestData<Holder<TestEnvironmentDefinition<?>>> data = new TestData<>(
-                    environment, room ? ROOM_STRUCTURE : EMPTY_STRUCTURE, MAX_TICKS, 0, true, Rotation.NONE, false, 1, 1, false, room ? ROOM_PADDING : 0);
-            event.registerTest(id, testData ->
-                    new FunctionGameTestInstance(ResourceKey.create(Registries.TEST_FUNCTION, id), testData), data);
-        }
+    @GameTestGenerator
+    public static Collection<TestFunction> all() {
+        return TESTS;
     }
 }

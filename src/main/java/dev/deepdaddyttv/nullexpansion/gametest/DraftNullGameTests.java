@@ -34,10 +34,10 @@ import net.minecraft.nbt.LongTag;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.TagParser;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -164,7 +164,7 @@ final class DraftNullGameTests {
                     BlockHitResult.miss(helper.absolutePos(pos).getCenter(), Direction.UP, helper.absolutePos(pos))));
         }
         helper.assertTrue(player.containerMenu == player.inventoryMenu, "The chest stays closed");
-        ItemStack filled = player.getInventory().getNonEquipmentItems().stream().filter(stack -> stack.has(ModComponents.BLUEPRINT.get())).findFirst().orElse(ItemStack.EMPTY);
+        ItemStack filled = player.getInventory().items.stream().filter(stack -> stack.has(ModComponents.BLUEPRINT.get())).findFirst().orElse(ItemStack.EMPTY);
         BuildRef build = filled.get(ModComponents.BLUEPRINT.get());
         helper.assertTrue(build != null && build.size().equals(new Vec3i(3, 2, 2)) && build.blocks() == 2, "Two blocks and no water, got " + build);
         helper.assertTrue(player.getMainHandItem().getCount() == 2 && !player.getMainHandItem().has(ModComponents.BLUEPRINT_CORNER.get()), "The other two stay empty");
@@ -229,11 +229,11 @@ final class DraftNullGameTests {
             helper.assertTrue(old.palette().get(old.cell(1, 0, 0)).state().is(Blocks.GRASS_BLOCK), "Grass was the whole block then");
             helper.assertTrue(old.palette().get(old.cell(1, 1, 1)).state().is(Blocks.SPRUCE_PLANKS), "Planks have names of their own now");
 
-            CompoundTag body = TagParser.parseCompoundFully(
+            CompoundTag body = TagParser.parseTag(
                     "{pos:[L;" + (1L << 40 | 2L << 24 | 1L << 16 | 3L) + "L,0L],data:[{state:{Name:\"minecraft:cobblestone_wall\",Properties:{north:\"true\",east:\"false\",south:\"false\",west:\"false\",up:\"true\",waterlogged:\"false\"}}},{state:{Name:\"othermod:lamp\"}}]}");
             // Building Gadgets wrote a list of longs
             ListTag positions = new ListTag();
-            for (long pos : body.getLongArray("pos").orElseThrow()) {
+            for (long pos : body.getLongArray("pos")) {
                 positions.add(LongTag.valueOf(pos));
             }
             body.put("pos", positions);
@@ -317,7 +317,7 @@ final class DraftNullGameTests {
             helper.assertBlockPresent(Blocks.POTTED_POPPY, new BlockPos(2, 1, 1));
             helper.assertTrue(player.getInventory().countItem(Items.OAK_SLAB) == 6 && player.getInventory().countItem(Items.SEA_PICKLE) == 5
                     && player.getInventory().countItem(Items.POPPY) == 7 && player.getInventory().countItem(Items.CAULDRON) == 7,
-                    "It took what it placed, left " + player.getInventory().getNonEquipmentItems());
+                    "It took what it placed, left " + player.getInventory().items);
         });
     }
 
@@ -404,12 +404,13 @@ final class DraftNullGameTests {
         BlockState lever = Blocks.LEVER.defaultBlockState().setValue(BlockStateProperties.ATTACH_FACE, AttachFace.FLOOR).setValue(BlockStateProperties.POWERED, true);
         BlockState button = Blocks.STONE_BUTTON.defaultBlockState().setValue(BlockStateProperties.ATTACH_FACE, AttachFace.FLOOR).setValue(BlockStateProperties.POWERED, true);
         BlockState[][] rows = {{gate, wire, wire, lever}, {gate, wire, wire}, {gate, button}, {gate.setValue(BlockStateProperties.POWERED, false)}, {door, lever}};
-        // Wires would work out their power again when they are placed
-        int flags = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SKIP_ON_PLACE;
+        int flags = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
         boolean[] open = {true, false, false, true, true};
         for (int row = 0; row < rows.length; row++) {
             BlockState[] blocks = rows[row];
             Build build = copied(helper, new Vec3i(4, 2, 1), corner -> {
+                // Wires would work out their power again when they are placed the normal way
+                helper.getLevel().captureBlockSnapshots = true;
                 for (int x = 0; x < blocks.length; x++) {
                     helper.setBlock(corner.offset(x, -1, 0), Blocks.STONE);
                     helper.getLevel().setBlock(helper.absolutePos(corner.offset(x, 0, 0)), blocks[x], flags);
@@ -417,6 +418,8 @@ final class DraftNullGameTests {
                 if (blocks[0].is(Blocks.IRON_DOOR)) {
                     helper.getLevel().setBlock(helper.absolutePos(corner.above()), blocks[0].setValue(BlockStateProperties.DOUBLE_BLOCK_HALF, DoubleBlockHalf.UPPER), flags);
                 }
+                helper.getLevel().captureBlockSnapshots = false;
+                helper.getLevel().capturedBlockSnapshots.clear();
             });
             BuildPower power = new BuildPower(build);
             for (int y = 0; y <= (blocks[0].is(Blocks.IRON_DOOR) ? 1 : 0); y++) {
@@ -611,13 +614,13 @@ final class DraftNullGameTests {
         player.getInventory().setItem(9, BlueprintItem.of(ref));
         player.getInventory().setItem(10, new ItemStack(Items.PAPER, 5));
         DraftMenu menu = opened(helper, player);
-        menu.clicked(2, 0, ContainerInput.QUICK_MOVE, player);
+        menu.clicked(2, 0, ClickType.QUICK_MOVE, player);
         helper.assertTrue(menu.canImport() && vault(helper, stack).builds().isEmpty(), "It waits for the button");
         menu.clickMenuButton(player, DraftMenu.BUTTON_IMPORT);
         menu.broadcastChanges();
         helper.assertTrue(menu.builds().equals(List.of(ref)) && menu.getSlot(0).getItem().isEmpty() && menu.getSlot(1).getItem().is(Items.PAPER), "Stored, and paper comes out");
-        menu.clicked(1, 0, ContainerInput.QUICK_MOVE, player);
-        menu.clicked(3, 0, ContainerInput.QUICK_MOVE, player);
+        menu.clicked(1, 0, ClickType.QUICK_MOVE, player);
+        menu.clicked(3, 0, ClickType.QUICK_MOVE, player);
         menu.broadcastChanges();
         helper.assertTrue(menu.getSlot(0).getItem().isEmpty() && ref.equals(menu.getSlot(1).getItem().get(ModComponents.BLUEPRINT.get())) && menu.builds().size() == 1,
                 "Paper becomes a Blueprint of the selected build, which stays");
@@ -633,7 +636,7 @@ final class DraftNullGameTests {
             BuildRef before = store(helper, stack, "Hut", hut(helper));
             anchor(helper, player, new BlockPos(1, 1, 1));
             DraftMenu menu = opened(helper, player);
-            menu.swap(Identifier.withDefaultNamespace("oak_stairs"), Blocks.SPRUCE_STAIRS);
+            menu.swap(ResourceLocation.withDefaultNamespace("oak_stairs"), Blocks.SPRUCE_STAIRS);
             BuildRef after = vault(helper, stack).selected();
             if (tier == DeepNullTier.GOLD) {
                 helper.assertTrue(after.equals(before), "Gold can't swap");
@@ -643,7 +646,7 @@ final class DraftNullGameTests {
             BlockState stairs = swapped.palette().get(swapped.cell(0, 0, 1)).state();
             helper.assertTrue(stairs.is(Blocks.SPRUCE_STAIRS) && stairs.getValue(StairBlock.FACING) == Direction.EAST, "Another wood, the same way round");
             helper.assertTrue(after.name().equals("Hut") && after.equals(stack.get(ModComponents.DRAFT_LINK.get()).placing().orElse(null)), "The preview shows it too");
-            menu.swap(Identifier.withDefaultNamespace("oak_planks"), Blocks.WATER);
+            menu.swap(ResourceLocation.withDefaultNamespace("oak_planks"), Blocks.WATER);
             helper.assertTrue(after.equals(vault(helper, stack).selected()), "Water isn't a block to build with");
             menu.rename(menu.subject(), 0, "  Cabin ");
             menu.clickMenuButton(player, menu.on(DraftMenu.BUTTON_UNDO));
@@ -661,7 +664,7 @@ final class DraftNullGameTests {
         } catch (BuildCodes.BadCode bad) {
             helper.fail("The code is fine");
         }
-        Identifier missing = Identifier.parse("wizardry:wisdom_wood_planks");
+        ResourceLocation missing = ResourceLocation.parse("wizardry:wisdom_wood_planks");
         opened(helper, player).swap(missing, Blocks.GLASS);
         Build build = Builds.load(helper.getLevel().getServer(), vault(helper, stack).selected().id());
         helper.assertTrue(build.palette().stream().skip(1).noneMatch(block -> block.isMissing()) && needed(build, Items.GLASS) == 1, "Glass takes its place");
@@ -682,7 +685,7 @@ final class DraftNullGameTests {
         helper.assertTrue(link.get().anchor().isEmpty(), "Nothing to move yet");
         BlockPos floor = helper.absolutePos(new BlockPos(3, 1, 3));
         helper.setBlock(new BlockPos(3, 1, 3), Blocks.STONE);
-        player.snapTo(floor.getX() + 0.5, floor.getY() + 3.0, floor.getZ() + 0.5, 0.0F, 90.0F);
+        player.moveTo(floor.getX() + 0.5, floor.getY() + 3.0, floor.getZ() + 0.5, 0.0F, 90.0F);
         DraftNullItem.act(player, DraftNullItem.Action.ANCHOR, 0);
         BlockPos anchored = link.get().anchorIn(helper.getLevel());
         helper.assertTrue(floor.above().west(2).equals(anchored), "Centred on the block below, got " + anchored + " for " + floor);
@@ -713,13 +716,13 @@ final class DraftNullGameTests {
         BuildRef line = store(helper, stack, "Line", copied(helper, new Vec3i(4, 1, 1), corner -> helper.setBlock(corner, Blocks.STONE)));
         BuildRef copy = store(helper, stack, "Line", copied(helper, new Vec3i(4, 1, 1), corner -> helper.setBlock(corner, Blocks.STONE)));
         helper.setBlock(new BlockPos(1, 1, 1), ModBlocks.DEEP_NULL_DOCK.get());
-        var dock = helper.getBlockEntity(new BlockPos(1, 1, 1), DeepNullDockBlockEntity.class);
+        DeepNullDockBlockEntity dock = helper.getBlockEntity(new BlockPos(1, 1, 1));
         dock.setStoredDeepNull(stack);
         DraftVault vault = vault(helper, dock.getStoredDeepNull());
         ServerPlayer first = SharedGameTests.player(helper, "First");
         ServerPlayer second = SharedGameTests.player(helper, "Second");
         for (ServerPlayer player : List.of(first, second)) {
-            player.snapTo(dock.getBlockPos().getCenter());
+            player.moveTo(dock.getBlockPos().getCenter());
             DraftMenu.open(player, new NullPlace.Docked(dock, null));
             menu(player).broadcastChanges();
         }
@@ -729,7 +732,7 @@ final class DraftNullGameTests {
         menu(second).clickMenuButton(second, delete);
         helper.assertTrue(vault.builds().equals(List.of(hut, line)), "Only one is deleted, even with an equal one next to it: " + vault.builds() + copy);
 
-        Identifier stone = Identifier.withDefaultNamespace("stone");
+        ResourceLocation stone = ResourceLocation.withDefaultNamespace("stone");
         menu(first).swap(stone, Blocks.DIRT);
         menu(first).broadcastChanges();
         helper.assertTrue(menu(first).canUndo(), "The first player can undo the swap");
@@ -762,8 +765,8 @@ final class DraftNullGameTests {
         ItemStack stack = draft(DeepNullTier.IRON);
         BuildRef ref = store(helper, stack, "Hut", hut(helper));
         var ops = helper.getLevel().registryAccess().createSerializationContext(JsonOps.INSTANCE);
-        var codec = DraftVaults.TYPE.codecFactory().create(helper.getLevel());
-        var vaults = helper.getLevel().getServer().overworld().getDataStorage().get(DraftVaults.TYPE);
+        var codec = DraftVaults.TYPE.codec();
+        var vaults = DraftVaults.TYPE.find(helper.getLevel().getServer());
         var saved = codec.encodeStart(ops, vaults).getOrThrow();
         helper.assertTrue(codec.parse(ops, saved).isSuccess() && saved.toString().contains(ref.id().toString()), "The list is saved with the world");
         ItemStack copy = ItemStack.CODEC.parse(ops, ItemStack.CODEC.encodeStart(ops, stack).getOrThrow()).getOrThrow();

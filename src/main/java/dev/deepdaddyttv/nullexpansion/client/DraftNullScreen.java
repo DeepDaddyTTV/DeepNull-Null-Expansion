@@ -13,7 +13,7 @@ import dev.deepdaddyttv.nullexpansion.draft.DraftNullItem;
 import dev.deepdaddyttv.nullexpansion.draft.DraftPlacing;
 import dev.deepdaddyttv.nullexpansion.network.ModPayloads;
 import net.minecraft.client.gui.components.EditBox;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import dev.deepdaddyttv.deepnullreforged.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.StringUtil;
@@ -21,7 +21,7 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Rotation;
-import net.neoforged.neoforge.client.network.ClientPacketDistributor;
+import dev.deepdaddyttv.deepnullreforged.client.gui.ClientPacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -246,8 +246,8 @@ public class DraftNullScreen extends DraftScreen {
             row(graphics, row, i == 0, index == menu.selectedIndex(), row.contains(mouseX, mouseY));
             BuildMesh mesh = BuildMesh.get(build.id(), Rotation.NONE, false);
             if (mesh != null) {
-                graphics.submitPictureInPictureRenderState(BuildPicture.fitting(mesh, BuildPicture.TURN, BuildPicture.TILT,
-                        row.x() + 2, row.y() + 1, row.x() + 24, row.y() + 22));
+                BuildPicture.fitting(mesh, BuildPicture.TURN, BuildPicture.TILT,
+                        row.x() + 2, row.y() + 1, row.x() + 24, row.y() + 22).draw(graphics);
             }
             if (renamed != index) {
                 fitted(graphics, Component.literal(build.name()), row.x() + 28, row.y() + 2, 72, false, listTextColor());
@@ -256,7 +256,7 @@ public class DraftNullScreen extends DraftScreen {
         }
         if (shown.isEmpty()) {
             Box area = buildList.area();
-            graphics.textWithWordWrap(font, Component.translatable(menu.builds().isEmpty() ? "nullexpansion.draft.empty" : "nullexpansion.draft.no_matches"),
+            wrapped(graphics, Component.translatable(menu.builds().isEmpty() ? "nullexpansion.draft.empty" : "nullexpansion.draft.no_matches"),
                     area.x() + 5, area.y() + 5, area.width() - 10, listTextColor(), false);
         }
     }

@@ -9,9 +9,9 @@ import dev.deepdaddyttv.nullexpansion.network.ModPayloads;
 import dev.deepdaddyttv.nullexpansion.shelf.ShelfMenu;
 import dev.deepdaddyttv.nullexpansion.shelf.ShelfView;
 import dev.deepdaddyttv.nullexpansion.upgrade.NullUpgrade;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.input.MouseButtonEvent;
+import dev.deepdaddyttv.deepnullreforged.client.gui.GuiGraphicsExtractor;
+import dev.deepdaddyttv.deepnullreforged.client.gui.KeyEvent;
+import dev.deepdaddyttv.deepnullreforged.client.gui.MouseButtonEvent;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.CommonComponents;
@@ -23,8 +23,9 @@ import net.minecraft.world.effect.MobEffectUtil;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.client.network.ClientPacketDistributor;
-import net.neoforged.neoforge.transfer.item.ItemResource;
+import dev.deepdaddyttv.deepnullreforged.client.gui.ClientPacketDistributor;
+import dev.deepdaddyttv.nullexpansion.compat.ItemKey;
+import net.minecraft.world.item.LingeringPotionItem;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -101,9 +102,9 @@ public class DrinkNullScreen extends SplitScreen<DrinkMenu> {
             return menu.views();
         }
         List<ShelfView> all = new ArrayList<>(menu.views());
-        Set<ItemResource> stored = all.stream().map(view -> ItemResource.of(view.item())).collect(Collectors.toSet());
+        Set<ItemKey> stored = all.stream().map(view -> ItemKey.of(view.item())).collect(Collectors.toSet());
         int id = -2;
-        for (ItemResource potion : Brewing.brewable(minecraft.level.potionBrewing())) {
+        for (ItemKey potion : Brewing.brewable(minecraft.level.potionBrewing())) {
             if (!stored.contains(potion)) {
                 all.add(new ShelfView(id, potion.toStack(1), 0, 0));
             }
@@ -259,15 +260,26 @@ public class DrinkNullScreen extends SplitScreen<DrinkMenu> {
         }
     }
 
+    private static Component described(MobEffectInstance effect) {
+        Component name = Component.translatable(effect.getDescriptionId());
+        return effect.getAmplifier() <= 0 ? name
+                : Component.translatable("potion.withAmplifier", name, Component.translatable("potion.potency." + effect.getAmplifier()));
+    }
+
+    /** The cloud of a lingering potion gives a quarter of the time. */
+    private static float durationScale(ItemStack potion) {
+        return potion.getItem() instanceof LingeringPotionItem ? 0.25F : 1.0F;
+    }
+
     private static Component effects(ItemStack potion) {
         MutableComponent line = Component.empty();
         for (MobEffectInstance effect : contents(potion).getAllEffects()) {
             if (!line.getSiblings().isEmpty()) {
                 line.append(", ");
             }
-            line.append(PotionContents.getPotionDescription(effect.getEffect(), effect.getAmplifier()));
+            line.append(described(effect));
             if (!effect.getEffect().value().isInstantenous()) {
-                line.append(" ").append(MobEffectUtil.formatDuration(effect, potion.getOrDefault(DataComponents.POTION_DURATION_SCALE, 1.0F), 20.0F));
+                line.append(" ").append(MobEffectUtil.formatDuration(effect, durationScale(potion), 20.0F));
             }
         }
         return line.getSiblings().isEmpty() ? Component.translatable("effect.none") : line;
@@ -301,7 +313,7 @@ public class DrinkNullScreen extends SplitScreen<DrinkMenu> {
     @Override
     public boolean keyPressed(KeyEvent event) {
         if (asked != null) {
-            if (event.isEscape() || minecraft.options.keyInventory.matches(event)) {
+            if (event.isEscape() || minecraft.options.keyInventory.matches(event.key(), event.scancode())) {
                 asked = null;
             }
             return true;
@@ -351,7 +363,7 @@ public class DrinkNullScreen extends SplitScreen<DrinkMenu> {
         }
         Box heading = detail(23, 21, 9, 9);
         if (selected == null) {
-            graphics.textWithWordWrap(font, Component.translatable(menu.views().isEmpty() ? "nullexpansion.drink.empty" : "nullexpansion.drink.none_selected"),
+            wrapped(graphics, Component.translatable(menu.views().isEmpty() ? "nullexpansion.drink.empty" : "nullexpansion.drink.none_selected"),
                     heading.x(), heading.y(), heading.width(), theme.textColor(), false);
             return;
         }
@@ -392,7 +404,7 @@ public class DrinkNullScreen extends SplitScreen<DrinkMenu> {
     }
 
     private boolean canBrew(@Nullable ShelfView selected) {
-        return selected != null && minecraft.level != null && Brewing.brewable(minecraft.level.potionBrewing()).contains(ItemResource.of(selected.item()));
+        return selected != null && minecraft.level != null && Brewing.brewable(minecraft.level.potionBrewing()).contains(ItemKey.of(selected.item()));
     }
 
     private static PotionContents contents(ItemStack potion) {
@@ -400,14 +412,14 @@ public class DrinkNullScreen extends SplitScreen<DrinkMenu> {
     }
 
     private void effectRow(GuiGraphicsExtractor graphics, ItemStack potion, MobEffectInstance effect, int y) {
-        boolean heals = effect.is(MobEffects.INSTANT_HEALTH);
-        if (heals || effect.is(MobEffects.INSTANT_DAMAGE)) {
+        boolean heals = effect.is(MobEffects.HEAL);
+        if (heals || effect.is(MobEffects.HARM)) {
             int hearts = (heals ? 2 : 3) << Math.min(effect.getAmplifier(), 8);
             row(graphics, Component.translatable(heals ? "nullexpansion.drink.heals" : "nullexpansion.drink.hurts"),
                     Component.translatable("nullexpansion.drink.hearts", hearts), y);
         } else {
-            row(graphics, PotionContents.getPotionDescription(effect.getEffect(), effect.getAmplifier()), effect.getEffect().value().isInstantenous() ? Component.empty()
-                    : MobEffectUtil.formatDuration(effect, potion.getOrDefault(DataComponents.POTION_DURATION_SCALE, 1.0F), 20.0F), y);
+            row(graphics, described(effect), effect.getEffect().value().isInstantenous() ? Component.empty()
+                    : MobEffectUtil.formatDuration(effect, durationScale(potion), 20.0F), y);
         }
     }
 

@@ -4,9 +4,12 @@ import dev.deepdaddyttv.nullexpansion.draft.Build;
 import dev.deepdaddyttv.nullexpansion.draft.BuildBlock;
 import dev.deepdaddyttv.nullexpansion.draft.BuildPower;
 import dev.deepdaddyttv.nullexpansion.draft.BuildRules;
-import net.minecraft.client.renderer.block.BlockAndTintGetter;
 import net.minecraft.core.BlockPos;
-import net.minecraft.world.level.CardinalLighting;
+import net.minecraft.core.Direction;
+import net.minecraft.world.level.BlockAndTintGetter;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.chunk.LightChunk;
+import net.minecraft.world.level.chunk.LightChunkGetter;
 import net.minecraft.world.level.ColorResolver;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.biome.Biome;
@@ -42,13 +45,32 @@ record BuildView(Build build, BuildPower power, @Nullable Biome biome) implement
     }
 
     @Override
-    public CardinalLighting cardinalLighting() {
-        return CardinalLighting.DEFAULT;
+    public float getShade(Direction side, boolean shaded) {
+        return shaded ? shade(side) : 1.0F;
+    }
+
+    static float shade(Direction side) {
+        return switch (side) {
+            case UP -> 1.0F;
+            case DOWN -> 0.5F;
+            case NORTH, SOUTH -> 0.8F;
+            case EAST, WEST -> 0.6F;
+        };
     }
 
     @Override
     public LevelLightEngine getLightEngine() {
-        return LevelLightEngine.EMPTY;
+        return new LevelLightEngine(new LightChunkGetter() {
+            @Override
+            public @Nullable LightChunk getChunkForLighting(int x, int z) {
+                return null;
+            }
+
+            @Override
+            public BlockGetter getLevel() {
+                return BuildView.this;
+            }
+        }, false, false);
     }
 
     @Override
@@ -72,7 +94,7 @@ record BuildView(Build build, BuildPower power, @Nullable Biome biome) implement
     }
 
     @Override
-    public int getMinY() {
+    public int getMinBuildHeight() {
         return 0;
     }
 }

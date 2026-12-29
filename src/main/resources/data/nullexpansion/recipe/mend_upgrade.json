@@ -7,11 +7,21 @@
     "aba"
   ],
   "key": {
-    "a": "minecraft:experience_bottle",
-    "n": "minecraft:netherite_ingot",
-    "b": "minecraft:iron_block",
-    "c": "minecraft:anvil",
-    "d": "deepnullreforged:upgrade_core"
+    "a": {
+      "item": "minecraft:experience_bottle"
+    },
+    "n": {
+      "item": "minecraft:netherite_ingot"
+    },
+    "b": {
+      "item": "minecraft:iron_block"
+    },
+    "c": {
+      "item": "minecraft:anvil"
+    },
+    "d": {
+      "item": "deepnullreforged:upgrade_core"
+    }
   },
   "result": {
     "id": "nullexpansion:mend_upgrade",

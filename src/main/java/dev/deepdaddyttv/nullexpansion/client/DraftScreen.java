@@ -3,14 +3,14 @@ package dev.deepdaddyttv.nullexpansion.client;
 import dev.deepdaddyttv.nullexpansion.draft.BuildRef;
 import dev.deepdaddyttv.nullexpansion.draft.DraftMenu;
 import net.minecraft.client.gui.components.EditBox;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.input.MouseButtonEvent;
+import dev.deepdaddyttv.deepnullreforged.client.gui.GuiGraphicsExtractor;
+import dev.deepdaddyttv.deepnullreforged.client.gui.KeyEvent;
+import dev.deepdaddyttv.deepnullreforged.client.gui.MouseButtonEvent;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
-import net.minecraft.util.Util;
+import net.minecraft.Util;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.level.block.Rotation;
 import org.jetbrains.annotations.Nullable;
@@ -225,7 +225,7 @@ abstract class DraftScreen extends NullScreen<DraftMenu> {
         // While a build with swapped blocks is on its way, the old one stays.
         mesh = current != null ? current : build == null || mesh == null || mesh.isClosed() || !mesh.size().equals(build.size()) ? null : mesh;
         if (mesh != null) {
-            graphics.submitPictureInPictureRenderState(BuildPicture.fitting(mesh, turn, tilt, box.x() + 4, box.y() + 4, box.x() + box.width() - 4, box.y() + box.height() - 4));
+            BuildPicture.fitting(mesh, turn, tilt, box.x() + 4, box.y() + 4, box.x() + box.width() - 4, box.y() + box.height() - 4).draw(graphics);
         }
     }
 
@@ -344,7 +344,7 @@ abstract class DraftScreen extends NullScreen<DraftMenu> {
             if (event.isEscape() || event.isConfirmation()) {
                 leaveTextBox(box);
             } else {
-                box.keyPressed(event);
+                box.keyPressed(event.key(), event.scancode(), event.modifiers());
             }
             // Typing must not close the screen.
             return true;

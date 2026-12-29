@@ -7,9 +7,15 @@
     "aba"
   ],
   "key": {
-    "a": "minecraft:bookshelf",
-    "b": "deepnullreforged:deep_null_panel_3",
-    "c": "minecraft:lectern"
+    "a": {
+      "item": "minecraft:bookshelf"
+    },
+    "b": {
+      "item": "deepnullreforged:deep_null_panel_3"
+    },
+    "c": {
+      "item": "minecraft:lectern"
+    }
   },
   "result": {
     "id": "nullexpansion:desk_null_3",

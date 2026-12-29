@@ -5,7 +5,7 @@ import dev.deepdaddyttv.deepnullreforged.block.entity.DeepNullDockBlockEntity;
 import dev.deepdaddyttv.nullexpansion.menu.NullMenu;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.function.BiConsumer;
 

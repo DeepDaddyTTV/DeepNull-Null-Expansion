@@ -7,12 +7,24 @@
     "hah"
   ],
   "key": {
-    "w": "minecraft:wheat",
-    "r": "minecraft:carrot",
-    "s": "minecraft:wheat_seeds",
-    "h": "minecraft:hay_block",
-    "a": "minecraft:apple",
-    "c": "deepnullreforged:upgrade_core"
+    "w": {
+      "item": "minecraft:wheat"
+    },
+    "r": {
+      "item": "minecraft:carrot"
+    },
+    "s": {
+      "item": "minecraft:wheat_seeds"
+    },
+    "h": {
+      "item": "minecraft:hay_block"
+    },
+    "a": {
+      "item": "minecraft:apple"
+    },
+    "c": {
+      "item": "deepnullreforged:upgrade_core"
+    }
   },
   "result": {
     "id": "nullexpansion:dex_breeding_upgrade",

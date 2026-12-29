@@ -4,7 +4,7 @@ import io.netty.buffer.Unpooled;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Vec3i;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Mirror;
@@ -184,7 +184,7 @@ public final class Build {
     // ---- changes ----
 
     /** Every block of this name becomes the other one. */
-    public Build swap(Identifier from, Block to) {
+    public Build swap(ResourceLocation from, Block to) {
         return withPalette(block -> block.id().equals(from) ? block.swappedFor(to) : block, size, cells);
     }
 
@@ -279,7 +279,7 @@ public final class Build {
             List<BuildBlock> blocks = new ArrayList<>();
             blocks.add(null);
             for (int kind = 0; kind < kinds; kind++) {
-                Identifier id = Identifier.parse(buffer.readUtf(MAX_NAME));
+                ResourceLocation id = ResourceLocation.parse(buffer.readUtf(MAX_NAME));
                 int count = buffer.readVarInt();
                 if (count < 0 || count > MAX_PROPERTIES) {
                     throw new IOException("Too many properties");

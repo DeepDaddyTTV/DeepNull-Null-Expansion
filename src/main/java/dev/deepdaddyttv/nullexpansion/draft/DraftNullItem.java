@@ -21,10 +21,10 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.BlockHitResult;
@@ -32,8 +32,8 @@ import net.minecraft.world.phys.HitResult;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.List;
 import java.util.UUID;
-import java.util.function.Consumer;
 
 /** Stores builds, previews one in the world and places it from the player's own blocks. */
 public class DraftNullItem extends Item implements DockableNull, StyleableNull {
@@ -140,7 +140,7 @@ public class DraftNullItem extends Item implements DockableNull, StyleableNull {
             if (action == Action.SHOW && vault.selected() != null) {
                 stack.set(ModComponents.DRAFT_LINK.get(), link.withPlacing(vault.selected()));
             } else if (action == Action.SHOW) {
-                player.sendOverlayMessage(Component.translatable("nullexpansion.draft.message.empty"));
+                player.displayClientMessage(Component.translatable("nullexpansion.draft.message.empty"), true);
             }
             return;
         }
@@ -152,7 +152,7 @@ public class DraftNullItem extends Item implements DockableNull, StyleableNull {
                 }
                 BlockPos corner = corner(player, link.withAnchor(null));
                 if (corner == null) {
-                    player.sendOverlayMessage(Component.translatable("nullexpansion.draft.message.look"));
+                    player.displayClientMessage(Component.translatable("nullexpansion.draft.message.look"), true);
                     yield link;
                 }
                 yield link.withAnchor(GlobalPos.of(player.level().dimension(), corner));
@@ -194,7 +194,7 @@ public class DraftNullItem extends Item implements DockableNull, StyleableNull {
 
     private static void cycle(ServerPlayer player, ItemStack stack, DraftVault vault, boolean forward) {
         if (vault.builds().isEmpty()) {
-            player.sendOverlayMessage(Component.translatable("nullexpansion.draft.message.empty"));
+            player.displayClientMessage(Component.translatable("nullexpansion.draft.message.empty"), true);
             return;
         }
         vault.select(Math.floorMod(vault.selectedIndex() + (forward ? 1 : -1), vault.builds().size()));
@@ -204,7 +204,7 @@ public class DraftNullItem extends Item implements DockableNull, StyleableNull {
             stack.set(ModComponents.DRAFT_LINK.get(), link.withPlacing(build));
         }
         DraftVaults.save(player.level().getServer(), stack, vault);
-        player.sendOverlayMessage(Component.translatable("nullexpansion.draft.message.selected", vault.selectedIndex() + 1, vault.builds().size(), build.name(), build.sizeText()));
+        player.displayClientMessage(Component.translatable("nullexpansion.draft.message.selected", vault.selectedIndex() + 1, vault.builds().size(), build.name(), build.sizeText()), true);
     }
 
     /** Sends a build the player's client has to draw, if one of the player's things holds it. */
@@ -234,15 +234,21 @@ public class DraftNullItem extends Item implements DockableNull, StyleableNull {
                 || context.getLevel().getBlockState(context.getClickedPos()).getBlock() instanceof DeepNullDockBlock) {
             return InteractionResult.PASS;
         }
-        return use(context.getLevel(), context.getPlayer(), context.getHand());
+        return use(context.getLevel(), context.getPlayer(), context.getHand()).getResult();
     }
 
     @Override
-    public InteractionResult use(Level level, Player user, InteractionHand hand) {
+    public InteractionResultHolder<ItemStack> use(Level level, Player user, InteractionHand hand) {
+        // The hand is asked afterwards, since the click can change what it holds.
+        InteractionResult result = click(level, user, hand);
+        return new InteractionResultHolder<>(result, user.getItemInHand(hand));
+    }
+
+    private InteractionResult click(Level level, Player user, InteractionHand hand) {
         if (user instanceof ServerPlayer player) {
             ItemStack stack = player.getItemInHand(hand);
             if (player.isShiftKeyDown() || !isPlacing(stack)) {
-                DraftMenu.open(player, new NullPlace.Held(player, hand == InteractionHand.MAIN_HAND ? player.getInventory().getSelectedSlot() : Inventory.SLOT_OFFHAND));
+                DraftMenu.open(player, new NullPlace.Held(player, hand == InteractionHand.MAIN_HAND ? player.getInventory().selected : Inventory.SLOT_OFFHAND));
             } else {
                 place(player, stack.get(ModComponents.DRAFT_LINK.get()));
             }
@@ -254,17 +260,17 @@ public class DraftNullItem extends Item implements DockableNull, StyleableNull {
         BuildRef ref = link.placing().orElseThrow();
         BlockPos corner = corner(player, link);
         if (corner == null) {
-            player.sendOverlayMessage(Component.translatable("nullexpansion.draft.message.look"));
+            player.displayClientMessage(Component.translatable("nullexpansion.draft.message.look"), true);
             return;
         }
         // The Null could have been made with other limits, or its tier could be lower in a copied item.
         if (!fits(tier, ref.size())) {
-            player.sendOverlayMessage(tooLarge(ref.size(), NullExpansionConfig.DRAFT_SIZE.of(tier)));
+            player.displayClientMessage(tooLarge(ref.size(), NullExpansionConfig.DRAFT_SIZE.of(tier)), true);
             return;
         }
         Build build = Builds.load(player.level().getServer(), ref.id());
         if (build == null) {
-            player.sendOverlayMessage(Component.translatable("nullexpansion.draft.message.lost"));
+            player.displayClientMessage(Component.translatable("nullexpansion.draft.message.lost"), true);
             return;
         }
         DraftPlacing.start(player, build.turned(link.rotation(), link.mirrored()), corner);
@@ -282,19 +288,19 @@ public class DraftNullItem extends Item implements DockableNull, StyleableNull {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> builder, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> builder, TooltipFlag flag) {
         DraftLink link = stack.get(ModComponents.DRAFT_LINK.get());
-        builder.accept(Component.translatable("nullexpansion.draft.tooltip").withStyle(ChatFormatting.GRAY));
+        builder.add(Component.translatable("nullexpansion.draft.tooltip").withStyle(ChatFormatting.GRAY));
         if (link != null && link.builds() > 0) {
-            builder.accept(Component.translatable("nullexpansion.draft.tooltip.builds", link.builds(), NullExpansionConfig.DRAFT_CAPACITY.of(tier)).withStyle(ChatFormatting.GRAY));
+            builder.add(Component.translatable("nullexpansion.draft.tooltip.builds", link.builds(), NullExpansionConfig.DRAFT_CAPACITY.of(tier)).withStyle(ChatFormatting.GRAY));
         }
         if (link != null && link.placing().isPresent()) {
-            builder.accept(Component.translatable("nullexpansion.draft.tooltip.placing", link.placing().get().name()).withStyle(ChatFormatting.GRAY));
-            builder.accept(Component.translatable("nullexpansion.draft.tooltip.use").withStyle(ChatFormatting.DARK_GRAY));
+            builder.add(Component.translatable("nullexpansion.draft.tooltip.placing", link.placing().get().name()).withStyle(ChatFormatting.GRAY));
+            builder.add(Component.translatable("nullexpansion.draft.tooltip.use").withStyle(ChatFormatting.DARK_GRAY));
         }
         if (link != null && flag.isAdvanced()) {
-            builder.accept(Component.translatable("nullexpansion.drip.tooltip.id", link.id().toString().substring(0, 8)).withStyle(ChatFormatting.DARK_GRAY));
+            builder.add(Component.translatable("nullexpansion.drip.tooltip.id", link.id().toString().substring(0, 8)).withStyle(ChatFormatting.DARK_GRAY));
         }
-        builder.accept(Component.translatable("nullexpansion.drip.tooltip.open").withStyle(ChatFormatting.DARK_GRAY));
+        builder.add(Component.translatable("nullexpansion.drip.tooltip.open").withStyle(ChatFormatting.DARK_GRAY));
     }
 }

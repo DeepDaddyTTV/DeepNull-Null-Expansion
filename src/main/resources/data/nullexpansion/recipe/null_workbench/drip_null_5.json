@@ -2,15 +2,21 @@
   "type": "deepnullreforged:null_workbench",
   "ingredients": [
     {
-      "ingredient": "deepnullreforged:deep_null_5",
+      "ingredient": {
+        "item": "deepnullreforged:deep_null_5"
+      },
       "count": 1
     },
     {
-      "ingredient": "minecraft:armor_stand",
+      "ingredient": {
+        "item": "minecraft:armor_stand"
+      },
       "count": 1
     },
     {
-      "ingredient": "minecraft:netherite_ingot",
+      "ingredient": {
+        "item": "minecraft:netherite_ingot"
+      },
       "count": 4
     }
   ],

@@ -2,15 +2,21 @@
   "type": "deepnullreforged:null_workbench",
   "ingredients": [
     {
-      "ingredient": "deepnullreforged:deep_null_1",
+      "ingredient": {
+        "item": "deepnullreforged:deep_null_1"
+      },
       "count": 1
     },
     {
-      "ingredient": "minecraft:cartography_table",
+      "ingredient": {
+        "item": "minecraft:cartography_table"
+      },
       "count": 1
     },
     {
-      "ingredient": "minecraft:paper",
+      "ingredient": {
+        "item": "minecraft:paper"
+      },
       "count": 4
     }
   ],

@@ -3,8 +3,8 @@ package dev.deepdaddyttv.nullexpansion.client;
 import dev.deepdaddyttv.nullexpansion.menu.NullMenu;
 import dev.deepdaddyttv.nullexpansion.menu.UpgradeMenu;
 import dev.deepdaddyttv.nullexpansion.upgrade.NullUpgrade;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.input.MouseButtonEvent;
+import dev.deepdaddyttv.deepnullreforged.client.gui.GuiGraphicsExtractor;
+import dev.deepdaddyttv.deepnullreforged.client.gui.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
@@ -73,14 +73,13 @@ public class UpgradeScreen extends NullScreen<UpgradeMenu> {
 
     @Override
     protected void extractLabels(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+        drawOverSlots(graphics);
         graphics.text(font, shownTitle(), titleLabelX, titleLabelY, theme.titleColor(), false);
         graphics.text(font, playerInventoryTitle, inventoryLabelX, inventoryLabelY, theme.titleColor(), false);
     }
 
     /** An empty slot shows, faded, the upgrade that goes in it. */
-    @Override
-    protected void extractSlots(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
-        super.extractSlots(graphics, mouseX, mouseY);
+    private void drawOverSlots(GuiGraphicsExtractor graphics) {
         List<Slot> empty = menu.slots.stream().filter(slot -> slot instanceof UpgradeMenu.UpgradeSlot && !slot.hasItem()).toList();
         for (Slot slot : empty) {
             graphics.fakeItem(icon(((UpgradeMenu.UpgradeSlot) slot).upgrade()), slot.x, slot.y);
@@ -147,7 +146,7 @@ public class UpgradeScreen extends NullScreen<UpgradeMenu> {
     }
 
     @Override
-    protected boolean hasClickedOutside(double mouseX, double mouseY, int left, int top) {
-        return super.hasClickedOutside(mouseX, mouseY, left, top) && !back().contains(mouseX, mouseY);
+    protected boolean hasClickedOutside(double mouseX, double mouseY, int left, int top, int button) {
+        return super.hasClickedOutside(mouseX, mouseY, left, top, button) && !back().contains(mouseX, mouseY);
     }
 }

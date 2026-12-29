@@ -1,10 +1,9 @@
 package dev.deepdaddyttv.nullexpansion.draft;
 
 import com.mojang.serialization.Codec;
+import dev.deepdaddyttv.nullexpansion.compat.WorldData;
 import dev.deepdaddyttv.nullexpansion.NullExpansion;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.world.level.saveddata.SavedData;
-import net.minecraft.world.level.saveddata.SavedDataType;
 import org.jetbrains.annotations.Nullable;
 
 import java.io.IOException;
@@ -18,7 +17,7 @@ import java.util.Map;
  * One saved build, in a file of its own that never changes. DraftNulls and Blueprints only carry its ID. Files stay when
  * the last one that uses them is gone, because nobody can tell what lies in a chest somewhere.
  */
-public final class Builds extends SavedData {
+public final class Builds extends WorldData<Builds> {
     private static final Codec<Builds> CODEC = Codec.BYTE_BUFFER.fieldOf("blocks").codec().xmap(saved -> {
         byte[] packed = new byte[saved.remaining()];
         saved.get(packed);
@@ -33,26 +32,30 @@ public final class Builds extends SavedData {
         this.packed = packed;
     }
 
-    private static SavedDataType<Builds> type(UUID id) {
-        return new SavedDataType<>(NullExpansion.id("builds/" + id), () -> new Builds(new byte[0]), CODEC);
+    private static Type<Builds> type(UUID id) {
+        return new Type<>(NullExpansion.MODID + "_build_" + id, () -> new Builds(new byte[0]), CODEC);
+    }
+
+    @Override
+    protected Type<Builds> type() {
+        return type(Build.idOf(packed));
     }
 
     /** Saves a build, unless the world has it already. */
     public static BuildRef save(MinecraftServer server, String name, Build build) {
         byte[] packed = build.pack();
         UUID id = Build.idOf(packed);
-        var storage = server.overworld().getDataStorage();
-        if (storage.get(type(id)) == null) {
+        if (type(id).find(server) == null) {
             Builds saved = new Builds(packed);
             saved.setDirty();
-            storage.set(type(id), saved);
+            type(id).set(server, saved);
         }
         UNPACKED.put(id, new SoftReference<>(build));
         return new BuildRef(id, name, build.size(), build.blocks());
     }
 
     public static byte @Nullable [] packed(MinecraftServer server, UUID id) {
-        Builds saved = server.overworld().getDataStorage().get(type(id));
+        Builds saved = type(id).find(server);
         return saved == null ? null : saved.packed;
     }
 

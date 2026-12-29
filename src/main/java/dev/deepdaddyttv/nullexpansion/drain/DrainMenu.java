@@ -11,8 +11,8 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.DataSlot;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemUtils;
 import net.minecraft.world.SimpleMenuProvider;
-import net.neoforged.neoforge.transfer.access.ItemAccess;
 import org.jetbrains.annotations.Nullable;
 
 
@@ -111,7 +111,11 @@ public class DrainMenu extends NullMenu {
             change(drain.withSpend(!drain.spend()));
         } else if (button == BUTTON_FILL) {
             ItemStack stack = place.stack();
-            return LiquidXp.empty(ItemAccess.forPlayerCursor(user, this).oneByOne(), new DrainTank(stack, () -> place.stack() == stack, place::changed)) > 0;
+            ItemStack emptied = LiquidXp.empty(getCarried(), new DrainTank(stack, () -> place.stack() == stack, place::changed));
+            if (emptied == null) {
+                return false;
+            }
+            setCarried(ItemUtils.createFilledResult(getCarried(), user, emptied, false));
         } else if (button == BUTTON_REOPEN) {
             open(user, place);
         } else {

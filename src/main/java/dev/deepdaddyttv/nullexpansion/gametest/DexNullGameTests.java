@@ -25,12 +25,11 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.resources.Identifier;
-import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.animal.cow.Cow;
-import net.minecraft.world.entity.animal.equine.Donkey;
-import net.minecraft.world.entity.animal.sheep.Sheep;
+import net.minecraft.world.entity.animal.Cow;
+import net.minecraft.world.entity.animal.horse.Donkey;
+import net.minecraft.world.entity.animal.Sheep;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobCategory;
@@ -51,7 +50,6 @@ import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.phys.BlockHitResult;
-import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.NeoForgeMod;
@@ -61,7 +59,7 @@ import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.registries.RegisterEvent;
-import net.neoforged.neoforge.server.loading.ServerModLoader;
+import net.neoforged.neoforge.gametest.GameTestHooks;
 
 import java.util.function.Consumer;
 import java.util.List;
@@ -71,7 +69,7 @@ import java.util.UUID;
 final class DexNullGameTests {
     private static final BlockPos MOB = new BlockPos(3, 1, 3);
     /** An animal that gives a fluid other than milk. It exists only on the GameTest server. */
-    private static final Identifier FLUID_COW = Identifier.fromNamespaceAndPath("nullexpansion", "test_fluid_cow");
+    private static final ResourceLocation FLUID_COW = ResourceLocation.fromNamespaceAndPath("nullexpansion", "test_fluid_cow");
     private static final BlockPos DOCK = new BlockPos(1, 1, 1);
 
     private DexNullGameTests() {
@@ -126,7 +124,7 @@ final class DexNullGameTests {
     }
 
     private static void click(ServerPlayer player, Mob mob) {
-        player.interactOn(mob, InteractionHand.MAIN_HAND, Vec3.ZERO);
+        player.interactOn(mob, InteractionHand.MAIN_HAND);
     }
 
     /** Right-clicks the top of a floor block. */
@@ -136,8 +134,8 @@ final class DexNullGameTests {
                 new BlockHitResult(floor.getCenter().add(0.0D, 0.5D, 0.0D), Direction.UP, floor, false));
     }
 
-    private static Identifier id(String path) {
-        return Identifier.withDefaultNamespace(path);
+    private static ResourceLocation id(String path) {
+        return ResourceLocation.withDefaultNamespace(path);
     }
 
     private static int count(DexVault vault) {
@@ -198,7 +196,7 @@ final class DexNullGameTests {
     /** Ticks a carried DexNull through one full interval of an upgrade without waiting for it. */
     private static void run(GameTestHelper helper, ServerPlayer player, ItemStack stack, NullUpgrade upgrade) {
         vault(helper, stack).makeDue(upgrade, helper.getLevel().getGameTime());
-        ((DexNullItem) stack.getItem()).inventoryTick(stack, helper.getLevel(), player, null);
+        ((DexNullItem) stack.getItem()).inventoryTick(stack, helper.getLevel(), player, 0, false);
     }
 
     private static void run(GameTestHelper helper, DeepNullDockBlockEntity dock, NullUpgrade upgrade) {
@@ -270,7 +268,7 @@ final class DexNullGameTests {
         helper.assertTrue(wolf.isAlive(), "Another player's pet stays");
         wolf.tame(player);
         Mob rider = spawn(helper, EntityType.CHICKEN);
-        rider.startRiding(wolf, true, true);
+        rider.startRiding(wolf, true);
         click(player, wolf);
         click(player, rider);
         helper.assertTrue(wolf.isAlive() && rider.isAlive(), "A ridden mob and its rider stay");
@@ -280,7 +278,7 @@ final class DexNullGameTests {
         helper.assertTrue(wolf.isRemoved() && count(vault(helper, stack)) == 1, "The player's own pet can be caught");
         clickFloor(helper, player, MOB);
         var back = helper.getEntities(EntityType.WOLF, MOB, 2.0D);
-        helper.assertTrue(back.size() == 1 && back.getFirst().getOwnerReference().getUUID().equals(player.getUUID()), "It still belongs to them");
+        helper.assertTrue(back.size() == 1 && back.getFirst().getOwnerUUID().equals(player.getUUID()), "It still belongs to them");
         helper.succeed();
     }
 
@@ -518,14 +516,14 @@ final class DexNullGameTests {
     @SuppressWarnings("unchecked")
     static void registerMob(IEventBus modEventBus) {
         modEventBus.addListener((RegisterEvent event) -> {
-            if (ServerModLoader.isGameTestServer()) {
+            if (GameTestHooks.isGametestServer()) {
                 event.register(Registries.ENTITY_TYPE, FLUID_COW, () -> EntityType.Builder.<Cow>of(FluidCow::new, MobCategory.CREATURE)
-                        .noLootTable().build(ResourceKey.create(Registries.ENTITY_TYPE, FLUID_COW)));
+                        .build(FLUID_COW.toString()));
             }
         });
         modEventBus.addListener((EntityAttributeCreationEvent event) -> {
-            if (ServerModLoader.isGameTestServer()) {
-                event.put((EntityType<Cow>) BuiltInRegistries.ENTITY_TYPE.getValue(FLUID_COW), Cow.createAttributes().build());
+            if (GameTestHooks.isGametestServer()) {
+                event.put((EntityType<Cow>) BuiltInRegistries.ENTITY_TYPE.get(FLUID_COW), Cow.createAttributes().build());
             }
         });
     }
@@ -591,7 +589,7 @@ final class DexNullGameTests {
     static void contentsSurviveSavingAndMissingMods(GameTestHelper helper) {
         ItemStack stack = worker(helper, NullUpgrade.SHEAR, "sheep", 7);
         DexVault vault = vault(helper, stack);
-        vault.add(Identifier.fromNamespaceAndPath("removedmod", "beast"), new CompoundTag(), 2);
+        vault.add(ResourceLocation.fromNamespaceAndPath("removedmod", "beast"), new CompoundTag(), 2);
         var ops = helper.getLevel().registryAccess().createSerializationContext(JsonOps.INSTANCE);
         DexVault loaded = DexVault.CODEC.parse(ops, DexVault.CODEC.encodeStart(ops, vault).getOrThrow()).getOrThrow();
         helper.assertTrue(loaded.id().equals(vault.id()) && count(loaded) == 9 && loaded.has(NullUpgrade.SHEAR), "Everything loads again");
@@ -612,7 +610,7 @@ final class DexNullGameTests {
         ItemStack bait = new ItemStack(ModItems.BAIT.get());
         CraftingInput input = CraftingInput.of(3, 3, List.of(bait, panel, bait, panel, stack, panel, bait, panel, bait));
         ItemStack result = helper.getLevel().getServer().getRecipeManager().getRecipeFor(RecipeType.CRAFTING, input, helper.getLevel())
-                .orElseThrow().value().assemble(input);
+                .orElseThrow().value().assemble(input, helper.getLevel().registryAccess());
         helper.assertTrue(result.is(ModItems.DEX_NULLS.get(DeepNullTier.LAPIS).get()), "It becomes the next tier");
         helper.assertTrue(vault(helper, result) == vault && count(vault) == 5, "With the same mobs inside");
         helper.succeed();
@@ -621,8 +619,7 @@ final class DexNullGameTests {
     static void everythingCanBeCrafted(GameTestHelper helper) {
         var recipes = helper.getLevel().getServer().getRecipeManager();
         for (String name : List.of("bait", "dex_null_0", "dex_null_5", "dex_net_upgrade", "dex_breeding_upgrade", "dex_milk_upgrade", "dex_shear_upgrade")) {
-            helper.assertTrue(recipes.byKey(ResourceKey.create(Registries.RECIPE,
-                    dev.deepdaddyttv.nullexpansion.NullExpansion.id(name))).isPresent(), "Recipe loads: " + name);
+            helper.assertTrue(recipes.byKey(dev.deepdaddyttv.nullexpansion.NullExpansion.id(name)).isPresent(), "Recipe loads: " + name);
         }
         helper.succeed();
     }

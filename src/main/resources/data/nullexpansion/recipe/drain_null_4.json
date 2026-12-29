@@ -7,9 +7,15 @@
     "aba"
   ],
   "key": {
-    "a": "minecraft:experience_bottle",
-    "b": "deepnullreforged:deep_null_panel_4",
-    "c": "minecraft:enchanting_table"
+    "a": {
+      "item": "minecraft:experience_bottle"
+    },
+    "b": {
+      "item": "deepnullreforged:deep_null_panel_4"
+    },
+    "c": {
+      "item": "minecraft:enchanting_table"
+    }
   },
   "result": {
     "id": "nullexpansion:drain_null_4",

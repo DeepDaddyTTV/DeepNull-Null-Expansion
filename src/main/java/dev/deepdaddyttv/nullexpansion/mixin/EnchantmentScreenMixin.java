@@ -10,7 +10,7 @@ import org.spongepowered.asm.mixin.injection.At;
 /** The enchanting table's screen lights up what carried DrainNulls can pay for. */
 @Mixin(EnchantmentScreen.class)
 abstract class EnchantmentScreenMixin {
-    @ModifyExpressionValue(method = {"extractBackground", "extractRenderState"},
+    @ModifyExpressionValue(method = {"renderBg", "render"},
             at = @At(value = "FIELD", target = "Lnet/minecraft/client/player/LocalPlayer;experienceLevel:I"))
     private int nullexpansion$countStoredXp(int level) {
         return CarriedXp.level(Minecraft.getInstance().player, level);

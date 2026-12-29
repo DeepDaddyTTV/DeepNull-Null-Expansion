@@ -14,7 +14,7 @@ import net.minecraft.core.Vec3i;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.Container;
@@ -376,7 +376,7 @@ public class DraftMenu extends NullMenu {
     }
 
     /** Turns every block of one kind in the selected build into another. */
-    public void swap(Identifier from, Block to) {
+    public void swap(ResourceLocation from, Block to) {
         BuildRef before = vault == null || !holdsThisVault() || !canSwap() || BuildRules.isLeftOut(to.defaultBlockState()) ? null : vault.selected();
         Build build = before == null ? null : Builds.load(server(), before.id());
         if (build != null) {

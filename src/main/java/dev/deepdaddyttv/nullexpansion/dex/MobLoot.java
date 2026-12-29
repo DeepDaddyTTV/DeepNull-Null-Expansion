@@ -13,10 +13,15 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.gamerules.GameRules;
+import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.storage.loot.BuiltInLootTables;
+import net.minecraft.world.level.storage.loot.LootParams;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
 import org.jetbrains.annotations.Nullable;
@@ -62,8 +67,8 @@ public final class MobLoot {
         Boolean known = stored.hasDrops();
         if (known == null) {
             Mob mob = Mobs.create(level, stored, Mobs.OUT_OF_SIGHT);
-            known = mob != null && mob.getLootTable().isPresent()
-                    && !((LootTableAccessor) level.getServer().reloadableRegistries().getLootTable(mob.getLootTable().get())).nullexpansion$pools().isEmpty();
+            known = mob != null && mob.getLootTable() != BuiltInLootTables.EMPTY
+                    && !((LootTableAccessor) level.getServer().reloadableRegistries().getLootTable(mob.getLootTable())).nullexpansion$pools().isEmpty();
             stored.setHasDrops(known);
         }
         return known;
@@ -71,14 +76,14 @@ public final class MobLoot {
 
     /** What one of these mobs drops when a player kills it without Looting, or null when it can't be farmed now. */
     static @Nullable List<ItemStack> farm(ServerLevel level, StoredMob stored, boolean beheading) {
-        Mob mob = level.getGameRules().get(GameRules.MOB_DROPS) && hasDrops(level, stored) ? Mobs.create(level, stored, Mobs.OUT_OF_SIGHT) : null;
+        Mob mob = level.getGameRules().getBoolean(GameRules.RULE_DOMOBLOOT) && hasDrops(level, stored) ? Mobs.create(level, stored, Mobs.OUT_OF_SIGHT) : null;
         if (mob == null) {
             return null;
         }
         ServerPlayer farmer = farmer(level);
         DamageSource source = level.damageSources().playerAttack(farmer);
         mob.skipDropExperience();
-        mob.setLastHurtByPlayer(farmer, 100);
+        mob.setLastHurtByPlayer(farmer);
         DROPS.clear();
         farmed = mob;
         try {
@@ -105,7 +110,12 @@ public final class MobLoot {
                 drops.add(new ItemStack(head));
             }
         } else if (level.getRandom().nextDouble() < NullExpansionConfig.DEX_BEHEADING.get()) {
-            mob.dropFromLootTable(level, source, true, mob.getLootTable().orElseThrow(), stack -> {
+            LootParams params = new LootParams.Builder(level).withParameter(LootContextParams.THIS_ENTITY, mob)
+                    .withParameter(LootContextParams.ORIGIN, mob.position()).withParameter(LootContextParams.DAMAGE_SOURCE, source)
+                    .withOptionalParameter(LootContextParams.ATTACKING_ENTITY, source.getEntity())
+                    .withOptionalParameter(LootContextParams.DIRECT_ATTACKING_ENTITY, source.getDirectEntity())
+                    .withParameter(LootContextParams.LAST_DAMAGE_PLAYER, (Player) source.getEntity()).create(LootContextParamSets.ENTITY);
+            level.getServer().reloadableRegistries().getLootTable(mob.getLootTable()).getRandomItems(params, stack -> {
                 if (stack.is(ItemTags.SKULLS)) {
                     drops.add(stack);
                 }

@@ -2,15 +2,21 @@
   "type": "deepnullreforged:null_workbench",
   "ingredients": [
     {
-      "ingredient": "deepnullreforged:deep_null_5",
+      "ingredient": {
+        "item": "deepnullreforged:deep_null_5"
+      },
       "count": 1
     },
     {
-      "ingredient": "minecraft:lead",
+      "ingredient": {
+        "item": "minecraft:lead"
+      },
       "count": 1
     },
     {
-      "ingredient": "minecraft:golden_apple",
+      "ingredient": {
+        "item": "minecraft:golden_apple"
+      },
       "count": 4
     }
   ],

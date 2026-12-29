@@ -4,12 +4,12 @@ import dev.deepdaddyttv.deepnullreforged.DeepNullReforged;
 import dev.deepdaddyttv.nullexpansion.drain.DrainMenu;
 import dev.deepdaddyttv.nullexpansion.drain.PlayerXp;
 import dev.deepdaddyttv.nullexpansion.NullExpansion;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.RenderPipelines;
+import dev.deepdaddyttv.deepnullreforged.client.gui.GuiGraphicsExtractor;
+import dev.deepdaddyttv.deepnullreforged.client.gui.MouseButtonEvent;
+import dev.deepdaddyttv.deepnullreforged.client.gui.RenderPipelines;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Inventory;
 
@@ -18,7 +18,7 @@ import java.util.Locale;
 
 /** The DrainNull's tank, with buttons to move levels in and out. */
 public class DrainNullScreen extends NullScreen<DrainMenu> {
-    private static final Identifier LIQUID = NullExpansion.id("liquid_xp");
+    private static final ResourceLocation LIQUID = NullExpansion.id("liquid_xp");
     private static final int LIQUID_SIZE = 32;
     private static final int TANK_SPRITE = 18;
     /** The first tank on DeepNull's sheets for the Legacy theme, with the dark brackets around it. */
@@ -63,7 +63,7 @@ public class DrainNullScreen extends NullScreen<DrainMenu> {
 
     /** The place of an amount in {@link DrainMenu#LEVELS}. Shift changes 1 to 5 and 10 to 100. */
     private int amountIndex(int button) {
-        return button == 2 ? 4 : button + (minecraft.hasShiftDown() ? 2 : 0);
+        return button == 2 ? 4 : button + (hasShiftDown() ? 2 : 0);
     }
 
     // ---- drawing ----
@@ -140,7 +140,7 @@ public class DrainNullScreen extends NullScreen<DrainMenu> {
     }
 
     private void drawLegacyGlass(GuiGraphicsExtractor graphics, Box box) {
-        Identifier sheet = DeepNullReforged.id("textures/gui/dampnullscreen" + menu.tier().ordinalId() + "_tank.png");
+        ResourceLocation sheet = DeepNullReforged.id("textures/gui/dampnullscreen" + menu.tier().ordinalId() + "_tank.png");
         int sheetHeight = switch (menu.tier()) {
             case REDSTONE -> 29;
             case LAPIS -> 50;

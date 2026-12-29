@@ -2,15 +2,21 @@
   "type": "deepnullreforged:null_workbench",
   "ingredients": [
     {
-      "ingredient": "deepnullreforged:deep_null_5",
+      "ingredient": {
+        "item": "deepnullreforged:deep_null_5"
+      },
       "count": 1
     },
     {
-      "ingredient": "minecraft:barrel",
+      "ingredient": {
+        "item": "minecraft:barrel"
+      },
       "count": 1
     },
     {
-      "ingredient": "minecraft:shulker_shell",
+      "ingredient": {
+        "item": "minecraft:shulker_shell"
+      },
       "count": 4
     }
   ],

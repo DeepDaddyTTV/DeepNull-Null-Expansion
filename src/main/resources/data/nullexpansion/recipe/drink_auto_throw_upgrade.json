@@ -7,10 +7,18 @@
     "gdg"
   ],
   "key": {
-    "g": "minecraft:gunpowder",
-    "d": "minecraft:dispenser",
-    "a": "minecraft:arrow",
-    "c": "deepnullreforged:upgrade_core"
+    "g": {
+      "item": "minecraft:gunpowder"
+    },
+    "d": {
+      "item": "minecraft:dispenser"
+    },
+    "a": {
+      "item": "minecraft:arrow"
+    },
+    "c": {
+      "item": "deepnullreforged:upgrade_core"
+    }
   },
   "result": {
     "id": "nullexpansion:drink_auto_throw_upgrade",

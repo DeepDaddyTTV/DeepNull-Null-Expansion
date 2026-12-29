@@ -2,6 +2,7 @@ package dev.deepdaddyttv.nullexpansion.drain;
 
 import dev.deepdaddyttv.nullexpansion.drip.DripMending;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.event.entity.player.PlayerXpEvent;
@@ -25,7 +26,9 @@ public final class CarriedXp {
         List<ItemStack> found = new ArrayList<>();
         // Two DrainNulls with one Ender Upgrade share their XP, so only the first of them counts.
         Set<UUID> seen = new HashSet<>();
-        for (ItemStack stack : player.getInventory()) {
+        Inventory inventory = player.getInventory();
+        for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
+            ItemStack stack = inventory.getItem(slot);
             if (stack.getItem() instanceof DrainNullItem && Drain.of(stack).pool().map(seen::add).orElse(true)) {
                 found.add(stack);
             }

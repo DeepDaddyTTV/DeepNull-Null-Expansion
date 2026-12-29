@@ -8,17 +8,17 @@ import dev.deepdaddyttv.nullexpansion.upgrade.NullUpgrade;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.animal.Bucketable;
-import net.minecraft.world.entity.animal.cow.MushroomCow;
-import net.minecraft.world.entity.animal.sheep.Sheep;
+import net.minecraft.world.entity.animal.MushroomCow;
+import net.minecraft.world.entity.animal.Sheep;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.npc.villager.AbstractVillager;
+import net.minecraft.world.entity.npc.AbstractVillager;
 import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.Items;
@@ -120,7 +120,7 @@ public final class DexWork {
 
     /** Nobody has tamed, named or leashed it. */
     private static boolean isWild(Mob mob) {
-        return !mob.hasCustomName() && !mob.isLeashed() && !(mob instanceof OwnableEntity ownable && ownable.getOwnerReference() != null);
+        return !mob.hasCustomName() && !mob.isLeashed() && !(mob instanceof OwnableEntity ownable && ownable.getOwnerUUID() != null);
     }
 
     private static boolean netAllows(DexVault vault, Mob mob) {
@@ -132,7 +132,7 @@ public final class DexWork {
         if (!nulls.hasDeepNull()) {
             return false;
         }
-        Map<Identifier, List<StoredMob>> adults = new HashMap<>();
+        Map<ResourceLocation, List<StoredMob>> adults = new HashMap<>();
         for (StoredMob stored : vault.mobs()) {
             if (isAdult(stored)) {
                 adults.computeIfAbsent(stored.typeId(), type -> new ArrayList<>()).add(stored);
@@ -183,7 +183,7 @@ public final class DexWork {
         // It would never grow up in here, so it is stored grown.
         child.setAge(0);
         CompoundTag data = Mobs.dataOf(child);
-        Identifier type = Mobs.typeOf(child);
+        ResourceLocation type = Mobs.typeOf(child);
         if (vault.room(tier, type, data) < 1 || !nulls.take(mother::isFood, 2)) {
             return false;
         }
@@ -192,7 +192,7 @@ public final class DexWork {
     }
 
     private static boolean isAdult(StoredMob stored) {
-        return stored.data().getIntOr("Age", 0) >= 0 && !stored.data().getBooleanOr("IsBaby", false);
+        return stored.data().getInt("Age") >= 0 && !stored.data().getBoolean("IsBaby");
     }
 
     private static boolean milk(ServerLevel level, DexVault vault, NearbyNulls nulls) {
@@ -219,7 +219,7 @@ public final class DexWork {
             if (Mobs.create(level, stored, Mobs.OUT_OF_SIGHT) instanceof Animal animal && !(animal instanceof Bucketable)) {
                 ServerPlayer farmer = MobLoot.farmer(level);
                 farmer.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.BUCKET));
-                farmer.interactOn(animal, InteractionHand.MAIN_HAND, Vec3.ZERO);
+                farmer.interactOn(animal, InteractionHand.MAIN_HAND);
                 fluid = FluidUtil.getFluidContained(farmer.getMainHandItem()).filter(found -> found.getAmount() >= FluidType.BUCKET_VOLUME)
                         .map(found -> found.copyWithAmount(FluidType.BUCKET_VOLUME)).orElse(FluidStack.EMPTY);
             }

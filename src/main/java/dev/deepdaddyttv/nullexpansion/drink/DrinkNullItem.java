@@ -19,20 +19,17 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.item.component.TooltipDisplay;
+import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.ItemUseAnimation;
+import net.minecraft.world.item.UseAnim;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
-import net.neoforged.neoforge.transfer.item.ItemResource;
-import org.jetbrains.annotations.Nullable;
+import dev.deepdaddyttv.nullexpansion.compat.ItemKey;
 
-import java.util.function.Consumer;
 import java.util.List;
 
 /** Stores potions by kind, and drinks or throws them for its owner. */
@@ -53,12 +50,12 @@ public class DrinkNullItem extends ShelfNullItem {
     }
 
     @Override
-    public boolean accepts(ShelfVault vault, ItemResource item) {
+    public boolean accepts(ShelfVault vault, ItemKey item) {
         return Potions.isPotion(item.toStack(1));
     }
 
     @Override
-    public int room(ShelfVault vault, ItemResource item) {
+    public int room(ShelfVault vault, ItemKey item) {
         int stored = vault.shelf().count(item);
         return stored == 0 && vault.shelf().kinds() >= MAX_KINDS ? 0 : Math.max(0, NullExpansionConfig.DRINK_CAPACITY.of(tier()) - stored);
     }
@@ -92,7 +89,13 @@ public class DrinkNullItem extends ShelfNullItem {
     // ---- by hand ----
 
     @Override
-    public InteractionResult use(Level level, Player user, InteractionHand hand) {
+    public InteractionResultHolder<ItemStack> use(Level level, Player user, InteractionHand hand) {
+        // The hand is asked afterwards, since the click can change what it holds.
+        InteractionResult result = click(level, user, hand);
+        return new InteractionResultHolder<>(result, user.getItemInHand(hand));
+    }
+
+    private InteractionResult click(Level level, Player user, InteractionHand hand) {
         ShelfLink link = user.getItemInHand(hand).get(ModComponents.SHELF_LINK.get());
         if (user.isShiftKeyDown() || link == null || link.selectedCount() == 0) {
             if (user instanceof ServerPlayer player) {
@@ -116,14 +119,14 @@ public class DrinkNullItem extends ShelfNullItem {
     }
 
     @Override
-    public ItemUseAnimation getUseAnimation(ItemStack stack) {
-        return ItemUseAnimation.DRINK;
+    public UseAnim getUseAnimation(ItemStack stack) {
+        return UseAnim.DRINK;
     }
 
     @Override
     public void onUseTick(Level level, LivingEntity user, ItemStack stack, int ticksRemaining) {
         if (ticksRemaining < Potions.DRINK_TICKS - 7 && ticksRemaining % 4 == 0) {
-            user.playSound(SoundEvents.GENERIC_DRINK.value(), 0.5F, 0.9F + 0.1F * level.getRandom().nextFloat());
+            user.playSound(SoundEvents.GENERIC_DRINK, 0.5F, 0.9F + 0.1F * level.getRandom().nextFloat());
         }
     }
 
@@ -150,16 +153,16 @@ public class DrinkNullItem extends ShelfNullItem {
         }
         ShelfVaults.save(player.level().getServer(), stack, vault);
         if (selected.count() == 0) {
-            player.sendOverlayMessage(Component.translatable("nullexpansion.drink.message.last", name));
+            player.displayClientMessage(Component.translatable("nullexpansion.drink.message.last", name), true);
         }
     }
 
     /** The Auto-Drink and Auto-Throw Upgrades: follows its rules for whoever carries it. */
     @Override
-    public void inventoryTick(ItemStack stack, ServerLevel level, Entity holder, @Nullable EquipmentSlot slot) {
-        super.inventoryTick(stack, level, holder, slot);
+    protected void carriedTick(ItemStack stack, ServerLevel level, Entity holder) {
+        super.carriedTick(stack, level, holder);
         if (!(holder instanceof ServerPlayer player) || player.tickCount % RULE_INTERVAL != 0 || !player.isAlive() || player.isSpectator()
-                || player.getCooldowns().isOnCooldown(stack)) {
+                || player.getCooldowns().isOnCooldown(stack.getItem())) {
             return;
         }
         ShelfVault vault = ShelfVaults.peek(level.getServer(), stack);
@@ -169,9 +172,9 @@ public class DrinkNullItem extends ShelfNullItem {
         if (vault.upgrades().has(NullUpgrade.AUTO_THROW)) {
             Component thrown = AutoThrow.tick(player, vault);
             if (thrown != null) {
-                player.getCooldowns().addCooldown(stack, Potions.DRINK_TICKS);
+                player.getCooldowns().addCooldown(stack.getItem(), Potions.DRINK_TICKS);
                 ShelfVaults.save(level.getServer(), stack, vault);
-                player.sendOverlayMessage(thrown);
+                player.displayClientMessage(thrown, true);
                 return;
             }
         }
@@ -180,19 +183,19 @@ public class DrinkNullItem extends ShelfNullItem {
             return;
         }
         Component name = wanted.item().getHoverName();
-        player.getCooldowns().addCooldown(stack, Potions.DRINK_TICKS);
+        player.getCooldowns().addCooldown(stack.getItem(), Potions.DRINK_TICKS);
         Potions.drink(player, vault, wanted);
         ShelfVaults.save(level.getServer(), stack, vault);
-        player.sendOverlayMessage(Component.translatable("nullexpansion.drink.message.drank", name, wanted.count()));
+        player.displayClientMessage(Component.translatable("nullexpansion.drink.message.drank", name, wanted.count()), true);
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> builder, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> builder, TooltipFlag flag) {
         ShelfLink link = stack.get(ModComponents.SHELF_LINK.get());
-        builder.accept(Component.translatable("nullexpansion.drink.tooltip").withStyle(ChatFormatting.GRAY));
+        builder.add(Component.translatable("nullexpansion.drink.tooltip").withStyle(ChatFormatting.GRAY));
         if (link != null && link.selectedCount() > 0) {
-            builder.accept(Component.translatable("nullexpansion.shelf.tooltip.selected", link.selected(), String.format("%,d", link.selectedCount())).withStyle(ChatFormatting.GRAY));
-            builder.accept(Component.translatable("nullexpansion.drink.tooltip.use").withStyle(ChatFormatting.DARK_GRAY));
+            builder.add(Component.translatable("nullexpansion.shelf.tooltip.selected", link.selected(), String.format("%,d", link.selectedCount())).withStyle(ChatFormatting.GRAY));
+            builder.add(Component.translatable("nullexpansion.drink.tooltip.use").withStyle(ChatFormatting.DARK_GRAY));
         }
         addCommonTooltip(stack, builder, flag, "nullexpansion.drink.tooltip.open");
     }

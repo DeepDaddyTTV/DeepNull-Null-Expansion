@@ -7,9 +7,15 @@
     "aba"
   ],
   "key": {
-    "a": "minecraft:copper_block",
-    "b": "deepnullreforged:deep_null_panel_4",
-    "c": "nullexpansion:diy_null_3"
+    "a": {
+      "item": "minecraft:copper_block"
+    },
+    "b": {
+      "item": "deepnullreforged:deep_null_panel_4"
+    },
+    "c": {
+      "item": "nullexpansion:diy_null_3"
+    }
   },
   "result": {
     "id": "nullexpansion:diy_null_4",

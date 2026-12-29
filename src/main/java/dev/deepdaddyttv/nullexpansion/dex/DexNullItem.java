@@ -18,13 +18,12 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.item.component.TooltipDisplay;
+import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -34,7 +33,6 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.function.Consumer;
 import java.util.List;
 import java.util.UUID;
 
@@ -76,7 +74,7 @@ public class DexNullItem extends Item implements DockableNull, StyleableNull, Up
             return;
         }
         event.setCanceled(true);
-        event.setCancellationResult(event.getLevel().isClientSide() ? InteractionResult.SUCCESS : InteractionResult.SUCCESS_SERVER);
+        event.setCancellationResult(event.getLevel().isClientSide() ? InteractionResult.SUCCESS : InteractionResult.SUCCESS);
         if (event.getEntity() instanceof ServerPlayer player && !player.isSpectator()) {
             item.catchByHand(player, stack, mob);
         }
@@ -89,8 +87,8 @@ public class DexNullItem extends Item implements DockableNull, StyleableNull, Up
                 () -> player.hasInfiniteMaterials() || NearbyNulls.carriedBy(player).takeOne(DexWork::isBait));
         DexVaults.save(server, stack, vault);
         StoredMob selected = vault.selected();
-        player.sendOverlayMessage(problem != null || selected == null ? problem
-                : MobTransfer.message("caught", Mobs.view(player.level(), selected).name(), selected.count()));
+        player.displayClientMessage(problem != null || selected == null ? problem
+                : MobTransfer.message("caught", Mobs.view(player.level(), selected).name(), selected.count()), true);
     }
 
     @Override
@@ -106,11 +104,17 @@ public class DexNullItem extends Item implements DockableNull, StyleableNull, Up
             BlockPos target = inside ? clicked : clicked.relative(context.getClickedFace());
             releaseSelected(player, context.getItemInHand(), target.getBottomCenter());
         }
-        return InteractionResult.SUCCESS_SERVER;
+        return InteractionResult.SUCCESS;
     }
 
     @Override
-    public InteractionResult use(Level level, Player user, InteractionHand hand) {
+    public InteractionResultHolder<ItemStack> use(Level level, Player user, InteractionHand hand) {
+        // The hand is asked afterwards, since the click can change what it holds.
+        InteractionResult result = click(level, user, hand);
+        return new InteractionResultHolder<>(result, user.getItemInHand(hand));
+    }
+
+    private InteractionResult click(Level level, Player user, InteractionHand hand) {
         if (user instanceof ServerPlayer player) {
             if (player.isShiftKeyDown()) {
                 open(player, hand);
@@ -122,7 +126,7 @@ public class DexNullItem extends Item implements DockableNull, StyleableNull, Up
     }
 
     private static void open(ServerPlayer player, InteractionHand hand) {
-        int slot = hand == InteractionHand.MAIN_HAND ? player.getInventory().getSelectedSlot() : Inventory.SLOT_OFFHAND;
+        int slot = hand == InteractionHand.MAIN_HAND ? player.getInventory().selected : Inventory.SLOT_OFFHAND;
         DexMenu.open(player, new NullPlace.Held(player, slot));
     }
 
@@ -130,10 +134,10 @@ public class DexNullItem extends Item implements DockableNull, StyleableNull, Up
         DexVault vault = DexVaults.open(player.level().getServer(), stack);
         StoredMob selected = vault.selected();
         if (selected == null) {
-            player.sendOverlayMessage(MobTransfer.message("empty"));
+            player.displayClientMessage(MobTransfer.message("empty"), true);
             return;
         }
-        player.sendOverlayMessage(release(player, stack, vault, tier, selected, position));
+        player.displayClientMessage(release(player, stack, vault, tier, selected, position), true);
     }
 
     /** Releases one mob and says how it went. */
@@ -155,13 +159,19 @@ public class DexNullItem extends Item implements DockableNull, StyleableNull, Up
         vault.cycle(forward);
         DexVaults.save(server, stack, vault);
         StoredMob selected = vault.selected();
-        player.sendOverlayMessage(selected == null ? MobTransfer.message("empty")
+        player.displayClientMessage(selected == null ? MobTransfer.message("empty")
                 : MobTransfer.message("selected", vault.mobs().indexOf(selected) + 1, vault.mobs().size(),
-                Mobs.view(player.level(), selected).name(), selected.count()));
+                Mobs.view(player.level(), selected).name(), selected.count()), true);
     }
 
     @Override
-    public void inventoryTick(ItemStack stack, ServerLevel level, Entity holder, @Nullable EquipmentSlot slot) {
+    public void inventoryTick(ItemStack stack, Level level, Entity holder, int slot, boolean selected) {
+        if (level instanceof ServerLevel serverLevel) {
+            carriedTick(stack, serverLevel, holder);
+        }
+    }
+
+    private void carriedTick(ItemStack stack, ServerLevel level, Entity holder) {
         if (!(holder instanceof ServerPlayer player) || player.isSpectator()) {
             return;
         }
@@ -271,19 +281,19 @@ public class DexNullItem extends Item implements DockableNull, StyleableNull, Up
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> builder, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> builder, TooltipFlag flag) {
         DexLink link = stack.get(ModComponents.DEX_LINK.get());
         if (link == null || link.kinds() == 0) {
-            builder.accept(Component.translatable("nullexpansion.dex.tooltip.new", tier.slotCount()).withStyle(ChatFormatting.GRAY));
+            builder.add(Component.translatable("nullexpansion.dex.tooltip.new", tier.slotCount()).withStyle(ChatFormatting.GRAY));
         } else {
-            builder.accept(Component.translatable("nullexpansion.dex.tooltip.selected", link.selected(), link.selectedCount()).withStyle(ChatFormatting.GRAY));
-            builder.accept(Component.translatable("nullexpansion.dex.tooltip.kinds", link.kinds(), tier.slotCount()).withStyle(ChatFormatting.GRAY));
+            builder.add(Component.translatable("nullexpansion.dex.tooltip.selected", link.selected(), link.selectedCount()).withStyle(ChatFormatting.GRAY));
+            builder.add(Component.translatable("nullexpansion.dex.tooltip.kinds", link.kinds(), tier.slotCount()).withStyle(ChatFormatting.GRAY));
         }
         if (link != null && flag.isAdvanced()) {
-            builder.accept(Component.translatable("nullexpansion.drip.tooltip.id", link.id().toString().substring(0, 8)).withStyle(ChatFormatting.DARK_GRAY));
+            builder.add(Component.translatable("nullexpansion.drip.tooltip.id", link.id().toString().substring(0, 8)).withStyle(ChatFormatting.DARK_GRAY));
         }
-        builder.accept(Component.translatable("nullexpansion.dex.tooltip.catch").withStyle(ChatFormatting.DARK_GRAY));
-        builder.accept(Component.translatable("nullexpansion.dex.tooltip.release").withStyle(ChatFormatting.DARK_GRAY));
-        builder.accept(Component.translatable("nullexpansion.drip.tooltip.open").withStyle(ChatFormatting.DARK_GRAY));
+        builder.add(Component.translatable("nullexpansion.dex.tooltip.catch").withStyle(ChatFormatting.DARK_GRAY));
+        builder.add(Component.translatable("nullexpansion.dex.tooltip.release").withStyle(ChatFormatting.DARK_GRAY));
+        builder.add(Component.translatable("nullexpansion.drip.tooltip.open").withStyle(ChatFormatting.DARK_GRAY));
     }
 }

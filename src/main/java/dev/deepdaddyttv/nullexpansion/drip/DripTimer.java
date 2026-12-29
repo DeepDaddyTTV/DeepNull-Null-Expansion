@@ -62,14 +62,14 @@ public final class DripTimer {
             if (pending.held) {
                 player.stopUsingItem();
             }
-            player.sendOverlayMessage(Component.translatable("nullexpansion.drip.cancelled"));
+            player.displayClientMessage(Component.translatable("nullexpansion.drip.cancelled"), true);
             return;
         }
         if (--pending.ticksLeft[0] > 0) {
             if (pending.held && pending.ticksLeft[0] % 10 == 9) {
                 Component name = DripLink.displayName(vault.selected(), vault.loadout(vault.selected()).name());
-                player.sendOverlayMessage(Component.translatable(vault.worn() == vault.selected()
-                        ? "nullexpansion.drip.taking_off" : "nullexpansion.drip.putting_on", name, secondsLeft(player)));
+                player.displayClientMessage(Component.translatable(vault.worn() == vault.selected()
+                        ? "nullexpansion.drip.taking_off" : "nullexpansion.drip.putting_on", name, secondsLeft(player)), true);
             }
             return;
         }
@@ -79,6 +79,6 @@ public final class DripTimer {
         if (pending.held) {
             player.stopUsingItem();
         }
-        player.sendOverlayMessage(result.message());
+        player.displayClientMessage(result.message(), true);
     }
 }

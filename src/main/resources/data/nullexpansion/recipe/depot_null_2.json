@@ -7,9 +7,15 @@
     "aba"
   ],
   "key": {
-    "a": "minecraft:chest",
-    "b": "deepnullreforged:deep_null_panel_2",
-    "c": "minecraft:barrel"
+    "a": {
+      "item": "minecraft:chest"
+    },
+    "b": {
+      "item": "deepnullreforged:deep_null_panel_2"
+    },
+    "c": {
+      "item": "minecraft:barrel"
+    }
   },
   "result": {
     "id": "nullexpansion:depot_null_2",

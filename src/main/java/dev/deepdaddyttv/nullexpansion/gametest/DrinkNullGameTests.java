@@ -20,7 +20,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
-import net.minecraft.world.entity.projectile.throwableitemprojectile.AbstractThrownPotion;
+import net.minecraft.world.entity.projectile.ThrownPotion;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.alchemy.Potion;
 import net.minecraft.world.item.alchemy.PotionContents;
@@ -30,8 +30,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
 import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.transfer.item.ItemResource;
-import net.neoforged.neoforge.transfer.transaction.Transaction;
+import dev.deepdaddyttv.nullexpansion.compat.ItemKey;
 
 final class DrinkNullGameTests {
     private DrinkNullGameTests() {
@@ -41,8 +40,8 @@ final class DrinkNullGameTests {
         return new ItemStack(ModItems.DRINK_NULLS.get(tier).get());
     }
 
-    private static ItemResource potion(Item item, Holder<Potion> potion) {
-        return ItemResource.of(PotionContents.createItemStack(item, potion));
+    private static ItemKey potion(Item item, Holder<Potion> potion) {
+        return ItemKey.of(PotionContents.createItemStack(item, potion));
     }
 
     private static ShelfVault vault(GameTestHelper helper, ItemStack stack) {
@@ -54,7 +53,7 @@ final class DrinkNullGameTests {
     }
 
     /** A player with a DrinkNull in the main hand that holds this many of a selected potion. */
-    private static ServerPlayer holding(GameTestHelper helper, ItemStack drink, ItemResource potion, int count) {
+    private static ServerPlayer holding(GameTestHelper helper, ItemStack drink, ItemKey potion, int count) {
         ServerPlayer player = SharedGameTests.player(helper, "Drink");
         player.setItemInHand(InteractionHand.MAIN_HAND, drink);
         ShelfVault vault = vault(helper, drink);
@@ -66,7 +65,7 @@ final class DrinkNullGameTests {
 
     private static void tick(GameTestHelper helper, ServerPlayer player, ItemStack drink) {
         player.tickCount = 5;
-        drink.getItem().inventoryTick(drink, helper.getLevel(), player, null);
+        drink.getItem().inventoryTick(drink, helper.getLevel(), player, 0, false);
     }
 
     static void onlyPotionsGoIn(GameTestHelper helper) {
@@ -78,7 +77,7 @@ final class DrinkNullGameTests {
         }
         helper.assertFalse(item.accepts(vault, potion(Items.TIPPED_ARROW, Potions.SWIFTNESS)), "It leaves tipped arrows");
         for (Item other : new Item[]{Items.GLASS_BOTTLE, Items.HONEY_BOTTLE, Items.IRON_SWORD, Items.MILK_BUCKET}) {
-            helper.assertFalse(item.accepts(vault, ItemResource.of(other)), "It leaves out " + other);
+            helper.assertFalse(item.accepts(vault, ItemKey.of(other)), "It leaves out " + other);
         }
         helper.succeed();
     }
@@ -95,14 +94,14 @@ final class DrinkNullGameTests {
 
     static void rightClickDrinksTheSelectedPotion(GameTestHelper helper) {
         ItemStack drink = drink(DeepNullTier.IRON);
-        ItemResource swiftness = potion(Items.POTION, Potions.SWIFTNESS);
+        ItemKey swiftness = potion(Items.POTION, Potions.SWIFTNESS);
         ServerPlayer player = holding(helper, drink, swiftness, 2);
         vault(helper, drink).shelf().add(potion(Items.POTION, Potions.HARMING), 1);
         drink.getItem().use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
         helper.assertTrue(player.isUsingItem() && player.getUseItemRemainingTicks() == 32, "It takes as long as a potion");
         player.stopUsingItem();
         helper.assertTrue(drink.finishUsingItem(helper.getLevel(), player) == drink, "The DrinkNull stays in the hand");
-        helper.assertTrue(player.hasEffect(MobEffects.SPEED), "The potion worked");
+        helper.assertTrue(player.hasEffect(MobEffects.MOVEMENT_SPEED), "The potion worked");
         helper.assertValueEqual(player.getInventory().countItem(Items.GLASS_BOTTLE), 1, "The bottle comes back");
         drink.finishUsingItem(helper.getLevel(), player);
         helper.assertTrue(vault(helper, drink).shelf().entry(swiftness) == null, "Both are gone");
@@ -120,7 +119,7 @@ final class DrinkNullGameTests {
         ServerPlayer player = holding(helper, drink, potion(Items.POTION, Potions.SWIFTNESS), 1);
         player.setGameMode(GameType.CREATIVE);
         drink.finishUsingItem(helper.getLevel(), player);
-        helper.assertTrue(player.hasEffect(MobEffects.SPEED) && vault(helper, drink).shelf().total() == 1, "Nothing was used up");
+        helper.assertTrue(player.hasEffect(MobEffects.MOVEMENT_SPEED) && vault(helper, drink).shelf().total() == 1, "Nothing was used up");
         helper.assertTrue(player.getInventory().countItem(Items.GLASS_BOTTLE) == 0 && player.getInventory().countItem(Items.POTION) == 0, "And nothing was made");
         helper.succeed();
     }
@@ -129,9 +128,9 @@ final class DrinkNullGameTests {
         for (Item bottle : new Item[]{Items.SPLASH_POTION, Items.LINGERING_POTION}) {
             ItemStack drink = drink(DeepNullTier.IRON);
             ServerPlayer player = holding(helper, drink, potion(bottle, Potions.SLOWNESS), 3);
-            player.snapTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(1.5, 3, 1.5)));
+            player.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(1.5, 3, 1.5)));
             drink.getItem().use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
-            var thrown = helper.getLevel().getEntitiesOfClass(AbstractThrownPotion.class, player.getBoundingBox().inflate(2), potion -> potion.getOwner() == player);
+            var thrown = helper.getLevel().getEntitiesOfClass(ThrownPotion.class, player.getBoundingBox().inflate(2), potion -> potion.getOwner() == player);
             helper.assertTrue(thrown.size() == 1 && thrown.getFirst().getItem().is(bottle), "One flies: " + bottle);
             helper.assertValueEqual(vault(helper, drink).shelf().total(), 2, "One was used");
             thrown.getFirst().discard();
@@ -141,7 +140,7 @@ final class DrinkNullGameTests {
 
     static void rulesDrinkWhenNeeded(GameTestHelper helper) {
         ItemStack drink = drink(DeepNullTier.IRON);
-        ItemResource healing = potion(Items.POTION, Potions.HEALING);
+        ItemKey healing = potion(Items.POTION, Potions.HEALING);
         ServerPlayer player = holding(helper, drink, healing, 5);
         ShelfVault vault = vault(helper, drink);
         install(vault, NullUpgrade.AUTO_DRINK);
@@ -154,7 +153,7 @@ final class DrinkNullGameTests {
         player.setHealth(2);
         tick(helper, player, drink);
         helper.assertValueEqual(player.getHealth(), 2.0F, "Not faster than by hand");
-        player.getCooldowns().removeCooldown(player.getCooldowns().getCooldownGroup(drink));
+        player.getCooldowns().removeCooldown(drink.getItem());
         player.setHealth(8);
         tick(helper, player, drink);
         helper.assertValueEqual(vault.shelf().total(), 4, "Not at 4 hearts");
@@ -163,7 +162,7 @@ final class DrinkNullGameTests {
 
     static void rulesDontWasteRunningEffects(GameTestHelper helper) {
         ItemStack drink = drink(DeepNullTier.IRON);
-        ItemResource fire = potion(Items.POTION, Potions.FIRE_RESISTANCE);
+        ItemKey fire = potion(Items.POTION, Potions.FIRE_RESISTANCE);
         ServerPlayer player = holding(helper, drink, fire, 5);
         ShelfVault vault = vault(helper, drink);
         install(vault, NullUpgrade.AUTO_DRINK);
@@ -174,7 +173,7 @@ final class DrinkNullGameTests {
         tick(helper, player, drink);
         helper.assertTrue(player.hasEffect(MobEffects.FIRE_RESISTANCE) && vault.shelf().total() == 4, "On fire");
         Runnable again = () -> {
-            player.getCooldowns().removeCooldown(player.getCooldowns().getCooldownGroup(drink));
+            player.getCooldowns().removeCooldown(drink.getItem());
             tick(helper, player, drink);
         };
         again.run();
@@ -196,8 +195,8 @@ final class DrinkNullGameTests {
 
     static void theScreenSelectsDrinksAndSetsRules(GameTestHelper helper) {
         ItemStack drink = drink(DeepNullTier.IRON);
-        ItemResource swiftness = potion(Items.POTION, Potions.SWIFTNESS);
-        ItemResource splash = potion(Items.SPLASH_POTION, Potions.HARMING);
+        ItemKey swiftness = potion(Items.POTION, Potions.SWIFTNESS);
+        ItemKey splash = potion(Items.SPLASH_POTION, Potions.HARMING);
         ServerPlayer player = holding(helper, drink, swiftness, 5);
         ShelfVault vault = vault(helper, drink);
         install(vault, NullUpgrade.AUTO_DRINK);
@@ -210,7 +209,7 @@ final class DrinkNullGameTests {
         helper.assertTrue(menu.clickMenuButton(player, menu.on(DrinkMenu.BUTTON_RULE)), "Rules can be set");
         menu.broadcastChanges();
         helper.assertValueEqual(menu.selected().note(), DrinkRule.LOW_HEALTH.ordinal(), "The screen shows the new rule");
-        helper.assertTrue(menu.clickMenuButton(player, menu.on(DrinkMenu.BUTTON_USE)) && player.hasEffect(MobEffects.SPEED), "Drink works");
+        helper.assertTrue(menu.clickMenuButton(player, menu.on(DrinkMenu.BUTTON_USE)) && player.hasEffect(MobEffects.MOVEMENT_SPEED), "Drink works");
         helper.assertFalse(menu.clickMenuButton(player, menu.on(DrinkMenu.BUTTON_USE)), "But not twice at once");
         int seen = menu.on(DrinkMenu.BUTTON_RULE);
         menu.click(vault.shelf().entry(splash).id(), ShelfMenu.Click.SELECT);
@@ -230,7 +229,7 @@ final class DrinkNullGameTests {
     static void rulesAndPotionsAreSaved(GameTestHelper helper) {
         ItemStack drink = drink(DeepNullTier.IRON);
         ShelfVault vault = vault(helper, drink);
-        ItemResource healing = potion(Items.POTION, Potions.HEALING);
+        ItemKey healing = potion(Items.POTION, Potions.HEALING);
         vault.shelf().add(healing, 3);
         vault.setDrinkRule(healing, DrinkRule.LOW_HEALTH);
         var ops = helper.getLevel().registryAccess().createSerializationContext(JsonOps.INSTANCE);
@@ -248,13 +247,10 @@ final class DrinkNullGameTests {
         helper.setBlock(pos, ModBlocks.DEEP_NULL_DOCK.get());
         var dock = (DeepNullDockBlockEntity) helper.getLevel().getBlockEntity(helper.absolutePos(pos));
         dock.setStoredDeepNull(drink(DeepNullTier.REDSTONE));
-        var pipe = helper.getLevel().getCapability(Capabilities.Item.BLOCK, helper.absolutePos(pos), Direction.UP);
-        try (Transaction transaction = Transaction.openRoot()) {
-            helper.assertValueEqual(pipe.insert(potion(Items.POTION, Potions.HEALING), 100, transaction), 64, "Up to the limit of its kind");
-            helper.assertValueEqual(pipe.insert(potion(Items.POTION, Potions.SWIFTNESS), 5, transaction), 5, "Another kind too");
-            helper.assertValueEqual(pipe.insert(ItemResource.of(Items.GLASS_BOTTLE), 5, transaction), 0, "No empty bottles");
-            transaction.commit();
-        }
+        var pipe = helper.getLevel().getCapability(Capabilities.ItemHandler.BLOCK, helper.absolutePos(pos), Direction.UP);
+        helper.assertValueEqual(SharedGameTests.insert(pipe, potion(Items.POTION, Potions.HEALING), 100, false), 64, "Up to the limit of its kind");
+        helper.assertValueEqual(SharedGameTests.insert(pipe, potion(Items.POTION, Potions.SWIFTNESS), 5, false), 5, "Another kind too");
+        helper.assertValueEqual(SharedGameTests.insert(pipe, ItemKey.of(Items.GLASS_BOTTLE), 5, false), 0, "No empty bottles");
         helper.assertTrue(dock.getStoredDeepNull().getItem() instanceof DrinkNullItem && vault(helper, dock.getStoredDeepNull()).shelf().total() == 69, "They are stored");
         helper.succeed();
     }

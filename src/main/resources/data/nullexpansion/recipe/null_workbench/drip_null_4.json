@@ -2,15 +2,21 @@
   "type": "deepnullreforged:null_workbench",
   "ingredients": [
     {
-      "ingredient": "deepnullreforged:deep_null_4",
+      "ingredient": {
+        "item": "deepnullreforged:deep_null_4"
+      },
       "count": 1
     },
     {
-      "ingredient": "minecraft:armor_stand",
+      "ingredient": {
+        "item": "minecraft:armor_stand"
+      },
       "count": 1
     },
     {
-      "ingredient": "minecraft:diamond_block",
+      "ingredient": {
+        "item": "minecraft:diamond_block"
+      },
       "count": 4
     }
   ],

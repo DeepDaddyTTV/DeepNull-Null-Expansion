@@ -2,19 +2,27 @@
   "type": "deepnullreforged:null_workbench",
   "ingredients": [
     {
-      "ingredient": "minecraft:netherite_sword",
+      "ingredient": {
+        "item": "minecraft:netherite_sword"
+      },
       "count": 1
     },
     {
-      "ingredient": "minecraft:netherite_sword",
+      "ingredient": {
+        "item": "minecraft:netherite_sword"
+      },
       "count": 1
     },
     {
-      "ingredient": "minecraft:netherite_sword",
+      "ingredient": {
+        "item": "minecraft:netherite_sword"
+      },
       "count": 1
     },
     {
-      "ingredient": "minecraft:diamond_block",
+      "ingredient": {
+        "item": "minecraft:diamond_block"
+      },
       "count": 4
     }
   ],

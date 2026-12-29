@@ -2,15 +2,21 @@
   "type": "deepnullreforged:null_workbench",
   "ingredients": [
     {
-      "ingredient": "deepnullreforged:deep_null_3",
+      "ingredient": {
+        "item": "deepnullreforged:deep_null_3"
+      },
       "count": 1
     },
     {
-      "ingredient": "minecraft:enchanting_table",
+      "ingredient": {
+        "item": "minecraft:enchanting_table"
+      },
       "count": 1
     },
     {
-      "ingredient": "minecraft:experience_bottle",
+      "ingredient": {
+        "item": "minecraft:experience_bottle"
+      },
       "count": 4
     }
   ],

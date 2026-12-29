@@ -18,18 +18,16 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.item.component.TooltipDisplay;
+import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
-import net.neoforged.neoforge.transfer.item.ItemResource;
-import org.jetbrains.annotations.Nullable;
+import dev.deepdaddyttv.nullexpansion.compat.ItemKey;
 
-import java.util.function.Consumer;
+import java.util.List;
 
 /** Stores music discs by kind and plays them, in the hand or in a dock. */
 public class DiscNullItem extends ShelfNullItem {
@@ -46,19 +44,19 @@ public class DiscNullItem extends ShelfNullItem {
     }
 
     @Override
-    public boolean accepts(ShelfVault vault, ItemResource item) {
+    public boolean accepts(ShelfVault vault, ItemKey item) {
         return Discs.isDisc(item.toStack(1));
     }
 
     @Override
-    public int room(ShelfVault vault, ItemResource item) {
+    public int room(ShelfVault vault, ItemKey item) {
         int stored = vault.shelf().count(item);
         return stored == 0 && vault.shelf().kinds() >= MAX_KINDS ? 0 : Math.max(0, NullExpansionConfig.DISC_CAPACITY.of(tier()) - stored);
     }
 
     /** Every disc of the game is called "Music Disc", so the song names it. */
     @Override
-    protected Component nameOf(ItemResource item) {
+    protected Component nameOf(ItemKey item) {
         return Discs.song(item.toStack(1));
     }
 
@@ -68,7 +66,13 @@ public class DiscNullItem extends ShelfNullItem {
     }
 
     @Override
-    public InteractionResult use(Level level, Player user, InteractionHand hand) {
+    public InteractionResultHolder<ItemStack> use(Level level, Player user, InteractionHand hand) {
+        // The hand is asked afterwards, since the click can change what it holds.
+        InteractionResult result = click(level, user, hand);
+        return new InteractionResultHolder<>(result, user.getItemInHand(hand));
+    }
+
+    private InteractionResult click(Level level, Player user, InteractionHand hand) {
         if (user instanceof ServerPlayer player) {
             MinecraftServer server = player.level().getServer();
             ItemStack stack = player.getItemInHand(hand);
@@ -94,7 +98,7 @@ public class DiscNullItem extends ShelfNullItem {
     }
 
     @Override
-    public void inventoryTick(ItemStack stack, ServerLevel level, Entity holder, @Nullable EquipmentSlot slot) {
+    protected void carriedTick(ItemStack stack, ServerLevel level, Entity holder) {
         if (holder instanceof ServerPlayer player) {
             DiscPlayback.tick(stack, DiscPlayback.Source.carried(player));
         }
@@ -109,12 +113,12 @@ public class DiscNullItem extends ShelfNullItem {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> builder, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> builder, TooltipFlag flag) {
         ShelfLink link = stack.get(ModComponents.SHELF_LINK.get());
-        builder.accept(Component.translatable("nullexpansion.disc.tooltip").withStyle(ChatFormatting.GRAY));
+        builder.add(Component.translatable("nullexpansion.disc.tooltip").withStyle(ChatFormatting.GRAY));
         if (link != null && link.selectedCount() > 0) {
-            builder.accept(Component.translatable("nullexpansion.disc.tooltip.selected", link.selected()).withStyle(ChatFormatting.GRAY));
-            builder.accept(Component.translatable("nullexpansion.disc.tooltip.use").withStyle(ChatFormatting.DARK_GRAY));
+            builder.add(Component.translatable("nullexpansion.disc.tooltip.selected", link.selected()).withStyle(ChatFormatting.GRAY));
+            builder.add(Component.translatable("nullexpansion.disc.tooltip.use").withStyle(ChatFormatting.DARK_GRAY));
         }
         addCommonTooltip(stack, builder, flag, "nullexpansion.drink.tooltip.open");
     }

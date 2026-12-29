@@ -7,9 +7,15 @@
     "aba"
   ],
   "key": {
-    "a": "nullexpansion:bait",
-    "b": "deepnullreforged:deep_null_panel_0",
-    "c": "minecraft:lead"
+    "a": {
+      "item": "nullexpansion:bait"
+    },
+    "b": {
+      "item": "deepnullreforged:deep_null_panel_0"
+    },
+    "c": {
+      "item": "minecraft:lead"
+    }
   },
   "result": {
     "id": "nullexpansion:dex_null_0",

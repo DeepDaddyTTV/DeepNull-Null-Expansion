@@ -1,5 +1,7 @@
 package dev.deepdaddyttv.nullexpansion.gametest;
 
+import net.neoforged.neoforge.fluids.capability.IFluidHandler;
+import net.neoforged.neoforge.fluids.FluidStack;
 import dev.deepdaddyttv.deepnullreforged.block.DockFace;
 import dev.deepdaddyttv.deepnullreforged.block.DockSideMode;
 import dev.deepdaddyttv.deepnullreforged.block.entity.DeepNullDockBlockEntity;
@@ -23,7 +25,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.inventory.AnvilMenu;
-import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.inventory.EnchantmentMenu;
 import net.minecraft.world.item.enchantment.Enchantments;
@@ -33,8 +35,6 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.material.Fluids;
 import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.transfer.fluid.FluidResource;
-import net.neoforged.neoforge.transfer.transaction.Transaction;
 
 import java.util.List;
 import java.util.Optional;
@@ -208,7 +208,7 @@ final class DrainNullGameTests {
         new Drain(20_000, true, false, false, Optional.empty()).set(drain);
         helper.assertFalse(menu.getSlot(2).mayPickup(player), "Not when that is off");
         new Drain(20_000, true, true, false, Optional.empty()).set(drain);
-        menu.clicked(2, 0, ContainerInput.PICKUP, player);
+        menu.clicked(2, 0, ClickType.PICKUP, player);
         helper.assertTrue(menu.getCarried().getHoverName().equals(Component.literal("Drained")) || menu.getCarried().has(DataComponents.CUSTOM_NAME), "The sword is renamed");
         helper.assertValueEqual(points(drain), 1000 - PlayerXp.pointsForLevel(cost), "It costs what those levels cost from zero");
         helper.assertValueEqual(player.experienceLevel, 0, "The player pays nothing");
@@ -255,23 +255,16 @@ final class DrainNullGameTests {
 
     static void pipesFillADockedDrainNull(GameTestHelper helper) {
         var dock = dock(helper, new BlockPos(1, 1, 1), drain(DeepNullTier.REDSTONE, 31_999));
-        var pipe = helper.getLevel().getCapability(Capabilities.Fluid.BLOCK, dock.getBlockPos(), Direction.UP);
-        FluidResource water = FluidResource.of(Fluids.WATER);
-        try (Transaction transaction = Transaction.openRoot()) {
-            helper.assertValueEqual(pipe.insert(water, 100, transaction), 0, "Water is no liquid XP");
-        }
+        var pipe = helper.getLevel().getCapability(Capabilities.FluidHandler.BLOCK, dock.getBlockPos(), Direction.UP);
+        helper.assertValueEqual(pipe.fill(new FluidStack(Fluids.WATER, 100), IFluidHandler.FluidAction.EXECUTE), 0, "Water is no liquid XP");
         withWaterAsXp(() -> {
-            try (Transaction transaction = Transaction.openRoot()) {
-                helper.assertValueEqual(pipe.insert(water, 7, transaction), 7, "Small amounts count too");
-            }
-            helper.assertValueEqual(Drain.of(dock.getStoredDeepNull()).millibuckets(), 31_999L * 20, "A cancelled transfer leaves nothing");
-            try (Transaction transaction = Transaction.openRoot()) {
-                helper.assertValueEqual(pipe.insert(water, 7, transaction) + pipe.insert(water, 100, transaction), 20, "Until it is full");
-                transaction.commit();
-            }
+            helper.assertValueEqual(pipe.fill(new FluidStack(Fluids.WATER, 7), IFluidHandler.FluidAction.SIMULATE), 7, "Small amounts count too");
+            helper.assertValueEqual(Drain.of(dock.getStoredDeepNull()).millibuckets(), 31_999L * 20, "Asking first leaves nothing");
+            helper.assertValueEqual(pipe.fill(new FluidStack(Fluids.WATER, 7), IFluidHandler.FluidAction.EXECUTE)
+                    + pipe.fill(new FluidStack(Fluids.WATER, 100), IFluidHandler.FluidAction.EXECUTE), 20, "Until it is full");
             helper.assertValueEqual(points(dock.getStoredDeepNull()), 32_000L, "20 mB are 1 point");
             dock.setSideMode(Direction.UP, DockSideMode.BLOCKED);
-            helper.assertTrue(helper.getLevel().getCapability(Capabilities.Fluid.BLOCK, dock.getBlockPos(), Direction.UP) == null && pipe.size() == 0, "Not through a blocked side");
+            helper.assertTrue(helper.getLevel().getCapability(Capabilities.FluidHandler.BLOCK, dock.getBlockPos(), Direction.UP) == null && pipe.getTanks() == 0, "Not through a blocked side");
         });
         helper.succeed();
     }
@@ -313,7 +306,7 @@ final class DrainNullGameTests {
     static void theDockSidesCanBeSet(GameTestHelper helper) {
         var dock = dock(helper, new BlockPos(1, 1, 1), drain(DeepNullTier.REDSTONE, 5));
         ServerPlayer player = SharedGameTests.player(helper, "Sides");
-        player.snapTo(dock.getBlockPos().getCenter());
+        player.moveTo(dock.getBlockPos().getCenter());
         ((DrainNullItem) dock.getStoredDeepNull().getItem()).openDocked(player, dock, null);
         DrainMenu menu = (DrainMenu) player.containerMenu;
         DockSideMode before = dock.getSideMode(DockFace.TOP);

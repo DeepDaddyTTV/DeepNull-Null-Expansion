@@ -7,11 +7,21 @@
     "obo"
   ],
   "key": {
-    "o": "minecraft:gilded_blackstone",
-    "w": "minecraft:wither_skeleton_skull",
-    "b": "minecraft:blaze_rod",
-    "i": "minecraft:iron_bars",
-    "c": "deepnullreforged:upgrade_core"
+    "o": {
+      "item": "minecraft:gilded_blackstone"
+    },
+    "w": {
+      "item": "minecraft:wither_skeleton_skull"
+    },
+    "b": {
+      "item": "minecraft:blaze_rod"
+    },
+    "i": {
+      "item": "minecraft:iron_bars"
+    },
+    "c": {
+      "item": "deepnullreforged:upgrade_core"
+    }
   },
   "result": {
     "id": "nullexpansion:dex_danger_upgrade",

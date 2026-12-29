@@ -15,7 +15,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.SimpleContainer;
@@ -139,9 +139,9 @@ public class DepotMenu extends ShelfMenu {
 
     /** The lists only note an item; the player keeps it. */
     @Override
-    public void clicked(int slotIndex, int button, ContainerInput input, Player clicker) {
+    public void clicked(int slotIndex, int button, ClickType input, Player clicker) {
         if (slotIndex >= 0 && slotIndex < slots.size() && slots.get(slotIndex) instanceof ListSlot slot) {
-            if (input == ContainerInput.PICKUP) {
+            if (input == ClickType.PICKUP) {
                 slot.set(button == 1 ? ItemStack.EMPTY : getCarried().copyWithCount(Math.min(1, getCarried().getCount())));
             }
             return;

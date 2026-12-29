@@ -2,15 +2,21 @@
   "type": "deepnullreforged:null_workbench",
   "ingredients": [
     {
-      "ingredient": "minecraft:lead",
+      "ingredient": {
+        "item": "minecraft:lead"
+      },
       "count": 3
     },
     {
-      "ingredient": "nullexpansion:bait",
+      "ingredient": {
+        "item": "nullexpansion:bait"
+      },
       "count": 3
     },
     {
-      "ingredient": "deepnullreforged:upgrade_core",
+      "ingredient": {
+        "item": "deepnullreforged:upgrade_core"
+      },
       "count": 1
     }
   ],

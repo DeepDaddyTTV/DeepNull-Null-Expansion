@@ -2,6 +2,7 @@ package dev.deepdaddyttv.nullexpansion.draft;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import dev.deepdaddyttv.nullexpansion.compat.MoreCodecs;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.Vec3i;
@@ -23,7 +24,7 @@ public record BuildRef(UUID id, String name, Vec3i size, int blocks) {
     public static final StreamCodec<ByteBuf, BuildRef> STREAM_CODEC = StreamCodec.composite(
             UUIDUtil.STREAM_CODEC, BuildRef::id,
             ByteBufCodecs.STRING_UTF8, BuildRef::name,
-            Vec3i.STREAM_CODEC, BuildRef::size,
+            MoreCodecs.VEC3I, BuildRef::size,
             ByteBufCodecs.VAR_INT, BuildRef::blocks,
             BuildRef::new);
 

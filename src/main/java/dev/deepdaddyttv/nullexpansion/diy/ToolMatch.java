@@ -5,11 +5,13 @@ import dev.deepdaddyttv.deepnullreforged.item.DeepNullItem;
 import dev.deepdaddyttv.nullexpansion.registry.ModComponents;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.BucketItem;
+import net.minecraft.world.item.Equipable;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.UseAnim;
 import net.minecraft.world.item.ProjectileItem;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -29,10 +31,15 @@ public final class ToolMatch {
                 && !(stack.getItem() instanceof DeepNullItem) && !(stack.getItem() instanceof DockableNull)
                 && !(stack.getItem() instanceof BlockItem) && !(stack.getItem() instanceof BucketItem) && !(stack.getItem() instanceof ProjectileItem)
                 && !stack.has(ModComponents.TOOL_FORM.get())
-                && !stack.has(DataComponents.EQUIPPABLE) && !stack.has(DataComponents.CONSUMABLE) && !stack.has(DataComponents.POTION_CONTENTS)
+                && !(stack.getItem() instanceof Equipable) && !isEatenOrDrunk(stack) && !stack.has(DataComponents.POTION_CONTENTS)
                 && !stack.has(DataComponents.BUNDLE_CONTENTS) && !stack.has(DataComponents.CONTAINER) && !stack.has(DataComponents.BUCKET_ENTITY_DATA)
                 && !stack.has(DataComponents.STORED_ENCHANTMENTS) && !stack.has(DataComponents.JUKEBOX_PLAYABLE)
                 && !stack.has(DataComponents.WRITABLE_BOOK_CONTENT) && !stack.has(DataComponents.WRITTEN_BOOK_CONTENT);
+    }
+
+    private static boolean isEatenOrDrunk(ItemStack stack) {
+        UseAnim use = stack.getUseAnimation();
+        return stack.has(DataComponents.FOOD) || use == UseAnim.EAT || use == UseAnim.DRINK;
     }
 
     static boolean matchesOwnModByDefault(ItemStack tool) {
@@ -40,7 +47,7 @@ public final class ToolMatch {
     }
 
     public static boolean hasOwnMod(ItemStack tool) {
-        return !BuiltInRegistries.ITEM.getKey(tool.getItem()).getNamespace().equals(Identifier.DEFAULT_NAMESPACE);
+        return !BuiltInRegistries.ITEM.getKey(tool.getItem()).getNamespace().equals(ResourceLocation.DEFAULT_NAMESPACE);
     }
 
     /**
@@ -57,7 +64,7 @@ public final class ToolMatch {
             }
         }
         String mod = BuiltInRegistries.BLOCK.getKey(state.getBlock()).getNamespace();
-        boolean modded = !mod.equals(Identifier.DEFAULT_NAMESPACE);
+        boolean modded = !mod.equals(ResourceLocation.DEFAULT_NAMESPACE);
         int own = -1;
         int wrench = -1;
         int digger = -1;

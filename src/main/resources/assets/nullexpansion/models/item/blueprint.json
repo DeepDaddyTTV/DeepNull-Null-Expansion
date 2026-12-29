@@ -2,5 +2,13 @@
   "parent": "minecraft:item/generated",
   "textures": {
     "layer0": "nullexpansion:item/blueprint"
-  }
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "nullexpansion:filled": 1
+      },
+      "model": "nullexpansion:item/blueprint_filled"
+    }
+  ]
 }

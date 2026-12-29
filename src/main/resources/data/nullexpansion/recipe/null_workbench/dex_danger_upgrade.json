@@ -2,19 +2,27 @@
   "type": "deepnullreforged:null_workbench",
   "ingredients": [
     {
-      "ingredient": "minecraft:gilded_blackstone",
+      "ingredient": {
+        "item": "minecraft:gilded_blackstone"
+      },
       "count": 4
     },
     {
-      "ingredient": "minecraft:iron_bars",
+      "ingredient": {
+        "item": "minecraft:iron_bars"
+      },
       "count": 2
     },
     {
-      "ingredient": "minecraft:wither_skeleton_skull",
+      "ingredient": {
+        "item": "minecraft:wither_skeleton_skull"
+      },
       "count": 1
     },
     {
-      "ingredient": "minecraft:blaze_rod",
+      "ingredient": {
+        "item": "minecraft:blaze_rod"
+      },
       "count": 1
     }
   ],

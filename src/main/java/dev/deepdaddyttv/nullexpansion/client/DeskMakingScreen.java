@@ -6,7 +6,8 @@ import dev.deepdaddyttv.nullexpansion.desk.DeskMenu;
 import dev.deepdaddyttv.nullexpansion.drain.CarriedXp;
 import dev.deepdaddyttv.nullexpansion.shelf.ShelfMenu;
 import dev.deepdaddyttv.nullexpansion.shelf.ShelfView;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import dev.deepdaddyttv.deepnullreforged.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.core.Holder;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
@@ -149,7 +150,7 @@ public class DeskMakingScreen extends DeskScreen {
         List<DeskMenu.Choice> choices = menu.choices();
         choiceScroll = Mth.clamp(choiceScroll, 0, maxChoiceScroll());
         if (choices.isEmpty()) {
-            graphics.textWithWordWrap(font, Component.translatable(menu.views().isEmpty() ? "nullexpansion.desk.empty" : "nullexpansion.desk.pick"),
+            wrapped(graphics, Component.translatable(menu.views().isEmpty() ? "nullexpansion.desk.empty" : "nullexpansion.desk.pick"),
                     x, topPos + (legacyLayout ? 43 : 39), detailWidth(), theme.textColor(), false);
         }
         for (int row = 0; row < CHOICE_ROWS && choiceScroll + row < choices.size(); row++) {
@@ -213,12 +214,12 @@ public class DeskMakingScreen extends DeskScreen {
 
     /** The plain books are counted in our own way, since there can be thousands. */
     @Override
-    protected void extractSlot(GuiGraphicsExtractor graphics, Slot slot, int mouseX, int mouseY) {
+    protected void renderSlot(GuiGraphics raw, Slot slot) {
         if (slot.index != 0) {
-            super.extractSlot(graphics, slot, mouseX, mouseY);
+            super.renderSlot(raw, slot);
         } else if (slot.hasItem()) {
+            GuiGraphicsExtractor graphics = currentGraphics();
             graphics.item(slot.getItem(), slot.x, slot.y);
-            graphics.nextStratum();
             drawCount(graphics, slot.getItem().getCount(), new Box(slot.x, slot.y, 16, 16));
         }
     }

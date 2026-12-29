@@ -7,9 +7,15 @@
     "aba"
   ],
   "key": {
-    "a": "minecraft:experience_bottle",
-    "b": "deepnullreforged:deep_null_panel_5",
-    "c": "minecraft:lectern"
+    "a": {
+      "item": "minecraft:experience_bottle"
+    },
+    "b": {
+      "item": "deepnullreforged:deep_null_panel_5"
+    },
+    "c": {
+      "item": "minecraft:lectern"
+    }
   },
   "result": {
     "id": "nullexpansion:desk_null_5",

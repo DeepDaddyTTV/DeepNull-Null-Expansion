@@ -33,7 +33,7 @@ public final class BuildPower implements SignalGetter {
     /** The block as it is once the whole build stands. */
     public BlockState settled(BlockPos pos, BlockState state) {
         BlockState placed = BuildRules.placed(state);
-        if (!placed.getValueOrElse(BlockStateProperties.OPEN, false) || !placed.getValueOrElse(BlockStateProperties.POWERED, false)
+        if (!BuildRules.value(placed, BlockStateProperties.OPEN, false) || !BuildRules.value(placed, BlockStateProperties.POWERED, false)
                 || known.computeIfAbsent(pos.immutable(), at -> staysPowered(at, state))) {
             return placed;
         }
@@ -127,7 +127,7 @@ public final class BuildPower implements SignalGetter {
     }
 
     @Override
-    public int getMinY() {
+    public int getMinBuildHeight() {
         return 0;
     }
 }

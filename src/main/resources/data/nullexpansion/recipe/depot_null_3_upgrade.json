@@ -7,9 +7,15 @@
     "aba"
   ],
   "key": {
-    "a": "minecraft:hopper",
-    "b": "deepnullreforged:deep_null_panel_3",
-    "c": "nullexpansion:depot_null_2"
+    "a": {
+      "item": "minecraft:hopper"
+    },
+    "b": {
+      "item": "deepnullreforged:deep_null_panel_3"
+    },
+    "c": {
+      "item": "nullexpansion:depot_null_2"
+    }
   },
   "result": {
     "id": "nullexpansion:depot_null_3",

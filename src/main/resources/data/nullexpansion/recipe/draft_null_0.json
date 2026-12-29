@@ -7,9 +7,15 @@
     "aba"
   ],
   "key": {
-    "a": "minecraft:paper",
-    "b": "deepnullreforged:deep_null_panel_0",
-    "c": "minecraft:cartography_table"
+    "a": {
+      "item": "minecraft:paper"
+    },
+    "b": {
+      "item": "deepnullreforged:deep_null_panel_0"
+    },
+    "c": {
+      "item": "minecraft:cartography_table"
+    }
   },
   "result": {
     "id": "nullexpansion:draft_null_0",

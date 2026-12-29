@@ -2,6 +2,7 @@ package dev.deepdaddyttv.nullexpansion.draft;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import dev.deepdaddyttv.nullexpansion.compat.MoreCodecs;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
@@ -36,7 +37,7 @@ public record DraftLink(UUID id, int builds, Optional<BuildRef> placing, Rotatio
             UUIDUtil.STREAM_CODEC, DraftLink::id,
             ByteBufCodecs.VAR_INT, DraftLink::builds,
             ByteBufCodecs.optional(BuildRef.STREAM_CODEC), DraftLink::placing,
-            Rotation.STREAM_CODEC, DraftLink::rotation,
+            MoreCodecs.ROTATION, DraftLink::rotation,
             ByteBufCodecs.BOOL, DraftLink::mirrored,
             ByteBufCodecs.optional(GlobalPos.STREAM_CODEC), DraftLink::anchor,
             DraftLink::new);

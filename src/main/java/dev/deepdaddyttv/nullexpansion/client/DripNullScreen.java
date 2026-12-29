@@ -6,22 +6,22 @@ import dev.deepdaddyttv.nullexpansion.drip.DripMenu;
 import dev.deepdaddyttv.nullexpansion.drip.Loadout;
 import dev.deepdaddyttv.nullexpansion.network.ModPayloads;
 import net.minecraft.client.gui.components.EditBox;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import dev.deepdaddyttv.deepnullreforged.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
-import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.input.MouseButtonEvent;
+import dev.deepdaddyttv.deepnullreforged.client.gui.KeyEvent;
+import dev.deepdaddyttv.deepnullreforged.client.gui.MouseButtonEvent;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.RemotePlayer;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.TriState;
+import net.neoforged.neoforge.common.util.TriState;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.client.event.RenderNameTagEvent;
-import net.neoforged.neoforge.client.network.ClientPacketDistributor;
+import dev.deepdaddyttv.deepnullreforged.client.gui.ClientPacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -212,7 +212,7 @@ public class DripNullScreen extends NullScreen<DripMenu> {
     }
 
     /** The figure stands in for the player, so it needs no name above it; the world would show one for any other player nearby. */
-    static void onNameTag(RenderNameTagEvent.CanRender event) {
+    static void onNameTag(RenderNameTagEvent event) {
         if (Minecraft.getInstance().screen instanceof DripNullScreen screen && event.getEntity() == screen.doll) {
             event.setCanRender(TriState.FALSE);
         }
@@ -237,7 +237,7 @@ public class DripNullScreen extends NullScreen<DripMenu> {
                 doll.setItemSlot(DOLL_SLOTS[i], stack);
             }
         }
-        InventoryScreen.extractEntityInInventoryFollowsMouse(graphics, box.x() + 1, box.y() + 1, box.x() + box.width() - 1, box.y() + box.height() - 1,
+        InventoryScreen.renderEntityInInventoryFollowsMouse(graphics.raw(), box.x() + 1, box.y() + 1, box.x() + box.width() - 1, box.y() + box.height() - 1,
                 legacyLayout ? 32 : 28, 0.0625F, mouseX, mouseY, doll);
     }
 
@@ -250,9 +250,7 @@ public class DripNullScreen extends NullScreen<DripMenu> {
     }
 
     /** A part that is off shows its slots faded: whatever is in them stays stored. */
-    @Override
-    protected void extractSlots(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
-        super.extractSlots(graphics, mouseX, mouseY);
+    private void drawOverSlots(GuiGraphicsExtractor graphics) {
         if (!loadoutView()) {
             return;
         }
@@ -268,6 +266,7 @@ public class DripNullScreen extends NullScreen<DripMenu> {
 
     @Override
     protected void extractLabels(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+        drawOverSlots(graphics);
         graphics.text(font, shownTitle(), titleLabelX, titleLabelY, theme.titleColor(), false);
         graphics.text(font, playerInventoryTitle, inventoryLabelX, inventoryLabelY, theme.titleColor(), false);
     }
@@ -380,10 +379,10 @@ public class DripNullScreen extends NullScreen<DripMenu> {
     }
 
     @Override
-    protected boolean hasClickedOutside(double mouseX, double mouseY, int left, int top) {
+    protected boolean hasClickedOutside(double mouseX, double mouseY, int left, int top, int button) {
         List<Box> boxes = new ArrayList<>();
         addOutside(boxes);
-        return super.hasClickedOutside(mouseX, mouseY, left, top) && boxes.stream().noneMatch(box -> box.contains(mouseX, mouseY));
+        return super.hasClickedOutside(mouseX, mouseY, left, top, button) && boxes.stream().noneMatch(box -> box.contains(mouseX, mouseY));
     }
 
     private void finishName() {
@@ -405,7 +404,7 @@ public class DripNullScreen extends NullScreen<DripMenu> {
             if (event.isEscape() || event.isConfirmation()) {
                 finishName();
             } else {
-                nameBox.keyPressed(event);
+                nameBox.keyPressed(event.key(), event.scancode(), event.modifiers());
             }
             // Typing a name must not close the screen or move items.
             return true;

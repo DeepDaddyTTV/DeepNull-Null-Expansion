@@ -7,21 +7,21 @@ import dev.deepdaddyttv.nullexpansion.dex.MobView;
 import dev.deepdaddyttv.nullexpansion.network.ModPayloads;
 import dev.deepdaddyttv.nullexpansion.upgrade.NullUpgrade;
 import net.minecraft.client.gui.components.EditBox;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import dev.deepdaddyttv.deepnullreforged.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
-import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.input.MouseButtonEvent;
+import dev.deepdaddyttv.deepnullreforged.client.gui.KeyEvent;
+import dev.deepdaddyttv.deepnullreforged.client.gui.MouseButtonEvent;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
-import net.minecraft.world.entity.animal.chicken.Chicken;
-import net.minecraft.world.entity.animal.equine.AbstractHorse;
+import net.minecraft.world.entity.animal.Chicken;
+import net.minecraft.world.entity.animal.horse.AbstractHorse;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.client.network.ClientPacketDistributor;
+import dev.deepdaddyttv.deepnullreforged.client.gui.ClientPacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -248,7 +248,7 @@ public class DexNullScreen extends NullScreen<DexMenu> {
         button(graphics, release(), Component.translatable("nullexpansion.dex.release"), mouseX, mouseY, mob != null);
         int right = detailX() + detailWidth();
         if (mob == null) {
-            graphics.textWithWordWrap(font, Component.translatable("nullexpansion.dex.empty"), detailX(), nameY(), detailWidth(), theme.textColor(), false);
+            wrapped(graphics, Component.translatable("nullexpansion.dex.empty"), detailX(), nameY(), detailWidth(), theme.textColor(), false);
             return;
         }
         drawMob(graphics, mob, new Box(picture.x() + 1, picture.y() + 1, picture.width() - 2, picture.height() - 2));
@@ -307,14 +307,14 @@ public class DexNullScreen extends NullScreen<DexMenu> {
                 : BuiltInRegistries.ENTITY_TYPE.getOptional(view.type())
                 .map(type -> Mobs.create(minecraft.level, type, view.look(), Vec3.ZERO)).orElse(null)));
         if (picture.isEmpty()) {
-            graphics.centeredText(font, "?", box.x() + box.width() / 2, box.y() + box.height() / 2 - 4, 0xFFFFFFFF);
+            graphics.centeredText(font, Component.literal("?"), box.x() + box.width() / 2, box.y() + box.height() / 2 - 4, 0xFFFFFFFF);
             return;
         }
         LivingEntity mob = picture.get();
         // Their heads reach above their hitbox.
         float fill = mob instanceof AbstractHorse || mob instanceof Chicken ? 0.58F : 0.78F;
         float size = Math.min(box.height() * fill / mob.getBbHeight(), box.width() * 0.62F / mob.getBbWidth());
-        InventoryScreen.renderEntityInInventoryFollowsAngle(graphics, box.x(), box.y(), box.x() + box.width(), box.y() + box.height(),
+        InventoryScreen.renderEntityInInventoryFollowsAngle(graphics.raw(), box.x(), box.y(), box.x() + box.width(), box.y() + box.height(),
                 Math.max(1, Math.round(size)), 0.03F, 1.6F, -0.5F, mob);
     }
 
@@ -469,12 +469,12 @@ public class DexNullScreen extends NullScreen<DexMenu> {
             if (event.isEscape() || event.isConfirmation()) {
                 setFocused(null);
             } else {
-                searchBox.keyPressed(event);
+                searchBox.keyPressed(event.key(), event.scancode(), event.modifiers());
             }
             // Typing a search must not close the screen or let a mob out.
             return true;
         }
-        if (minecraft.options.keyDrop.matches(event)) {
+        if (minecraft.options.keyDrop.matches(event.key(), event.scancode())) {
             double scale = minecraft.getWindow().getGuiScale();
             MobView mob = mobAt(minecraft.mouseHandler.xpos() / scale, minecraft.mouseHandler.ypos() / scale);
             if (mob != null) {

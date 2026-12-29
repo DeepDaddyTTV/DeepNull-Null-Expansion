@@ -1,5 +1,8 @@
 package dev.deepdaddyttv.nullexpansion.gametest;
 
+import dev.deepdaddyttv.nullexpansion.compat.ItemKey;
+import net.neoforged.neoforge.items.ItemHandlerHelper;
+import net.neoforged.neoforge.items.IItemHandler;
 import com.mojang.authlib.GameProfile;
 import dev.deepdaddyttv.deepnullreforged.api.DockableNull;
 import dev.deepdaddyttv.deepnullreforged.api.StyleableNull;
@@ -21,14 +24,12 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.Ingredient;
@@ -80,10 +81,10 @@ final class SharedGameTests {
         var recipes = helper.getLevel().getServer().getRecipeManager();
         Set<Item> crafted = new HashSet<>();
         for (RecipeHolder<?> holder : recipes.getRecipes()) {
-            if (!holder.id().identifier().getNamespace().equals(NullExpansion.MODID)) {
+            if (!holder.id().getNamespace().equals(NullExpansion.MODID)) {
                 continue;
             }
-            String name = holder.id().identifier().getPath();
+            String name = holder.id().getPath();
             if (!(holder.value() instanceof CraftingRecipe recipe)) {
                 continue;
             }
@@ -94,9 +95,9 @@ final class SharedGameTests {
             if (recipe instanceof ShapedRecipe shaped) {
                 width = shaped.getWidth();
                 height = shaped.getHeight();
-                shaped.getIngredients().forEach(ingredient -> grid.add(ingredient.map(SharedGameTests::first).orElse(ItemStack.EMPTY)));
+                shaped.getIngredients().forEach(ingredient -> grid.add(first(ingredient)));
             } else {
-                recipe.placementInfo().ingredients().forEach(ingredient -> grid.add(first(ingredient)));
+                recipe.getIngredients().forEach(ingredient -> grid.add(first(ingredient)));
                 width = grid.size();
                 height = 1;
             }
@@ -108,7 +109,7 @@ final class SharedGameTests {
             CraftingInput input = CraftingInput.of(width, height, grid);
             var found = recipes.getRecipeFor(RecipeType.CRAFTING, input, helper.getLevel()).orElse(null);
             helper.assertTrue(found != null && found.id().equals(holder.id()), "The grid makes " + name);
-            ItemStack result = recipe.assemble(input);
+            ItemStack result = recipe.assemble(input, helper.getLevel().registryAccess());
             helper.assertTrue(BuiltInRegistries.ITEM.getKey(result.getItem()).getPath().equals(made(name)), "It gives " + name + ", got " + result);
             helper.assertTrue(!upgrades || result.getHoverName().getString().equals("Mine"), "The Null keeps its name in " + name);
             crafted.add(result.getItem());
@@ -133,10 +134,10 @@ final class SharedGameTests {
         var workbench = (NullWorkbenchBlockEntity) helper.getLevel().getBlockEntity(helper.absolutePos(pos));
         int nulls = 0;
         for (RecipeHolder<?> holder : helper.getLevel().getServer().getRecipeManager().getRecipes()) {
-            if (!holder.id().identifier().getNamespace().equals(NullExpansion.MODID) || !(holder.value() instanceof NullWorkbenchRecipe recipe)) {
+            if (!holder.id().getNamespace().equals(NullExpansion.MODID) || !(holder.value() instanceof NullWorkbenchRecipe recipe)) {
                 continue;
             }
-            String name = holder.id().identifier().getPath();
+            String name = holder.id().getPath();
             List<ItemStack> grid = new ArrayList<>(recipe.ingredients().stream().map(part -> first(part.ingredient()).copyWithCount(part.count())).toList());
             for (ItemStack stack : grid) {
                 helper.assertTrue(stack.getCount() <= stack.getMaxStackSize(), "One slot can hold what " + name + " asks for");
@@ -159,8 +160,13 @@ final class SharedGameTests {
         helper.succeed();
     }
 
+    /** What a pipe gets into a docked Null. */
+    static int insert(IItemHandler pipe, ItemKey key, int count, boolean simulate) {
+        return count - ItemHandlerHelper.insertItem(pipe, key.toStack(count), simulate).getCount();
+    }
+
     private static ItemStack first(Ingredient ingredient) {
-        return new ItemStack(ingredient.items().findFirst().orElseThrow().value());
+        return ingredient.isEmpty() ? ItemStack.EMPTY : ingredient.getItems()[0].copyWithCount(1);
     }
 
     /** The Workbench colours and trims these Nulls like a DeepNull, and the style stays through tier upgrades and transforming. */
@@ -217,12 +223,11 @@ final class SharedGameTests {
             ItemStack styled = workbench.getStackInSlot(NullWorkbenchBlockEntity.NULL_SLOT);
             var style = DeepNullInventory.readStyleRenderData(styled);
             helper.assertTrue(style.frameColor() == 0x112233 && style.glassColor() == 0x445566 && style.trimPattern() == NullTrimPattern.SENTRY, "Colours and trim are on " + name);
-            var recipe = (NullUpgradeRecipe) helper.getLevel().getServer().getRecipeManager().byKey(ResourceKey.create(Registries.RECIPE,
-                    nulls.get(DeepNullTier.LAPIS).getId().withSuffix("_upgrade"))).orElseThrow().value();
+            var recipe = (NullUpgradeRecipe) helper.getLevel().getServer().getRecipeManager().byKey(nulls.get(DeepNullTier.LAPIS).getId().withSuffix("_upgrade")).orElseThrow().value();
             List<ItemStack> grid = new ArrayList<>(recipe.getIngredients().stream()
-                    .map(ingredient -> ingredient.map(SharedGameTests::first).orElse(ItemStack.EMPTY)).toList());
+                    .map(SharedGameTests::first).toList());
             grid.set(4, styled);
-            ItemStack upgraded = recipe.assemble(CraftingInput.of(3, 3, grid));
+            ItemStack upgraded = recipe.assemble(CraftingInput.of(3, 3, grid), helper.getLevel().registryAccess());
             helper.assertTrue(upgraded.is(nulls.get(DeepNullTier.LAPIS).get()) && DeepNullInventory.readStyleRenderData(upgraded).equals(style), "The next tier keeps the style of " + name);
             if (nulls == ModItems.DIY_NULLS) {
                 var server = helper.getLevel().getServer();
@@ -251,11 +256,11 @@ final class SharedGameTests {
                 }
                 String name = nulls.get(tier).getId().getPath();
                 one.containerMenu.setCarried(new ItemStack(item));
-                one.containerMenu.clicked(0, 0, ContainerInput.PICKUP, one);
+                one.containerMenu.clicked(0, 0, ClickType.PICKUP, one);
                 helper.assertTrue(one.containerMenu.getCarried().isEmpty() && two.containerMenu.getSlot(0).getItem().is(item), "Both see what one put in " + name);
-                two.containerMenu.clicked(0, 0, ContainerInput.PICKUP, two);
-                one.containerMenu.clicked(0, 0, ContainerInput.PICKUP, one);
-                one.containerMenu.clicked(0, 0, ContainerInput.QUICK_MOVE, one);
+                two.containerMenu.clicked(0, 0, ClickType.PICKUP, two);
+                one.containerMenu.clicked(0, 0, ClickType.PICKUP, one);
+                one.containerMenu.clicked(0, 0, ClickType.QUICK_MOVE, one);
                 helper.assertTrue(two.containerMenu.getCarried().is(item), "The first to take it from " + name + " gets it");
                 helper.assertTrue(one.containerMenu.getCarried().isEmpty() && one.getInventory().countItem(item) == 0, "The other gets nothing from " + name);
                 one.containerMenu = one.inventoryMenu;

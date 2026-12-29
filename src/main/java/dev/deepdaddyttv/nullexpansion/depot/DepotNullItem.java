@@ -16,13 +16,12 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.item.component.TooltipDisplay;
+import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
-import net.neoforged.neoforge.transfer.item.ItemResource;
+import dev.deepdaddyttv.nullexpansion.compat.ItemKey;
 
-import java.util.function.Consumer;
 import java.util.List;
 
 /** Holds gear and everything else that doesn't stack. */
@@ -39,17 +38,17 @@ public class DepotNullItem extends ShelfNullItem {
     }
 
     @Override
-    public boolean accepts(ShelfVault vault, ItemResource item) {
+    public boolean accepts(ShelfVault vault, ItemKey item) {
         return DepotRules.accepts(vault, item.toStack(1));
     }
 
     @Override
-    public boolean destroys(ShelfVault vault, ItemResource item) {
+    public boolean destroys(ShelfVault vault, ItemKey item) {
         return DepotRules.destroys(vault, item.toStack(1));
     }
 
     @Override
-    public int room(ShelfVault vault, ItemResource item) {
+    public int room(ShelfVault vault, ItemKey item) {
         return Math.max(0, NullExpansionConfig.DEPOT_CAPACITY.of(tier()) - vault.shelf().total());
     }
 
@@ -59,7 +58,13 @@ public class DepotNullItem extends ShelfNullItem {
     }
 
     @Override
-    public InteractionResult use(Level level, Player user, InteractionHand hand) {
+    public InteractionResultHolder<ItemStack> use(Level level, Player user, InteractionHand hand) {
+        // The hand is asked afterwards, since the click can change what it holds.
+        InteractionResult result = click(level, user, hand);
+        return new InteractionResultHolder<>(result, user.getItemInHand(hand));
+    }
+
+    private InteractionResult click(Level level, Player user, InteractionHand hand) {
         if (user instanceof ServerPlayer player) {
             openHeld(player, hand);
         }
@@ -77,11 +82,11 @@ public class DepotNullItem extends ShelfNullItem {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> builder, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> builder, TooltipFlag flag) {
         ShelfLink link = stack.get(ModComponents.SHELF_LINK.get());
-        builder.accept(Component.translatable("nullexpansion.depot.tooltip").withStyle(ChatFormatting.GRAY));
+        builder.add(Component.translatable("nullexpansion.depot.tooltip").withStyle(ChatFormatting.GRAY));
         if (link != null) {
-            builder.accept(Component.translatable("nullexpansion.shelf.tooltip.total", String.format("%,d", link.total())).withStyle(ChatFormatting.GRAY));
+            builder.add(Component.translatable("nullexpansion.shelf.tooltip.total", String.format("%,d", link.total())).withStyle(ChatFormatting.GRAY));
         }
         addCommonTooltip(stack, builder, flag, "nullexpansion.shelf.tooltip.open");
     }

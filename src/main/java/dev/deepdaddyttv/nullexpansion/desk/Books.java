@@ -2,13 +2,13 @@ package dev.deepdaddyttv.nullexpansion.desk;
 
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.item.EnchantedBookItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantment;
-import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.EnchantmentInstance;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
-import net.neoforged.neoforge.transfer.item.ItemResource;
+import dev.deepdaddyttv.nullexpansion.compat.ItemKey;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.stream.Stream;
@@ -35,8 +35,8 @@ public final class Books {
     }
 
     /** How a DeskNull that makes books counts an enchantment: as its level I book. */
-    static ItemResource key(Holder<Enchantment> enchantment) {
-        return ItemResource.of(EnchantmentHelper.createBook(new EnchantmentInstance(enchantment, 1)));
+    static ItemKey key(Holder<Enchantment> enchantment) {
+        return ItemKey.of(EnchantedBookItem.createForEnchantment(new EnchantmentInstance(enchantment, 1)));
     }
 
     /** The enchantment of a {@link #key}. */

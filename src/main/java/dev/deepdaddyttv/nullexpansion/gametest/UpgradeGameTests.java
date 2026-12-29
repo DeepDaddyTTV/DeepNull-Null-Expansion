@@ -1,5 +1,6 @@
 package dev.deepdaddyttv.nullexpansion.gametest;
 
+import net.neoforged.neoforge.energy.ComponentEnergyStorage;
 import dev.deepdaddyttv.deepnullreforged.block.DockFace;
 import dev.deepdaddyttv.deepnullreforged.block.DockSideMode;
 import dev.deepdaddyttv.deepnullreforged.block.entity.DeepNullDockBlockEntity;
@@ -46,9 +47,9 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.projectile.throwableitemprojectile.AbstractThrownPotion;
+import net.minecraft.world.entity.projectile.ThrownPotion;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.item.alchemy.Potions;
 import net.minecraft.world.item.Item;
@@ -63,10 +64,8 @@ import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.registries.DeferredItem;
-import net.neoforged.neoforge.server.loading.ServerModLoader;
-import net.neoforged.neoforge.transfer.energy.ItemAccessEnergyHandler;
-import net.neoforged.neoforge.transfer.item.ItemResource;
-import net.neoforged.neoforge.transfer.transaction.Transaction;
+import net.neoforged.neoforge.gametest.GameTestHooks;
+import dev.deepdaddyttv.nullexpansion.compat.ItemKey;
 
 import java.util.List;
 import java.util.Map;
@@ -83,8 +82,8 @@ final class UpgradeGameTests {
 
     static void register(IEventBus modEventBus) {
         modEventBus.addListener((RegisterCapabilitiesEvent event) -> {
-            if (ServerModLoader.isGameTestServer()) {
-                event.registerItem(Capabilities.Energy.ITEM, (stack, access) -> new ItemAccessEnergyHandler(access, DataComponents.REPAIR_COST, 100_000, 1_000, 1_000), BATTERY);
+            if (GameTestHooks.isGametestServer()) {
+                event.registerItem(Capabilities.EnergyStorage.ITEM, (stack, context) -> new ComponentEnergyStorage(stack, DataComponents.REPAIR_COST, 100_000, 1_000, 1_000), BATTERY);
             }
         });
     }
@@ -223,7 +222,7 @@ final class UpgradeGameTests {
     }
 
     private static net.minecraft.world.level.block.entity.ChestBlockEntity chest(GameTestHelper helper, BlockPos pos) {
-        return helper.getBlockEntity(pos, net.minecraft.world.level.block.entity.ChestBlockEntity.class);
+        return helper.getBlockEntity(pos);
     }
 
     static void withoutEnergyItCostsXp(GameTestHelper helper) {
@@ -250,7 +249,7 @@ final class UpgradeGameTests {
         ServerPlayer player = SharedGameTests.player(helper, "Farmer");
         player.setItemInHand(InteractionHand.MAIN_HAND, carried);
         vault(helper, carried).makeDue(NullUpgrade.FARM, helper.getLevel().getGameTime());
-        ((DexNullItem) carried.getItem()).inventoryTick(carried, helper.getLevel(), player, null);
+        ((DexNullItem) carried.getItem()).inventoryTick(carried, helper.getLevel(), player, 0, false);
         helper.assertValueEqual(cows.count(), 17, "It does nothing while carried");
         helper.succeed();
     }
@@ -288,10 +287,10 @@ final class UpgradeGameTests {
         player.setItemInHand(InteractionHand.MAIN_HAND, dex);
         player.getInventory().setItem(20, new ItemStack(ModItems.BAIT.get(), 5));
         Mob zombie = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, DOCK);
-        player.interactOn(zombie, InteractionHand.MAIN_HAND, Vec3.ZERO);
+        player.interactOn(zombie, InteractionHand.MAIN_HAND);
         helper.assertTrue(zombie.isAlive() && player.getInventory().getItem(20).getCount() == 5, "A Zombie is refused");
         install(helper, dex, NullUpgrade.DANGER);
-        player.interactOn(zombie, InteractionHand.MAIN_HAND, Vec3.ZERO);
+        player.interactOn(zombie, InteractionHand.MAIN_HAND);
         helper.assertTrue(zombie.isRemoved() && vault(helper, dex).mobs().size() == 1, "With Danger it goes in");
         ((UpgradableNull) dex.getItem()).setUpgrade(server(helper), dex, NullUpgrade.DANGER, ItemStack.EMPTY);
         helper.assertValueEqual(vault(helper, dex).mobs().size(), 1, "It stays without the upgrade");
@@ -344,27 +343,20 @@ final class UpgradeGameTests {
         ItemStack dex = of(ModItems.DEX_NULLS, DeepNullTier.GOLD);
         var dock = dock(helper, DOCK, dex);
         BlockPos pos = dock.getBlockPos();
-        helper.assertTrue(helper.getLevel().getCapability(Capabilities.Energy.BLOCK, pos, Direction.UP) == null, "Nothing to fill without the upgrade");
+        helper.assertTrue(helper.getLevel().getCapability(Capabilities.EnergyStorage.BLOCK, pos, Direction.UP) == null, "Nothing to fill without the upgrade");
         install(helper, dock.getStoredDeepNull(), NullUpgrade.ENERGY);
         dock.invalidateCapabilities();
-        var cable = helper.getLevel().getCapability(Capabilities.Energy.BLOCK, pos, Direction.UP);
-        helper.assertValueEqual(cable.getCapacityAsLong(), 50_000L, "Gold holds 50,000 FE");
-        try (Transaction transaction = Transaction.openRoot()) {
-            helper.assertTrue(cable.insert(1_000_000, transaction) > 0, "It takes some");
-        }
-        helper.assertValueEqual(energy(helper, dock.getStoredDeepNull()), 0, "A cancelled transfer leaves nothing behind");
-        for (int i = 0; i < 10_000 && cable.getAmountAsLong() < 50_000; i++) {
-            try (Transaction transaction = Transaction.openRoot()) {
-                cable.insert(1_000_000, transaction);
-                transaction.commit();
-            }
+        var cable = helper.getLevel().getCapability(Capabilities.EnergyStorage.BLOCK, pos, Direction.UP);
+        helper.assertValueEqual(cable.getMaxEnergyStored(), 50_000, "Gold holds 50,000 FE");
+        helper.assertTrue(cable.receiveEnergy(1_000_000, true) > 0, "It takes some");
+        helper.assertValueEqual(energy(helper, dock.getStoredDeepNull()), 0, "Asking first leaves nothing behind");
+        for (int i = 0; i < 10_000 && cable.getEnergyStored() < 50_000; i++) {
+            cable.receiveEnergy(1_000_000, false);
         }
         helper.assertValueEqual(energy(helper, dock.getStoredDeepNull()), 50_000, "It fills up and no further");
-        try (Transaction transaction = Transaction.openRoot()) {
-            helper.assertValueEqual(cable.extract(1_000, transaction), 0, "None comes out");
-        }
+        helper.assertValueEqual(cable.extractEnergy(1_000, false), 0, "None comes out");
         dock.setSideMode(Direction.UP, DockSideMode.BLOCKED);
-        helper.assertTrue(helper.getLevel().getCapability(Capabilities.Energy.BLOCK, pos, Direction.UP) == null, "A blocked side takes none");
+        helper.assertTrue(helper.getLevel().getCapability(Capabilities.EnergyStorage.BLOCK, pos, Direction.UP) == null, "A blocked side takes none");
         helper.succeed();
     }
 
@@ -395,8 +387,8 @@ final class UpgradeGameTests {
         tools.setTool(0, new ItemStack(BATTERY));
         helper.runAfterDelay(alignment(helper, 20), () -> {
             for (int round = 0; round < 3; round++) {
-                drip.getItem().inventoryTick(drip, helper.getLevel(), player, null);
-                diy.getItem().inventoryTick(diy, helper.getLevel(), player, null);
+                drip.getItem().inventoryTick(drip, helper.getLevel(), player, 0, false);
+                diy.getItem().inventoryTick(diy, helper.getLevel(), player, 0, false);
             }
             int inGear = gear.loadout(0).get(0).getOrDefault(DataComponents.REPAIR_COST, 0);
             int inTool = tools.tool(0).getOrDefault(DataComponents.REPAIR_COST, 0);
@@ -418,7 +410,7 @@ final class UpgradeGameTests {
         ItemStack emerald = of(ModItems.DRIP_NULLS, DeepNullTier.EMERALD);
         emerald.set(ModComponents.DRIP_LINK.get(), diamond.get(ModComponents.DRIP_LINK.get()));
         helper.runAfterDelay(alignment(helper, 20), () -> {
-            emerald.getItem().inventoryTick(emerald, helper.getLevel(), player, null);
+            emerald.getItem().inventoryTick(emerald, helper.getLevel(), player, 0, false);
             int charged = gear.loadout(0).get(0).getOrDefault(DataComponents.REPAIR_COST, 0);
             helper.assertTrue(charged > 0 && energy(helper, emerald) == 30_000 - charged, "Charged and paid for: " + charged);
             helper.assertTrue(gear.size() > before, "All loadouts are there: " + gear.size());
@@ -438,7 +430,7 @@ final class UpgradeGameTests {
         for (ItemStack stack : new ItemStack[]{drip, diy, dex}) {
             player.setItemInHand(InteractionHand.MAIN_HAND, stack);
             UpgradableNull item = (UpgradableNull) stack.getItem();
-            item.open(player, new NullPlace.Held(player, player.getInventory().getSelectedSlot()));
+            item.open(player, new NullPlace.Held(player, player.getInventory().selected));
             NullMenu menu = (NullMenu) player.containerMenu;
             menu.broadcastChanges();
             helper.assertTrue(menu.info().charging().isEmpty(), "No Charging tab without an Energy Upgrade: " + stack);
@@ -453,10 +445,10 @@ final class UpgradeGameTests {
         }
         helper.runAfterDelay(alignment(helper, 20), () -> {
             for (ItemStack stack : new ItemStack[]{drip, diy}) {
-                stack.getItem().inventoryTick(stack, helper.getLevel(), player, null);
+                stack.getItem().inventoryTick(stack, helper.getLevel(), player, 0, false);
                 helper.assertValueEqual(energy(helper, stack), 30_000, "Nothing is charged while it is off");
                 ((UpgradableNull) stack.getItem()).upgrades(server(helper), stack, true).setCharging(true);
-                stack.getItem().inventoryTick(stack, helper.getLevel(), player, null);
+                stack.getItem().inventoryTick(stack, helper.getLevel(), player, 0, false);
                 helper.assertTrue(energy(helper, stack) < 30_000, "It goes on when it is turned on again");
             }
             helper.succeed();
@@ -479,13 +471,13 @@ final class UpgradeGameTests {
         helmet.setDamageValue(50);
         player.setItemSlot(EquipmentSlot.HEAD, helmet);
         helper.runAfterDelay(alignment(helper, 20), () -> {
-            drain.getItem().inventoryTick(drain, helper.getLevel(), player, null);
+            drain.getItem().inventoryTick(drain, helper.getLevel(), player, 0, false);
             helper.assertValueEqual(helmet.getDamageValue(), 50, "Not without the upgrade");
             install(helper, drain, NullUpgrade.MEND);
-            drain.getItem().inventoryTick(drain, helper.getLevel(), player, null);
+            drain.getItem().inventoryTick(drain, helper.getLevel(), player, 0, false);
             helper.assertTrue(helmet.getDamageValue() == 40 && Drain.of(drain).points() == 1, "2 for each XP, 5 XP at a time");
-            drain.getItem().inventoryTick(drain, helper.getLevel(), player, null);
-            drain.getItem().inventoryTick(drain, helper.getLevel(), player, null);
+            drain.getItem().inventoryTick(drain, helper.getLevel(), player, 0, false);
+            drain.getItem().inventoryTick(drain, helper.getLevel(), player, 0, false);
             helper.assertTrue(helmet.getDamageValue() == 38 && Drain.of(drain).points() == 0, "Until the XP is gone");
             helper.succeed();
         });
@@ -538,8 +530,8 @@ final class UpgradeGameTests {
         ItemStack second = of(ModItems.DEPOT_NULLS, DeepNullTier.IRON);
         ShelfVault firstVault = ShelfVaults.open(server(helper), first);
         ShelfVault secondVault = ShelfVaults.open(server(helper), second);
-        firstVault.shelf().add(ItemResource.of(Items.IRON_SWORD), 3);
-        secondVault.shelf().add(ItemResource.of(Items.BOW), 2);
+        firstVault.shelf().add(ItemKey.of(Items.IRON_SWORD), 3);
+        secondVault.shelf().add(ItemKey.of(Items.BOW), 2);
         var dock = dock(helper, DOCK, first);
         ServerPlayer player = SharedGameTests.player(helper, "Ender");
         ItemStack card = card(NullUpgrade.ENDER);
@@ -551,7 +543,7 @@ final class UpgradeGameTests {
         helper.assertTrue(item.takes(NullUpgrade.ENDER, card), "The same kind and tier takes it");
         item.setUpgrade(server(helper), second, NullUpgrade.ENDER, card.copy());
         helper.assertTrue(ShelfVaults.open(server(helper), second) == firstVault, "Both show the same items");
-        ShelfVaults.open(server(helper), second).shelf().add(ItemResource.of(Items.IRON_AXE), 1);
+        ShelfVaults.open(server(helper), second).shelf().add(ItemKey.of(Items.IRON_AXE), 1);
         helper.assertValueEqual(ShelfVaults.open(server(helper), dock.getStoredDeepNull()).shelf().total(), 4, "And stay the same");
         ItemStack out = item.upgrade(server(helper), second, NullUpgrade.ENDER).copy();
         item.setUpgrade(server(helper), second, NullUpgrade.ENDER, ItemStack.EMPTY);
@@ -584,7 +576,7 @@ final class UpgradeGameTests {
         ShelfVault vault = ShelfVaults.open(server(helper), depot);
         vault.destroyed().set(0, new ItemStack(Items.BOW));
         var dock = dock(helper, DOCK, depot);
-        var pipe = helper.getLevel().getCapability(Capabilities.Item.BLOCK, dock.getBlockPos(), Direction.UP);
+        var pipe = helper.getLevel().getCapability(Capabilities.ItemHandler.BLOCK, dock.getBlockPos(), Direction.UP);
         ItemStack worn = new ItemStack(Items.BOW);
         worn.setDamageValue(30);
         ItemStack named = worn.copy();
@@ -606,12 +598,8 @@ final class UpgradeGameTests {
         helper.succeed();
     }
 
-    private static int insert(net.neoforged.neoforge.transfer.ResourceHandler<ItemResource> pipe, ItemStack stack) {
-        try (Transaction transaction = Transaction.openRoot()) {
-            int inserted = pipe.insert(ItemResource.of(stack), stack.getCount(), transaction);
-            transaction.commit();
-            return inserted;
-        }
+    private static int insert(net.neoforged.neoforge.items.IItemHandler pipe, ItemStack stack) {
+        return SharedGameTests.insert(pipe, ItemKey.of(stack), stack.getCount(), false);
     }
 
     // ---- DrinkNull ----
@@ -646,9 +634,9 @@ final class UpgradeGameTests {
             brew(helper, item, dock, 1);
             helper.assertTrue(stored(deep, Items.NETHER_WART) == 9 && stored(deep, Items.GLASS_BOTTLE) == 4 && vault.shelf().total() == 0, "The first step");
             brew(helper, item, dock, 80);
-            helper.assertTrue(vault.shelf().count(ItemResource.of(swiftness)) == 3 && stored(deep, Items.SUGAR) == 9, "Three potions after the second");
+            helper.assertTrue(vault.shelf().count(ItemKey.of(swiftness)) == 3 && stored(deep, Items.SUGAR) == 9, "Three potions after the second");
             brew(helper, item, dock, 1000);
-            helper.assertValueEqual(vault.shelf().count(ItemResource.of(swiftness)), 6, "It stops at the set amount");
+            helper.assertValueEqual(vault.shelf().count(ItemKey.of(swiftness)), 6, "It stops at the set amount");
             helper.assertTrue(stored(deep, Items.GLASS_BOTTLE) == 1 && stored(deep, Items.SUGAR) == 8, "Three bottles and one of each ingredient a batch");
             helper.assertValueEqual(damp.createInventory().drainFluid(new FluidStack(Fluids.WATER, 5000), true).getAmount(), 1000, "The water is never used up");
             menu.askBrew(player, swiftness, 0, true);
@@ -671,7 +659,7 @@ final class UpgradeGameTests {
         var alone = dock(helper, DOCK, drink.copy());
         var stocked = dock(helper, new BlockPos(5, 1, 5), drink.copy());
         var deep = dock(helper, new BlockPos(6, 1, 5), deepNull(helper, new ItemStack(Items.NETHER_WART, 10), new ItemStack(Items.SUGAR, 10)));
-        vault.shelf().add(ItemResource.of(potion(Items.POTION, Potions.WATER)), 6);
+        vault.shelf().add(ItemKey.of(potion(Items.POTION, Potions.WATER)), 6);
         ItemStack swiftness = potion(Items.POTION, Potions.SWIFTNESS);
         vault.brew().setPotion(swiftness);
         vault.brew().setRunning(true);
@@ -681,9 +669,9 @@ final class UpgradeGameTests {
                 brew(helper, item, alone, 1);
                 brew(helper, item, stocked, 1);
             }
-            helper.assertValueEqual(vault.shelf().count(ItemResource.of(swiftness)), 3, "One batch in the usual time, not twice as fast");
+            helper.assertValueEqual(vault.shelf().count(ItemKey.of(swiftness)), 3, "One batch in the usual time, not twice as fast");
             helper.assertTrue(stored(deep, Items.NETHER_WART) == 9 && stored(deep, Items.SUGAR) == 9, "Paid for once");
-            helper.assertValueEqual(vault.shelf().count(ItemResource.of(potion(Items.POTION, Potions.WATER))), 3, "The other bottles wait");
+            helper.assertValueEqual(vault.shelf().count(ItemKey.of(potion(Items.POTION, Potions.WATER))), 3, "The other bottles wait");
             helper.succeed();
         });
     }
@@ -694,7 +682,7 @@ final class UpgradeGameTests {
         var dock = dock(helper, DOCK, drink);
         var deep = dock(helper, DOCK.east(), deepNull(helper, new ItemStack(Items.NETHER_WART, 10), new ItemStack(Items.SUGAR, 10)));
         ShelfVault vault = ShelfVaults.open(server(helper), dock.getStoredDeepNull());
-        vault.shelf().add(ItemResource.of(potion(Items.POTION, Potions.WATER)), 3);
+        vault.shelf().add(ItemKey.of(potion(Items.POTION, Potions.WATER)), 3);
         vault.brew().setPotion(potion(Items.POTION, Potions.SWIFTNESS));
         vault.brew().setRunning(true);
         DrinkNullItem item = (DrinkNullItem) drink.getItem();
@@ -703,7 +691,7 @@ final class UpgradeGameTests {
             helper.assertTrue(vault.shelf().total() == 0 && stored(deep, Items.NETHER_WART) == 9, "Stored Water Bottles are used first");
             vault.brew().setRunning(false);
             brew(helper, item, dock, 1);
-            helper.assertValueEqual(vault.shelf().count(ItemResource.of(potion(Items.POTION, Potions.AWKWARD))), 3, "The half-brewed bottles are stored");
+            helper.assertValueEqual(vault.shelf().count(ItemKey.of(potion(Items.POTION, Potions.AWKWARD))), 3, "The half-brewed bottles are stored");
             helper.succeed();
         });
     }
@@ -740,15 +728,15 @@ final class UpgradeGameTests {
         player.setInvulnerable(false);
         player.setPos(helper.absoluteVec(new Vec3(1.5D, 1.0D, 1.5D)));
         ShelfVault vault = ShelfVaults.open(server(helper), drink);
-        ItemResource slowness = ItemResource.of(potion(Items.SPLASH_POTION, Potions.SLOWNESS));
+        ItemKey slowness = ItemKey.of(potion(Items.SPLASH_POTION, Potions.SLOWNESS));
         vault.shelf().add(slowness, 5);
         vault.setDrinkRule(slowness, DrinkRule.AT_MONSTER);
         Mob zombie = helper.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(6, 1, 5));
         zombie.setTarget(player);
         Runnable tick = () -> {
-            player.getCooldowns().removeCooldown(player.getCooldowns().getCooldownGroup(drink));
+            player.getCooldowns().removeCooldown(drink.getItem());
             player.tickCount = 5;
-            drink.getItem().inventoryTick(drink, helper.getLevel(), player, null);
+            drink.getItem().inventoryTick(drink, helper.getLevel(), player, 0, false);
         };
         tick.run();
         helper.assertValueEqual(vault.shelf().total(), 5, "Not without the upgrade");
@@ -763,7 +751,7 @@ final class UpgradeGameTests {
         zombie.setTarget(player);
         tick.run();
         helper.assertValueEqual(vault.shelf().total(), 4, "Now one flies");
-        var thrown = helper.getLevel().getEntitiesOfClass(AbstractThrownPotion.class, player.getBoundingBox().inflate(3), potion -> potion.getOwner() == player);
+        var thrown = helper.getLevel().getEntitiesOfClass(ThrownPotion.class, player.getBoundingBox().inflate(3), potion -> potion.getOwner() == player);
         helper.assertTrue(thrown.size() == 1 && thrown.getFirst().getDeltaMovement().dot(zombie.position().subtract(player.position())) > 0, "Towards the monster");
         thrown.getFirst().discard();
         helper.succeed();
@@ -785,18 +773,18 @@ final class UpgradeGameTests {
             for (int slot = 0; slot < menu.upgrades().size(); slot++) {
                 NullUpgrade upgrade = menu.upgrades().get(slot);
                 player.getInventory().setItem(9, card(upgrade).copyWithCount(2));
-                menu.clicked(menu.upgrades().size(), 0, ContainerInput.QUICK_MOVE, player);
+                menu.clicked(menu.upgrades().size(), 0, ClickType.QUICK_MOVE, player);
                 helper.assertTrue(menu.getSlot(slot).hasItem() && menu.has(upgrade), upgrade + " goes in " + stack);
                 helper.assertValueEqual(player.getInventory().getItem(9).getCount(), 1, "One of them");
                 player.getInventory().setItem(9, ItemStack.EMPTY);
             }
             player.getInventory().setItem(9, new ItemStack(Items.DIAMOND));
-            menu.clicked(menu.upgrades().size(), 0, ContainerInput.QUICK_MOVE, player);
+            menu.clicked(menu.upgrades().size(), 0, ClickType.QUICK_MOVE, player);
             helper.assertTrue(player.getInventory().countItem(Items.DIAMOND) == 1, "A diamond doesn't");
             player.getInventory().clearContent();
             for (int slot = 0; slot < menu.upgrades().size(); slot++) {
                 NullUpgrade upgrade = menu.upgrades().get(slot);
-                menu.clicked(slot, 0, ContainerInput.PICKUP, player);
+                menu.clicked(slot, 0, ClickType.PICKUP, player);
                 helper.assertTrue(upgrade.matches(menu.getCarried()) && menu.getCarried().getCount() == 1 && !menu.has(upgrade), upgrade + " comes out of " + stack);
                 menu.setCarried(ItemStack.EMPTY);
             }

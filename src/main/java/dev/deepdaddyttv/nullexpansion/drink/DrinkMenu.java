@@ -80,8 +80,8 @@ public class DrinkMenu extends SplitMenu {
             save();
             return true;
         }
-        if (button == BUTTON_USE && !clicker.getCooldowns().isOnCooldown(place.stack())) {
-            clicker.getCooldowns().addCooldown(place.stack(), Potions.DRINK_TICKS);
+        if (button == BUTTON_USE && !clicker.getCooldowns().isOnCooldown(place.stack().getItem())) {
+            clicker.getCooldowns().addCooldown(place.stack().getItem(), Potions.DRINK_TICKS);
             DrinkNullItem.useSelected(serverPlayer, place.stack());
             place.changed();
             return true;

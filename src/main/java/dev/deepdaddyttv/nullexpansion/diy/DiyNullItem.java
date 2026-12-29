@@ -19,12 +19,11 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.item.component.TooltipDisplay;
+import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
@@ -33,7 +32,6 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
-import java.util.function.Consumer;
 import java.util.List;
 import java.util.UUID;
 
@@ -113,7 +111,13 @@ public class DiyNullItem extends Item implements DockableNull, StyleableNull, Up
     }
 
     @Override
-    public void inventoryTick(ItemStack stack, ServerLevel level, Entity holder, @Nullable EquipmentSlot slot) {
+    public void inventoryTick(ItemStack stack, Level level, Entity holder, int slot, boolean selected) {
+        if (level instanceof ServerLevel serverLevel) {
+            carriedTick(stack, serverLevel, holder);
+        }
+    }
+
+    private void carriedTick(ItemStack stack, ServerLevel level, Entity holder) {
         if (level.getGameTime() % CHARGE_INTERVAL == 0) {
             charge(level.getServer(), DiyVaults.peek(level.getServer(), stack));
         }
@@ -169,12 +173,18 @@ public class DiyNullItem extends Item implements DockableNull, StyleableNull, Up
 
     /** Right-click turns it into the selected tool; crouching opens its screen. */
     @Override
-    public InteractionResult use(Level level, Player user, InteractionHand hand) {
+    public InteractionResultHolder<ItemStack> use(Level level, Player user, InteractionHand hand) {
+        // The hand is asked afterwards, since the click can change what it holds.
+        InteractionResult result = click(level, user, hand);
+        return new InteractionResultHolder<>(result, user.getItemInHand(hand));
+    }
+
+    private InteractionResult click(Level level, Player user, InteractionHand hand) {
         if (user instanceof ServerPlayer player) {
             if (player.isShiftKeyDown()) {
-                int slot = hand == InteractionHand.MAIN_HAND ? player.getInventory().getSelectedSlot() : Inventory.SLOT_OFFHAND;
+                int slot = hand == InteractionHand.MAIN_HAND ? player.getInventory().selected : Inventory.SLOT_OFFHAND;
                 DiyMenu.open(player, new NullPlace.Held(player, slot));
-                return InteractionResult.SUCCESS_SERVER;
+                return InteractionResult.SUCCESS;
             }
             ItemStack held = player.getItemInHand(hand);
             MinecraftServer server = player.level().getServer();
@@ -184,11 +194,12 @@ public class DiyNullItem extends Item implements DockableNull, StyleableNull, Up
             }
             ItemStack tool = DiyForms.toTool(server, held, vault.selected());
             if (tool == null) {
-                player.sendOverlayMessage(Component.translatable("nullexpansion.diy.message.empty"));
-                return InteractionResult.SUCCESS_SERVER;
+                player.displayClientMessage(Component.translatable("nullexpansion.diy.message.empty"), true);
+                return InteractionResult.SUCCESS;
             }
-            // The result carries the new stack: the game puts the used one back in the hand otherwise.
-            return InteractionResult.SUCCESS_SERVER.heldItemTransformedTo(tool);
+            // The result carries what the hand holds now: the game puts the used stack back otherwise.
+            player.setItemInHand(hand, tool);
+            return InteractionResult.SUCCESS;
         }
         return InteractionResult.SUCCESS;
     }
@@ -202,7 +213,7 @@ public class DiyNullItem extends Item implements DockableNull, StyleableNull, Up
             return;
         }
         if (vault.toolCount() == 0) {
-            player.sendOverlayMessage(Component.translatable("nullexpansion.diy.message.empty"));
+            player.displayClientMessage(Component.translatable("nullexpansion.diy.message.empty"), true);
             return;
         }
         vault.cycle(forward);
@@ -232,21 +243,21 @@ public class DiyNullItem extends Item implements DockableNull, StyleableNull, Up
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> builder, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> builder, TooltipFlag flag) {
         DiyLink link = stack.get(ModComponents.DIY_LINK.get());
         if (link == null || link.tools() == 0) {
-            builder.accept(Component.translatable("nullexpansion.diy.tooltip.new", slots(tier)).withStyle(ChatFormatting.GRAY));
+            builder.add(Component.translatable("nullexpansion.diy.tooltip.new", slots(tier)).withStyle(ChatFormatting.GRAY));
         } else {
             if (!link.selected().getString().isEmpty()) {
-                builder.accept(Component.translatable("nullexpansion.diy.tooltip.selected", link.selected()).withStyle(ChatFormatting.GRAY));
+                builder.add(Component.translatable("nullexpansion.diy.tooltip.selected", link.selected()).withStyle(ChatFormatting.GRAY));
             }
-            builder.accept(Component.translatable("nullexpansion.diy.tooltip.tools", link.tools(), slots(tier)).withStyle(ChatFormatting.GRAY));
+            builder.add(Component.translatable("nullexpansion.diy.tooltip.tools", link.tools(), slots(tier)).withStyle(ChatFormatting.GRAY));
         }
         if (link != null && flag.isAdvanced()) {
-            builder.accept(Component.translatable("nullexpansion.drip.tooltip.id", link.id().toString().substring(0, 8)).withStyle(ChatFormatting.DARK_GRAY));
+            builder.add(Component.translatable("nullexpansion.drip.tooltip.id", link.id().toString().substring(0, 8)).withStyle(ChatFormatting.DARK_GRAY));
         }
-        builder.accept(Component.translatable("nullexpansion.diy.tooltip.pick").withStyle(ChatFormatting.DARK_GRAY));
-        builder.accept(Component.translatable("nullexpansion.diy.tooltip.use").withStyle(ChatFormatting.DARK_GRAY));
-        builder.accept(Component.translatable("nullexpansion.drip.tooltip.open").withStyle(ChatFormatting.DARK_GRAY));
+        builder.add(Component.translatable("nullexpansion.diy.tooltip.pick").withStyle(ChatFormatting.DARK_GRAY));
+        builder.add(Component.translatable("nullexpansion.diy.tooltip.use").withStyle(ChatFormatting.DARK_GRAY));
+        builder.add(Component.translatable("nullexpansion.drip.tooltip.open").withStyle(ChatFormatting.DARK_GRAY));
     }
 }

@@ -8,11 +8,11 @@
     "AnvilMenuMixin",
     "EnchantmentMenuMixin",
     "GrowingPlantBlockAccessor",
-    "InventoryMixin",
     "ItemStackMixin",
     "LivingEntityAccessor",
     "LootTableAccessor",
-    "PlayerMixin"
+    "PlayerMixin",
+    "StackedContentsMixin"
   ],
   "client": [
     "EnchantmentScreenMixin",

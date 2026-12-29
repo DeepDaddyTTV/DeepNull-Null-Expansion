@@ -7,9 +7,15 @@
     "aba"
   ],
   "key": {
-    "a": "nullexpansion:blueprint",
-    "b": "deepnullreforged:deep_null_panel_3",
-    "c": "nullexpansion:draft_null_2"
+    "a": {
+      "item": "nullexpansion:blueprint"
+    },
+    "b": {
+      "item": "deepnullreforged:deep_null_panel_3"
+    },
+    "c": {
+      "item": "nullexpansion:draft_null_2"
+    }
   },
   "result": {
     "id": "nullexpansion:draft_null_3",

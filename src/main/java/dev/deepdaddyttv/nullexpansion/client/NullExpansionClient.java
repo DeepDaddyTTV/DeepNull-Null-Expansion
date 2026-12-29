@@ -1,5 +1,9 @@
 package dev.deepdaddyttv.nullexpansion.client;
 
+import dev.deepdaddyttv.nullexpansion.registry.ModComponents;
+import dev.deepdaddyttv.nullexpansion.registry.ModItems;
+import net.minecraft.client.renderer.item.ItemProperties;
+import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import dev.deepdaddyttv.deepnullreforged.DeepNullConfig;
 import dev.deepdaddyttv.nullexpansion.desk.DeskMenu;
 import dev.deepdaddyttv.nullexpansion.dex.DexNullItem;
@@ -26,7 +30,7 @@ import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.InputEvent;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
-import net.neoforged.neoforge.client.network.ClientPacketDistributor;
+import dev.deepdaddyttv.deepnullreforged.client.gui.ClientPacketDistributor;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
 
@@ -35,6 +39,8 @@ import java.util.List;
 @Mod(value = NullExpansion.MODID, dist = Dist.CLIENT)
 public final class NullExpansionClient {
     public NullExpansionClient(IEventBus modEventBus) {
+        modEventBus.addListener((FMLClientSetupEvent event) -> event.enqueueWork(() -> ItemProperties.register(ModItems.BLUEPRINT.get(), NullExpansion.id("filled"),
+                (stack, level, entity, seed) -> stack.has(ModComponents.BLUEPRINT.get()) ? 1.0F : 0.0F)));
         modEventBus.addListener((RegisterMenuScreensEvent event) -> {
             event.register(ModMenus.DRIP_NULL.get(), DripNullScreen::new);
             event.register(ModMenus.UPGRADES.get(), UpgradeScreen::new);
@@ -95,6 +101,6 @@ public final class NullExpansionClient {
                 at = line;
             }
         }
-        lines.add(at, Component.translatable("nullexpansion.ender.linked", new ItemStack(BuiltInRegistries.ITEM.getValue(target.item())).getHoverName()).withStyle(ChatFormatting.DARK_AQUA));
+        lines.add(at, Component.translatable("nullexpansion.ender.linked", new ItemStack(BuiltInRegistries.ITEM.get(target.item())).getHoverName()).withStyle(ChatFormatting.DARK_AQUA));
     }
 }

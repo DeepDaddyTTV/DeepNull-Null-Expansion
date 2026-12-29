@@ -19,7 +19,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
-import net.neoforged.neoforge.transfer.item.ItemResource;
+import dev.deepdaddyttv.nullexpansion.compat.ItemKey;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayDeque;
@@ -52,7 +52,7 @@ public final class DiscPlayback {
     /** The player who carries the DiscNull, or the dock it is in. */
     public record Source(ServerLevel level, @Nullable ServerPlayer holder, @Nullable BlockPos dock) {
         public static Source carried(ServerPlayer holder) {
-            return new Source(holder.level(), holder, null);
+            return new Source(holder.serverLevel(), holder, null);
         }
 
         public static Source docked(ServerLevel level, BlockPos dock) {
@@ -72,15 +72,15 @@ public final class DiscPlayback {
 
     private final UUID vaultId;
     private Source source;
-    private ItemResource disc;
+    private ItemKey disc;
     private Holder<JukeboxSong> song;
     private int elapsed;
     private int seen;
     /** Who is hearing it, and in which world they started to: clients drop all sounds when they change worlds. */
     private final Map<UUID, ServerLevel> listeners = new HashMap<>();
-    private final Deque<ItemResource> history = new ArrayDeque<>();
+    private final Deque<ItemKey> history = new ArrayDeque<>();
     /** The discs that had their turn in this round of a shuffle. */
-    private final Set<ItemResource> played = new HashSet<>();
+    private final Set<ItemKey> played = new HashSet<>();
 
     private DiscPlayback(UUID vaultId, Source source) {
         this.vaultId = vaultId;
@@ -109,7 +109,7 @@ public final class DiscPlayback {
 
     /** Starts this disc from the beginning. */
     public static void play(ShelfVault vault, Shelf.Entry entry, Source source) {
-        Holder<JukeboxSong> song = JukeboxSong.fromStack(entry.item().toStack(1)).orElse(null);
+        Holder<JukeboxSong> song = Discs.songOf(entry.item().toStack(1)).orElse(null);
         if (song == null) {
             return;
         }
@@ -156,7 +156,7 @@ public final class DiscPlayback {
     }
 
     private void change(ShelfVault vault, Shelf.Entry entry, boolean forward) {
-        Holder<JukeboxSong> newSong = JukeboxSong.fromStack(entry.item().toStack(1)).orElse(song);
+        Holder<JukeboxSong> newSong = Discs.songOf(entry.item().toStack(1)).orElse(song);
         if (forward) {
             history.addLast(disc);
             if (history.size() > HISTORY) {

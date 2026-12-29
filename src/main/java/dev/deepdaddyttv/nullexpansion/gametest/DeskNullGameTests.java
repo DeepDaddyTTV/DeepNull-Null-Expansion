@@ -1,5 +1,6 @@
 package dev.deepdaddyttv.nullexpansion.gametest;
 
+import net.minecraft.world.item.EnchantedBookItem;
 import com.mojang.serialization.JsonOps;
 import dev.deepdaddyttv.deepnullreforged.block.entity.DeepNullDockBlockEntity;
 import dev.deepdaddyttv.deepnullreforged.inventory.DeepNullTier;
@@ -19,18 +20,16 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantment;
-import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.EnchantmentInstance;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
 import net.minecraft.world.level.GameType;
 import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.transfer.item.ItemResource;
-import net.neoforged.neoforge.transfer.transaction.Transaction;
+import dev.deepdaddyttv.nullexpansion.compat.ItemKey;
 
 final class DeskNullGameTests {
     private DeskNullGameTests() {
@@ -45,11 +44,11 @@ final class DeskNullGameTests {
     }
 
     private static ItemStack book(GameTestHelper helper, ResourceKey<Enchantment> key, int level) {
-        return EnchantmentHelper.createBook(new EnchantmentInstance(enchantment(helper, key), level));
+        return EnchantedBookItem.createForEnchantment(new EnchantmentInstance(enchantment(helper, key), level));
     }
 
     private static int count(GameTestHelper helper, ShelfVault vault, ResourceKey<Enchantment> key) {
-        return vault.shelf().count(ItemResource.of(book(helper, key, 1)));
+        return vault.shelf().count(ItemKey.of(book(helper, key, 1)));
     }
 
     private static ShelfVault vault(GameTestHelper helper, ItemStack stack) {
@@ -68,7 +67,7 @@ final class DeskNullGameTests {
     }
 
     private static void click(GameTestHelper helper, DeskMenu menu, ShelfVault vault, ResourceKey<Enchantment> key, ShelfMenu.Click click) {
-        menu.click(vault.shelf().entry(ItemResource.of(book(helper, key, 1))).id(), click);
+        menu.click(vault.shelf().entry(ItemKey.of(book(helper, key, 1))).id(), click);
         menu.broadcastChanges();
     }
 
@@ -84,7 +83,7 @@ final class DeskNullGameTests {
         for (int i = 0; i < 3; i++) {
             menu.quickMoveStack(player, i);
         }
-        ItemResource kind = ItemResource.of(book(helper, Enchantments.SHARPNESS, 3));
+        ItemKey kind = ItemKey.of(book(helper, Enchantments.SHARPNESS, 3));
         helper.assertTrue(vault.shelf().count(kind) == 2 && vault.shelf().kinds() == 1, "Equal books share a row and stay what they are");
         helper.assertValueEqual(player.getInventory().countItem(Items.BOOK), 3, "Plain books stay out");
         menu.click(vault.shelf().entry(kind).id(), ShelfMenu.Click.QUICK_MOVE);
@@ -176,7 +175,7 @@ final class DeskNullGameTests {
         helper.assertTrue(count(helper, vault, Enchantments.SHARPNESS) == 1 && player.getInventory().countItem(Items.BOOK) == 1, "Full: the emptied book is handed back");
         // Put in the plain book slot, an enchanted book is stored too.
         menu.setCarried(book(helper, Enchantments.SHARPNESS, 1));
-        menu.clicked(0, 0, ContainerInput.PICKUP, player);
+        menu.clicked(0, 0, ClickType.PICKUP, player);
         helper.assertTrue(menu.getCarried().isEmpty() && count(helper, vault, Enchantments.SHARPNESS) == 2 && player.getInventory().countItem(Items.BOOK) == 2, "The book slot takes enchanted books apart");
         helper.succeed();
     }
@@ -186,19 +185,20 @@ final class DeskNullGameTests {
         store(desk, vault(helper, desk), new ItemStack(Items.BOOK, 1000));
         ServerPlayer player = opened(helper, desk);
         DeskMenu menu = (DeskMenu) player.containerMenu;
-        menu.clicked(0, 0, ContainerInput.PICKUP, player);
+        menu.clicked(0, 0, ClickType.PICKUP, player);
         helper.assertTrue(menu.getCarried().getCount() == 64 && menu.getSlot(0).getItem().getCount() == 936, "A click takes a stack");
-        menu.clicked(0, 0, ContainerInput.PICKUP, player);
+        menu.clicked(0, 0, ClickType.PICKUP, player);
         helper.assertTrue(menu.getCarried().isEmpty() && menu.getSlot(0).getItem().getCount() == 1000, "And puts it back");
-        menu.clicked(0, 0, ContainerInput.QUICK_MOVE, player);
+        menu.clicked(0, 0, ClickType.QUICK_MOVE, player);
         int moved = player.getInventory().countItem(Items.BOOK);
         helper.assertTrue(moved > 0 && moved % 64 == 0 && menu.getSlot(0).getItem().getCount() == 1000 - moved, "Shift-click moves stacks");
         int held = menu.getSlot(0).getItem().getCount();
-        menu.clicked(0, 5, ContainerInput.SWAP, player);
-        menu.clicked(0, 1, ContainerInput.THROW, player);
-        menu.clicked(0, 0, ContainerInput.THROW, player);
+        menu.clicked(0, 5, ClickType.SWAP, player);
+        menu.clicked(0, 1, ClickType.THROW, player);
+        menu.clicked(0, 0, ClickType.THROW, player);
         helper.assertValueEqual(menu.getSlot(0).getItem().getCount(), held - 1, "Only a single book is thrown");
-        for (ItemStack stack : player.getInventory()) {
+        for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
+            ItemStack stack = player.getInventory().getItem(i);
             helper.assertTrue(stack.getCount() <= 64, "No oversized stacks");
         }
         helper.succeed();
@@ -210,15 +210,15 @@ final class DeskNullGameTests {
         ServerPlayer player = opened(helper, desk);
         DeskMenu menu = (DeskMenu) player.containerMenu;
         menu.setCarried(new ItemStack(Items.BOOK, 40));
-        menu.clicked(-999, 0, ContainerInput.QUICK_CRAFT, player);
-        menu.clicked(0, 1, ContainerInput.QUICK_CRAFT, player);
-        menu.clicked(4, 1, ContainerInput.QUICK_CRAFT, player);
-        menu.clicked(-999, 2, ContainerInput.QUICK_CRAFT, player);
+        menu.clicked(-999, 0, ClickType.QUICK_CRAFT, player);
+        menu.clicked(0, 1, ClickType.QUICK_CRAFT, player);
+        menu.clicked(4, 1, ClickType.QUICK_CRAFT, player);
+        menu.clicked(-999, 2, ClickType.QUICK_CRAFT, player);
         int all = menu.getCarried().getCount() + menu.getSlot(0).getItem().getCount() + player.getInventory().countItem(Items.BOOK);
         helper.assertValueEqual(all, 240, "All books are still there");
         menu.setCarried(new ItemStack(Items.BOOK, 1));
         int before = menu.getSlot(0).getItem().getCount() + player.getInventory().countItem(Items.BOOK) + 1;
-        menu.clicked(0, 0, ContainerInput.PICKUP_ALL, player);
+        menu.clicked(0, 0, ClickType.PICKUP_ALL, player);
         helper.assertValueEqual(menu.getCarried().getCount() + menu.getSlot(0).getItem().getCount() + player.getInventory().countItem(Items.BOOK), before, "Also after a double click");
         helper.assertTrue(menu.getCarried().getCount() <= 64, "The hand holds a stack at most");
         helper.succeed();
@@ -244,19 +244,14 @@ final class DeskNullGameTests {
         helper.setBlock(pos, ModBlocks.DEEP_NULL_DOCK.get());
         var dock = (DeepNullDockBlockEntity) helper.getLevel().getBlockEntity(helper.absolutePos(pos));
         dock.setStoredDeepNull(desk(DeepNullTier.DIAMOND));
-        var pipe = helper.getLevel().getCapability(Capabilities.Item.BLOCK, helper.absolutePos(pos), Direction.UP);
-        ItemResource sharp = ItemResource.of(book(helper, Enchantments.SHARPNESS, 2));
-        try (Transaction transaction = Transaction.openRoot()) {
-            pipe.insert(sharp, 1, transaction);
-        }
-        helper.assertValueEqual(count(helper, vault(helper, dock.getStoredDeepNull()), Enchantments.SHARPNESS), 0, "A cancelled transfer leaves nothing");
-        try (Transaction transaction = Transaction.openRoot()) {
-            helper.assertValueEqual(pipe.insert(sharp, 1, transaction), 1, "Enchanted books go in");
-            helper.assertValueEqual(pipe.insert(ItemResource.of(Items.BOOK), 2000, transaction), 1023, "Plain books up to the limit");
-            helper.assertValueEqual(pipe.insert(sharp, 1, transaction), 0, "No room left for another plain book");
-            helper.assertValueEqual(pipe.extract(ItemResource.of(Items.BOOK), 5, transaction), 0, "Nothing comes out");
-            transaction.commit();
-        }
+        var pipe = helper.getLevel().getCapability(Capabilities.ItemHandler.BLOCK, helper.absolutePos(pos), Direction.UP);
+        ItemKey sharp = ItemKey.of(book(helper, Enchantments.SHARPNESS, 2));
+        helper.assertValueEqual(SharedGameTests.insert(pipe, sharp, 1, true), 1, "There is room for a book");
+        helper.assertValueEqual(count(helper, vault(helper, dock.getStoredDeepNull()), Enchantments.SHARPNESS), 0, "Asking first leaves nothing");
+        helper.assertValueEqual(SharedGameTests.insert(pipe, sharp, 1, false), 1, "Enchanted books go in");
+        helper.assertValueEqual(SharedGameTests.insert(pipe, ItemKey.of(Items.BOOK), 2000, false), 1023, "Plain books up to the limit");
+        helper.assertValueEqual(SharedGameTests.insert(pipe, sharp, 1, false), 0, "No room left for another plain book");
+        helper.assertTrue(pipe.extractItem(0, 5, false).isEmpty() && pipe.extractItem(1, 5, false).isEmpty(), "Nothing comes out");
         helper.assertValueEqual(count(helper, vault(helper, dock.getStoredDeepNull()), Enchantments.SHARPNESS), 2, "It is stored");
         helper.succeed();
     }

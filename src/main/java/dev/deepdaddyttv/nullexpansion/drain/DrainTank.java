@@ -5,16 +5,14 @@ import dev.deepdaddyttv.nullexpansion.shelf.ShelfHandler;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.transfer.ResourceHandler;
-import net.neoforged.neoforge.transfer.fluid.FluidResource;
-import net.neoforged.neoforge.transfer.transaction.SnapshotJournal;
-import net.neoforged.neoforge.transfer.transaction.TransactionContext;
+import net.neoforged.neoforge.fluids.capability.IFluidHandler;
+import net.neoforged.neoforge.fluids.FluidStack;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.function.BooleanSupplier;
 
 /** Takes liquid XP of any mod into a DrainNull. None comes out, because it no longer has a fluid of its own. */
-final class DrainTank extends SnapshotJournal<Drain> implements ResourceHandler<FluidResource> {
+final class DrainTank implements IFluidHandler {
     private final ItemStack stack;
     private final BooleanSupplier valid;
     private final Runnable onChange;
@@ -37,58 +35,43 @@ final class DrainTank extends SnapshotJournal<Drain> implements ResourceHandler<
     }
 
     @Override
-    public int size() {
+    public int getTanks() {
         return valid.getAsBoolean() ? 1 : 0;
     }
 
     @Override
-    public FluidResource getResource(int index) {
-        return FluidResource.EMPTY;
+    public FluidStack getFluidInTank(int tank) {
+        return FluidStack.EMPTY;
     }
 
     @Override
-    public long getAmountAsLong(int index) {
-        return 0;
+    public int getTankCapacity(int tank) {
+        return (int) Math.min(Integer.MAX_VALUE, room());
     }
 
     @Override
-    public long getCapacityAsLong(int index, FluidResource resource) {
-        return resource.isEmpty() || LiquidXp.is(resource) ? room() : 0;
+    public boolean isFluidValid(int tank, FluidStack fluid) {
+        return valid.getAsBoolean() && LiquidXp.is(fluid);
     }
 
     @Override
-    public boolean isValid(int index, FluidResource resource) {
-        return valid.getAsBoolean() && LiquidXp.is(resource);
-    }
-
-    @Override
-    public int insert(int index, FluidResource resource, int amount, TransactionContext transaction) {
-        int stored = isValid(index, resource) ? (int) Math.min(amount, room()) : 0;
-        if (stored > 0) {
-            updateSnapshots(transaction);
+    public int fill(FluidStack fluid, FluidAction action) {
+        int stored = isFluidValid(0, fluid) ? (int) Math.min(fluid.getAmount(), room()) : 0;
+        if (stored > 0 && action.execute()) {
             Drain drain = Drain.of(stack);
             drain.withMillibuckets(drain.millibuckets() + stored).set(stack);
+            onChange.run();
         }
         return stored;
     }
 
     @Override
-    public int extract(int index, FluidResource resource, int amount, TransactionContext transaction) {
-        return 0;
+    public FluidStack drain(FluidStack fluid, FluidAction action) {
+        return FluidStack.EMPTY;
     }
 
     @Override
-    protected Drain createSnapshot() {
-        return Drain.of(stack);
-    }
-
-    @Override
-    protected void revertToSnapshot(Drain before) {
-        before.set(stack);
-    }
-
-    @Override
-    protected void onRootCommit(Drain before) {
-        onChange.run();
+    public FluidStack drain(int amount, FluidAction action) {
+        return FluidStack.EMPTY;
     }
 }

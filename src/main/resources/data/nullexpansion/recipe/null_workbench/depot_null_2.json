@@ -2,15 +2,21 @@
   "type": "deepnullreforged:null_workbench",
   "ingredients": [
     {
-      "ingredient": "deepnullreforged:deep_null_2",
+      "ingredient": {
+        "item": "deepnullreforged:deep_null_2"
+      },
       "count": 1
     },
     {
-      "ingredient": "minecraft:barrel",
+      "ingredient": {
+        "item": "minecraft:barrel"
+      },
       "count": 1
     },
     {
-      "ingredient": "minecraft:chest",
+      "ingredient": {
+        "item": "minecraft:chest"
+      },
       "count": 4
     }
   ],

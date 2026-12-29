@@ -5,7 +5,7 @@ import dev.deepdaddyttv.nullexpansion.upgrade.NullUpgrade;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -14,7 +14,7 @@ import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.npc.villager.Villager;
+import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.gameevent.GameEvent;
@@ -36,15 +36,15 @@ public final class MobTransfer {
         if (!mob.isAlive() || mob.isRemoved()) {
             return message("not_catchable", mob.getName());
         }
-        if (mob.is(Tags.EntityTypes.BOSSES)) {
+        if (type.is(Tags.EntityTypes.BOSSES)) {
             return message("boss", mob.getName());
         }
         boolean creative = player != null && player.hasInfiniteMaterials();
-        if (mob.is(Tags.EntityTypes.CAPTURING_NOT_SUPPORTED) || !type.canSerialize() || mob.isInvulnerable() && !creative) {
+        if (type.is(Tags.EntityTypes.CAPTURING_NOT_SUPPORTED) || !type.canSerialize() || mob.isInvulnerable() && !creative) {
             return message("not_catchable", mob.getName());
         }
-        if (mob instanceof OwnableEntity ownable && ownable.getOwnerReference() != null
-                && (player == null || !ownable.getOwnerReference().getUUID().equals(player.getUUID()))) {
+        if (mob instanceof OwnableEntity ownable && ownable.getOwnerUUID() != null
+                && (player == null || !ownable.getOwnerUUID().equals(player.getUUID()))) {
             return message("not_yours", mob.getName());
         }
         if (mob.isPassenger() || mob.isVehicle()) {
@@ -70,7 +70,7 @@ public final class MobTransfer {
         if (player != null && !level.mayInteract(player, mob.blockPosition())) {
             return message("not_catchable", mob.getName());
         }
-        Identifier type = Mobs.typeOf(mob);
+        ResourceLocation type = Mobs.typeOf(mob);
         CompoundTag data = Mobs.dataOf(mob);
         if (vault.room(tier, type, data) < 1) {
             return message("full");
@@ -78,7 +78,7 @@ public final class MobTransfer {
         if (!takeBait.getAsBoolean()) {
             return message("no_bait");
         }
-        mob.dropLeash();
+        mob.dropLeash(true, true);
         if (mob instanceof Villager villager) {
             // Otherwise its bed and workstation stay claimed.
             villager.releasePoi(MemoryModuleType.HOME);
@@ -103,13 +103,13 @@ public final class MobTransfer {
 
     /** Lets one mob out with its feet at a position, or up to a block above it when the floor is in the way. */
     static @Nullable Component release(DexVault vault, DeepNullTier tier, StoredMob stored, ServerPlayer player, Vec3 position) {
-        ServerLevel level = player.level();
+        ServerLevel level = player.serverLevel();
         EntityType<?> type = stored.type();
         Component name = Mobs.view(level, stored).name();
         if (type == null) {
             return message("mod_missing", stored.typeId().getNamespace());
         }
-        if (level.getDifficulty() == Difficulty.PEACEFUL && !type.isAllowedInPeaceful()) {
+        if (level.getDifficulty() == Difficulty.PEACEFUL && MobLoot.isHostile(type)) {
             return message("peaceful", name);
         }
         if (!level.isLoaded(BlockPos.containing(position))) {
@@ -122,7 +122,7 @@ public final class MobTransfer {
         float facing = player.getYRot() + 180.0F;
         boolean fits = false;
         for (double up = 0.0D; up <= 1.0D && !fits; up += 0.25D) {
-            mob.snapTo(position.x, position.y + up, position.z, facing, 0.0F);
+            mob.moveTo(position.x, position.y + up, position.z, facing, 0.0F);
             fits = level.noCollision(mob, mob.getBoundingBox());
         }
         if (!fits) {

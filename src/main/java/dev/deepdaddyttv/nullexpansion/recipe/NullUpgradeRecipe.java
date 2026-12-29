@@ -1,17 +1,18 @@
 package dev.deepdaddyttv.nullexpansion.recipe;
 
+import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.deepdaddyttv.deepnullreforged.api.DockableNull;
 import dev.deepdaddyttv.nullexpansion.NullExpansion;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.ItemStackTemplate;
+import net.minecraft.world.item.crafting.CraftingBookCategory;
 import net.minecraft.world.item.crafting.CraftingInput;
-import net.minecraft.world.item.crafting.CraftingRecipe;
-import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.ShapedRecipe;
 import net.minecraft.world.item.crafting.ShapedRecipePattern;
@@ -22,31 +23,20 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 public class NullUpgradeRecipe extends ShapedRecipe {
     public static final DeferredRegister<RecipeSerializer<?>> SERIALIZERS = DeferredRegister.create(Registries.RECIPE_SERIALIZER, NullExpansion.MODID);
 
-    private static final MapCodec<NullUpgradeRecipe> MAP_CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
-            Recipe.CommonInfo.MAP_CODEC.forGetter(recipe -> recipe.commonInfo),
-            CraftingRecipe.CraftingBookInfo.MAP_CODEC.forGetter(recipe -> recipe.bookInfo),
-            ShapedRecipePattern.MAP_CODEC.forGetter(recipe -> recipe.pattern),
-            ItemStackTemplate.CODEC.fieldOf("result").forGetter(recipe -> recipe.upgraded)
-    ).apply(instance, NullUpgradeRecipe::new));
-    private static final StreamCodec<RegistryFriendlyByteBuf, NullUpgradeRecipe> STREAM_CODEC = StreamCodec.composite(
-            Recipe.CommonInfo.STREAM_CODEC, recipe -> recipe.commonInfo,
-            CraftingRecipe.CraftingBookInfo.STREAM_CODEC, recipe -> recipe.bookInfo,
-            ShapedRecipePattern.STREAM_CODEC, recipe -> recipe.pattern,
-            ItemStackTemplate.STREAM_CODEC, recipe -> recipe.upgraded,
-            NullUpgradeRecipe::new);
-    private static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<NullUpgradeRecipe>> SERIALIZER =
-            SERIALIZERS.register("null_upgrade", () -> new RecipeSerializer<>(MAP_CODEC, STREAM_CODEC));
+    private static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<NullUpgradeRecipe>> SERIALIZER = SERIALIZERS.register("null_upgrade", Serializer::new);
 
-    private final ItemStackTemplate upgraded;
+    private final ShapedRecipePattern shape;
+    private final ItemStack upgraded;
 
-    public NullUpgradeRecipe(Recipe.CommonInfo commonInfo, CraftingRecipe.CraftingBookInfo bookInfo, ShapedRecipePattern pattern, ItemStackTemplate result) {
-        super(commonInfo, bookInfo, pattern, result);
+    public NullUpgradeRecipe(String group, CraftingBookCategory category, ShapedRecipePattern pattern, ItemStack result, boolean showNotification) {
+        super(group, category, pattern, result, showNotification);
+        this.shape = pattern;
         this.upgraded = result;
     }
 
     @Override
-    public ItemStack assemble(CraftingInput input) {
-        ItemStack result = super.assemble(input);
+    public ItemStack assemble(CraftingInput input, HolderLookup.Provider registries) {
+        ItemStack result = super.assemble(input, registries);
         for (int slot = 0; slot < input.size(); slot++) {
             if (input.getItem(slot).getItem() instanceof DockableNull) {
                 return input.getItem(slot).transmuteCopy(result.getItem(), 1);
@@ -56,8 +46,34 @@ public class NullUpgradeRecipe extends ShapedRecipe {
     }
 
     @Override
-    @SuppressWarnings("unchecked")
-    public RecipeSerializer<ShapedRecipe> getSerializer() {
-        return (RecipeSerializer<ShapedRecipe>) (RecipeSerializer<?>) SERIALIZER.get();
+    public RecipeSerializer<?> getSerializer() {
+        return SERIALIZER.get();
+    }
+
+    private static final class Serializer implements RecipeSerializer<NullUpgradeRecipe> {
+        private static final MapCodec<NullUpgradeRecipe> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
+                Codec.STRING.optionalFieldOf("group", "").forGetter(ShapedRecipe::getGroup),
+                CraftingBookCategory.CODEC.fieldOf("category").orElse(CraftingBookCategory.MISC).forGetter(ShapedRecipe::category),
+                ShapedRecipePattern.MAP_CODEC.forGetter(recipe -> recipe.shape),
+                ItemStack.STRICT_CODEC.fieldOf("result").forGetter(recipe -> recipe.upgraded),
+                Codec.BOOL.optionalFieldOf("show_notification", true).forGetter(ShapedRecipe::showNotification)
+        ).apply(instance, NullUpgradeRecipe::new));
+        private static final StreamCodec<RegistryFriendlyByteBuf, NullUpgradeRecipe> STREAM_CODEC = StreamCodec.composite(
+                ByteBufCodecs.STRING_UTF8, ShapedRecipe::getGroup,
+                CraftingBookCategory.STREAM_CODEC, ShapedRecipe::category,
+                ShapedRecipePattern.STREAM_CODEC, recipe -> recipe.shape,
+                ItemStack.STREAM_CODEC, recipe -> recipe.upgraded,
+                ByteBufCodecs.BOOL, ShapedRecipe::showNotification,
+                NullUpgradeRecipe::new);
+
+        @Override
+        public MapCodec<NullUpgradeRecipe> codec() {
+            return CODEC;
+        }
+
+        @Override
+        public StreamCodec<RegistryFriendlyByteBuf, NullUpgradeRecipe> streamCodec() {
+            return STREAM_CODEC;
+        }
     }
 }

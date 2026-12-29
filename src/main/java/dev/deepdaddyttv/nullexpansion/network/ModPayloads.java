@@ -32,7 +32,7 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.JukeboxSong;
@@ -352,13 +352,13 @@ public final class ModPayloads {
     }
 
     /** Turns a block of the selected build into another. The first one can be from a missing mod. */
-    public record SwapBlocks(int containerId, int revision, Identifier from, Identifier to) implements CustomPacketPayload {
+    public record SwapBlocks(int containerId, int revision, ResourceLocation from, ResourceLocation to) implements CustomPacketPayload {
         public static final Type<SwapBlocks> TYPE = new Type<>(NullExpansion.id("swap_blocks"));
         public static final StreamCodec<ByteBuf, SwapBlocks> STREAM_CODEC = StreamCodec.composite(
                 ByteBufCodecs.VAR_INT, SwapBlocks::containerId,
                 ByteBufCodecs.VAR_INT, SwapBlocks::revision,
-                Identifier.STREAM_CODEC, SwapBlocks::from,
-                Identifier.STREAM_CODEC, SwapBlocks::to,
+                ResourceLocation.STREAM_CODEC, SwapBlocks::from,
+                ResourceLocation.STREAM_CODEC, SwapBlocks::to,
                 SwapBlocks::new);
 
         @Override

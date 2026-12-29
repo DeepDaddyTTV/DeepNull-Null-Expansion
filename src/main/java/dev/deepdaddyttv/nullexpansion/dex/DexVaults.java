@@ -1,11 +1,10 @@
 package dev.deepdaddyttv.nullexpansion.dex;
 
+import dev.deepdaddyttv.nullexpansion.compat.WorldData;
 import dev.deepdaddyttv.nullexpansion.NullExpansion;
 import dev.deepdaddyttv.nullexpansion.registry.ModComponents;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.saveddata.SavedData;
-import net.minecraft.world.level.saveddata.SavedDataType;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.HashMap;
@@ -14,21 +13,26 @@ import java.util.Map;
 import java.util.UUID;
 
 /** The world's DexNull contents, by ID. */
-public final class DexVaults extends SavedData {
-    public static final SavedDataType<DexVaults> TYPE = new SavedDataType<>(
-            NullExpansion.id("dex_vaults"),
+public final class DexVaults extends WorldData<DexVaults> {
+    public static final Type<DexVaults> TYPE = new Type<>(
+            NullExpansion.MODID + "_dex_vaults",
             () -> new DexVaults(List.of()),
             DexVault.CODEC.listOf().fieldOf("vaults").codec().xmap(DexVaults::new, data -> List.copyOf(data.vaults.values()))
     );
 
     private final Map<UUID, DexVault> vaults = new HashMap<>();
 
+    @Override
+    protected Type<DexVaults> type() {
+        return TYPE;
+    }
+
     private DexVaults(List<DexVault> saved) {
         saved.forEach(vault -> vaults.put(vault.id(), vault));
     }
 
     public static DexVaults get(MinecraftServer server) {
-        return server.overworld().getDataStorage().computeIfAbsent(TYPE);
+        return TYPE.get(server);
     }
 
     /** The vault behind a DexNull, made on first use. Null when the stack isn't a DexNull. */

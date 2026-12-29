@@ -3,7 +3,7 @@ package dev.deepdaddyttv.nullexpansion.client;
 import dev.deepdaddyttv.nullexpansion.disc.DiscMenu;
 import dev.deepdaddyttv.nullexpansion.disc.Discs;
 import dev.deepdaddyttv.nullexpansion.shelf.ShelfView;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import dev.deepdaddyttv.deepnullreforged.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
@@ -92,7 +92,7 @@ public class DiscNullScreen extends SplitScreen<DiscMenu> {
             fitted(graphics, Component.literal(Discs.title(selected.item())), textX, y, textWidth, false);
             fitted(graphics, Component.literal(artist), textX, y + 12, textWidth, false);
         } else {
-            graphics.textWithWordWrap(font, Component.translatable(menu.views().isEmpty() ? "nullexpansion.disc.empty" : "nullexpansion.disc.none_selected"),
+            wrapped(graphics, Component.translatable(menu.views().isEmpty() ? "nullexpansion.disc.empty" : "nullexpansion.disc.none_selected"),
                     detailX(), picture.y() + 2, detailWidth(), theme.textColor(), false);
         }
 

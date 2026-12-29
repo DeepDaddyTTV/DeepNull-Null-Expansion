@@ -20,7 +20,7 @@ import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -268,14 +268,14 @@ public class DeskMenu extends ShelfMenu {
     }
 
     @Override
-    public void clicked(int slotIndex, int button, ContainerInput input, Player clicker) {
+    public void clicked(int slotIndex, int button, ClickType input, Player clicker) {
         if (makesBooks() && slotIndex == PLAIN) {
             // The slot holds more than a stack, which swapping and dropping all don't expect.
-            if (input == ContainerInput.SWAP || input == ContainerInput.THROW && button != 0) {
+            if (input == ClickType.SWAP || input == ClickType.THROW && button != 0) {
                 return;
             }
             // An enchanted book put in here is stored like any other.
-            if (input == ContainerInput.PICKUP && getCarried().is(Items.ENCHANTED_BOOK)) {
+            if (input == ClickType.PICKUP && getCarried().is(Items.ENCHANTED_BOOK)) {
                 click(-1, button == 0 ? Click.PICKUP : Click.PICKUP_HALF);
                 return;
             }

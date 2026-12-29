@@ -23,15 +23,14 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.item.component.TooltipDisplay;
+import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
-import net.neoforged.neoforge.transfer.item.ItemResource;
-import net.neoforged.neoforge.transfer.ResourceHandler;
+import dev.deepdaddyttv.nullexpansion.compat.ItemKey;
+import net.neoforged.neoforge.items.IItemHandler;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.function.Consumer;
 import java.util.List;
 
 /** Stores enchanted books. From Diamond up it takes them apart into enchantments and makes new books from those. */
@@ -52,14 +51,14 @@ public class DeskNullItem extends ShelfNullItem {
     }
 
     @Override
-    public boolean accepts(ShelfVault vault, ItemResource item) {
+    public boolean accepts(ShelfVault vault, ItemKey item) {
         ItemStack stack = item.toStack(1);
         return Books.isEnchantedBook(stack) || makesBooks(tier()) && Books.isPlainBook(stack);
     }
 
     /** Enchanted books always fit in a DeskNull that makes books. When its plain books are full, the menu hands the emptied book back. */
     @Override
-    public int room(ShelfVault vault, ItemResource item) {
+    public int room(ShelfVault vault, ItemKey item) {
         if (!makesBooks(tier())) {
             return Math.max(0, NullExpansionConfig.DESK_CAPACITY.of(tier()) - vault.shelf().total());
         }
@@ -76,7 +75,7 @@ public class DeskNullItem extends ShelfNullItem {
         if (!makesBooks(tier())) {
             return super.store(vault, stack, amount);
         }
-        ItemResource item = ItemResource.of(stack);
+        ItemKey item = ItemKey.of(stack);
         int stored = stack.isEmpty() || !accepts(vault, item) ? 0 : Math.min(Math.min(amount, stack.getCount()), room(vault, item));
         if (stored <= 0) {
             return false;
@@ -91,7 +90,7 @@ public class DeskNullItem extends ShelfNullItem {
 
     private static void takeApart(ShelfVault vault, ItemStack books, int count) {
         Books.enchantments(books).entrySet().forEach(entry -> {
-            ItemResource key = Books.key(entry.getKey());
+            ItemKey key = Books.key(entry.getKey());
             long added = (long) count * Books.worth(entry.getIntValue());
             vault.shelf().add(key, (int) Math.min(added, Books.MAX_COUNT - vault.shelf().count(key)));
         });
@@ -138,7 +137,7 @@ public class DeskNullItem extends ShelfNullItem {
     }
 
     @Override
-    public @Nullable ResourceHandler<ItemResource> dockHandler(DeepNullDockBlockEntity dock, ServerLevel level, ItemStack docked, ShelfVault vault, @Nullable Direction side) {
+    public @Nullable IItemHandler dockHandler(DeepNullDockBlockEntity dock, ServerLevel level, ItemStack docked, ShelfVault vault, @Nullable Direction side) {
         return makesBooks(tier()) ? new DeskHandler(dock, level.getServer(), docked, this, vault, side) : super.dockHandler(dock, level, docked, vault, side);
     }
 
@@ -148,7 +147,13 @@ public class DeskNullItem extends ShelfNullItem {
     }
 
     @Override
-    public InteractionResult use(Level level, Player user, InteractionHand hand) {
+    public InteractionResultHolder<ItemStack> use(Level level, Player user, InteractionHand hand) {
+        // The hand is asked afterwards, since the click can change what it holds.
+        InteractionResult result = click(level, user, hand);
+        return new InteractionResultHolder<>(result, user.getItemInHand(hand));
+    }
+
+    private InteractionResult click(Level level, Player user, InteractionHand hand) {
         if (user instanceof ServerPlayer player) {
             openHeld(player, hand);
         }
@@ -161,12 +166,12 @@ public class DeskNullItem extends ShelfNullItem {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> builder, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> builder, TooltipFlag flag) {
         ShelfLink link = stack.get(ModComponents.SHELF_LINK.get());
         boolean makes = makesBooks(tier());
-        builder.accept(Component.translatable(makes ? "nullexpansion.desk.tooltip.makes" : "nullexpansion.desk.tooltip").withStyle(ChatFormatting.GRAY));
+        builder.add(Component.translatable(makes ? "nullexpansion.desk.tooltip.makes" : "nullexpansion.desk.tooltip").withStyle(ChatFormatting.GRAY));
         if (link != null) {
-            builder.accept(Component.translatable(makes ? "nullexpansion.desk.tooltip.enchantments" : "nullexpansion.shelf.tooltip.total",
+            builder.add(Component.translatable(makes ? "nullexpansion.desk.tooltip.enchantments" : "nullexpansion.shelf.tooltip.total",
                     String.format("%,d", link.total())).withStyle(ChatFormatting.GRAY));
         }
         addCommonTooltip(stack, builder, flag, "nullexpansion.shelf.tooltip.open");

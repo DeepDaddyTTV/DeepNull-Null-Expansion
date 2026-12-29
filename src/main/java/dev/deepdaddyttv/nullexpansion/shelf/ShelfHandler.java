@@ -3,6 +3,8 @@ package dev.deepdaddyttv.nullexpansion.shelf;
 import dev.deepdaddyttv.deepnullreforged.block.DockSideMode;
 import dev.deepdaddyttv.deepnullreforged.block.entity.DeepNullDockBlockEntity;
 import dev.deepdaddyttv.deepnullreforged.registry.ModBlockEntities;
+import dev.deepdaddyttv.nullexpansion.compat.ItemKey;
+import dev.deepdaddyttv.nullexpansion.compat.Transfers;
 import dev.deepdaddyttv.nullexpansion.registry.ModComponents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -11,29 +13,17 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
-import net.neoforged.neoforge.transfer.item.ItemResource;
-import net.neoforged.neoforge.transfer.ResourceHandler;
-import net.neoforged.neoforge.transfer.ResourceHandlerUtil;
-import net.neoforged.neoforge.transfer.transaction.SnapshotJournal;
-import net.neoforged.neoforge.transfer.transaction.TransactionContext;
+import net.neoforged.neoforge.items.IItemHandler;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.ArrayList;
-import java.util.List;
-
 /** Lets hoppers and pipes use a docked Null with a list: a slot for each kind, and an empty one at the end for new kinds. */
-public final class ShelfHandler extends SnapshotJournal<Integer> implements ResourceHandler<ItemResource> {
-    private record Change(ItemResource item, int amount) {
-    }
-
+public final class ShelfHandler implements IItemHandler {
     private final DeepNullDockBlockEntity dock;
     private final MinecraftServer server;
     private final ItemStack docked;
     private final ShelfNullItem item;
     private final ShelfVault vault;
     private final @Nullable Direction side;
-    /** What this transaction did so far, to undo it. */
-    private final List<Change> changes = new ArrayList<>();
 
     ShelfHandler(DeepNullDockBlockEntity dock, MinecraftServer server, ItemStack docked, ShelfVault vault, @Nullable Direction side) {
         this.dock = dock;
@@ -46,10 +36,10 @@ public final class ShelfHandler extends SnapshotJournal<Integer> implements Reso
 
     /** Runs before DeepNull registers its own dock storage, which is empty for the Nulls of other mods. */
     public static void register(RegisterCapabilitiesEvent event) {
-        event.registerBlockEntity(Capabilities.Item.BLOCK, ModBlockEntities.DEEP_NULL_DOCK.get(), ShelfHandler::of);
+        event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, ModBlockEntities.DEEP_NULL_DOCK.get(), ShelfHandler::of);
     }
 
-    public static @Nullable ResourceHandler<ItemResource> of(DeepNullDockBlockEntity dock, @Nullable Direction side) {
+    public static @Nullable IItemHandler of(DeepNullDockBlockEntity dock, @Nullable Direction side) {
         ItemStack docked = dock.getStoredDeepNull();
         if (!(dock.getLevel() instanceof ServerLevel level) || !(docked.getItem() instanceof ShelfNullItem) || side != null && !dock.getSideMode(side).isOpen()) {
             return null;
@@ -64,6 +54,10 @@ public final class ShelfHandler extends SnapshotJournal<Integer> implements Reso
 
     /** The dock's Push and Pull sides, which DeepNull only runs for its own Nulls. */
     static void runDockSides(ServerLevel level, BlockPos pos, DeepNullDockBlockEntity dock) {
+        ShelfVault docked = ShelfVaults.peek(level.getServer(), dock.getStoredDeepNull());
+        if (docked != null) {
+            docked.shelf().tidy();
+        }
         if (!dock.isAutoExportEnabled()) {
             return;
         }
@@ -72,16 +66,16 @@ public final class ShelfHandler extends SnapshotJournal<Integer> implements Reso
             if (!mode.pulls() && !mode.pushes()) {
                 continue;
             }
-            ResourceHandler<ItemResource> neighbour = level.getCapability(Capabilities.Item.BLOCK, pos.relative(side), side.getOpposite());
-            ResourceHandler<ItemResource> shelf = neighbour == null ? null : of(dock, null);
+            IItemHandler neighbour = level.getCapability(Capabilities.ItemHandler.BLOCK, pos.relative(side), side.getOpposite());
+            IItemHandler shelf = neighbour == null ? null : of(dock, null);
             if (shelf == null) {
                 continue;
             }
             if (mode.pulls()) {
-                ResourceHandlerUtil.move(neighbour, shelf, item -> true, dock.getTransferLimit(), null);
+                Transfers.move(neighbour, shelf, dock.getTransferLimit());
             }
             if (mode.pushes()) {
-                ResourceHandlerUtil.move(shelf, neighbour, item -> true, dock.getTransferLimit(), null);
+                Transfers.move(shelf, neighbour, dock.getTransferLimit());
             }
         }
     }
@@ -101,95 +95,76 @@ public final class ShelfHandler extends SnapshotJournal<Integer> implements Reso
     }
 
     @Override
-    public int size() {
+    public int getSlots() {
         return valid() ? shelf().slots() + 1 : 0;
     }
 
     @Override
-    public ItemResource getResource(int index) {
-        Shelf.Entry entry = valid() ? shelf().slot(index) : null;
-        return entry == null || entry.count() <= 0 ? ItemResource.EMPTY : entry.item();
+    public ItemStack getStackInSlot(int slot) {
+        Shelf.Entry entry = valid() ? shelf().slot(slot) : null;
+        return entry == null || entry.count() <= 0 ? ItemStack.EMPTY : entry.item().toStack(entry.count());
     }
 
     @Override
-    public long getAmountAsLong(int index) {
-        Shelf.Entry entry = valid() ? shelf().slot(index) : null;
-        return entry == null ? 0L : entry.count();
-    }
-
-    @Override
-    public long getCapacityAsLong(int index, ItemResource resource) {
+    public int getSlotLimit(int slot) {
         if (!valid()) {
-            return 0L;
+            return 0;
         }
-        if (resource.isEmpty()) {
-            return item.room(vault, resource);
-        }
-        return isValid(index, resource) ? getAmountAsLong(index) + item.room(vault, resource) : 0L;
+        Shelf.Entry entry = shelf().slot(slot);
+        return entry == null ? item.room(vault, ItemKey.EMPTY) : entry.count() + item.room(vault, entry.item());
     }
 
     @Override
-    public boolean isValid(int index, ItemResource resource) {
-        if (!valid() || resource.isEmpty() || !item.accepts(vault, resource)) {
+    public boolean isItemValid(int slot, ItemStack stack) {
+        ItemKey key = ItemKey.of(stack);
+        if (!valid() || key.isEmpty() || !item.accepts(vault, key)) {
             return false;
         }
-        Shelf.Entry entry = shelf().slot(index);
-        return entry != null ? entry.item().equals(resource) : shelf().count(resource) == 0;
+        Shelf.Entry entry = shelf().slot(slot);
+        return entry != null ? entry.item().equals(key) : shelf().count(key) == 0;
     }
 
     @Override
-    public int insert(int index, ItemResource resource, int amount, TransactionContext transaction) {
-        return isValid(index, resource) ? insert(resource, amount, transaction) : 0;
+    public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
+        return isItemValid(slot, stack) ? insert(stack, simulate) : stack;
     }
 
-    @Override
-    public int insert(ItemResource resource, int amount, TransactionContext transaction) {
-        if (valid() && !resource.isEmpty() && item.accepts(vault, resource) && item.destroys(vault, resource)) {
-            return amount;
+    /** Puts a stack where its kind belongs. Returns what doesn't fit. */
+    public ItemStack insert(ItemStack stack, boolean simulate) {
+        ItemKey key = ItemKey.of(stack);
+        if (!valid() || key.isEmpty() || !item.accepts(vault, key)) {
+            return stack;
         }
-        int stored = !valid() || resource.isEmpty() || !item.accepts(vault, resource) ? 0 : Math.min(amount, item.room(vault, resource));
-        return change(resource, Math.max(0, stored), 1, transaction);
-    }
-
-    @Override
-    public int extract(int index, ItemResource resource, int amount, TransactionContext transaction) {
-        return getResource(index).equals(resource) ? extract(resource, amount, transaction) : 0;
-    }
-
-    @Override
-    public int extract(ItemResource resource, int amount, TransactionContext transaction) {
-        return change(resource, valid() ? Math.max(0, Math.min(amount, shelf().count(resource))) : 0, -1, transaction);
-    }
-
-    private int change(ItemResource resource, int amount, int sign, TransactionContext transaction) {
-        if (amount > 0) {
-            updateSnapshots(transaction);
-            shelf().change(resource, sign * amount);
-            changes.add(new Change(resource, sign * amount));
+        if (item.destroys(vault, key)) {
+            return ItemStack.EMPTY;
         }
-        return amount;
-    }
-
-    @Override
-    protected Integer createSnapshot() {
-        return changes.size();
-    }
-
-    @Override
-    protected void revertToSnapshot(Integer snapshot) {
-        while (changes.size() > snapshot) {
-            Change undone = changes.removeLast();
-            shelf().change(undone.item, -undone.amount);
+        int stored = Math.max(0, Math.min(stack.getCount(), item.room(vault, key)));
+        if (stored > 0 && !simulate) {
+            change(key, stored);
         }
-        if (changes.isEmpty()) {
-            shelf().tidy();
-        }
+        return stored == 0 ? stack : stack.copyWithCount(stack.getCount() - stored);
     }
 
     @Override
-    protected void onRootCommit(Integer original) {
-        changes.clear();
-        shelf().tidy();
+    public ItemStack extractItem(int slot, int amount, boolean simulate) {
+        Shelf.Entry entry = valid() ? shelf().slot(slot) : null;
+        if (entry == null) {
+            return ItemStack.EMPTY;
+        }
+        ItemKey key = entry.item();
+        int taken = Math.min(Math.min(amount, entry.count()), key.toStack(1).getMaxStackSize());
+        if (taken <= 0) {
+            return ItemStack.EMPTY;
+        }
+        if (!simulate) {
+            change(key, -taken);
+        }
+        return key.toStack(taken);
+    }
+
+    /** A kind that runs out keeps its slot until the dock's next tick, so slot numbers hold while a pipe works through them. */
+    private void change(ItemKey key, int amount) {
+        shelf().change(key, amount);
         if (ShelfVaults.save(server, docked, vault)) {
             dock.markStoredDeepNullChanged();
         }

@@ -1,5 +1,6 @@
 package dev.deepdaddyttv.nullexpansion.drip;
 
+import com.mojang.datafixers.util.Pair;
 import dev.deepdaddyttv.deepnullreforged.inventory.DeepNullTier;
 import dev.deepdaddyttv.deepnullreforged.menu.NullLayout;
 import dev.deepdaddyttv.nullexpansion.menu.NullMenu;
@@ -10,7 +11,7 @@ import dev.deepdaddyttv.nullexpansion.registry.ModItems;
 import dev.deepdaddyttv.nullexpansion.registry.ModMenus;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -66,7 +67,7 @@ public class DripMenu extends NullMenu {
     public static final int HOTBAR_START = 5;
     public static final int LOADOUT_SLOTS = 14;
     private static final EquipmentSlot[] ARMOR = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
-    private static final Identifier[] ARMOR_ICONS = {InventoryMenu.EMPTY_ARMOR_SLOT_HELMET, InventoryMenu.EMPTY_ARMOR_SLOT_CHESTPLATE,
+    private static final ResourceLocation[] ARMOR_ICONS = {InventoryMenu.EMPTY_ARMOR_SLOT_HELMET, InventoryMenu.EMPTY_ARMOR_SLOT_CHESTPLATE,
             InventoryMenu.EMPTY_ARMOR_SLOT_LEGGINGS, InventoryMenu.EMPTY_ARMOR_SLOT_BOOTS};
 
     private final View view;
@@ -121,7 +122,7 @@ public class DripMenu extends NullMenu {
         ItemStack stack = place.stack();
         DripVault vault = DripVaults.peek(player.level().getServer(), stack);
         if (vault != null && isOpenForAnother(player, vault)) {
-            player.sendOverlayMessage(Component.translatable("nullexpansion.drip.in_use"));
+            player.displayClientMessage(Component.translatable("nullexpansion.drip.in_use"), true);
             return;
         }
         vault = DripVaults.open(player, stack);
@@ -315,7 +316,7 @@ public class DripMenu extends NullMenu {
 
     private static void report(ServerPlayer player, DripSwap.Result result) {
         if (!result.message().getString().isEmpty()) {
-            player.sendOverlayMessage(result.message());
+            player.displayClientMessage(result.message(), true);
         }
     }
 
@@ -438,8 +439,9 @@ public class DripMenu extends NullMenu {
         }
 
         @Override
-        public @Nullable Identifier getNoItemIcon() {
-            return index < OFFHAND_SLOT ? ARMOR_ICONS[index] : index == OFFHAND_SLOT ? InventoryMenu.EMPTY_ARMOR_SLOT_SHIELD : null;
+        public @Nullable Pair<ResourceLocation, ResourceLocation> getNoItemIcon() {
+            ResourceLocation icon = index < OFFHAND_SLOT ? ARMOR_ICONS[index] : index == OFFHAND_SLOT ? InventoryMenu.EMPTY_ARMOR_SLOT_SHIELD : null;
+            return icon == null ? null : Pair.of(InventoryMenu.BLOCK_ATLAS, icon);
         }
     }
 

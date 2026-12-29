@@ -17,7 +17,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.InteractionHand;
@@ -25,11 +24,11 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
-import net.neoforged.neoforge.transfer.item.ItemResource;
-import net.neoforged.neoforge.transfer.ResourceHandler;
+import dev.deepdaddyttv.nullexpansion.compat.ItemKey;
+import net.minecraft.world.level.Level;
+import net.neoforged.neoforge.items.IItemHandler;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.function.Consumer;
 import java.util.List;
 import java.util.UUID;
 
@@ -52,20 +51,20 @@ public abstract class ShelfNullItem extends Item implements DockableNull, Stylea
     }
 
     /** Whether this item belongs in the Null. Room is a separate question. */
-    public abstract boolean accepts(ShelfVault vault, ItemResource item);
+    public abstract boolean accepts(ShelfVault vault, ItemKey item);
 
     /** Whether this item is destroyed instead of stored when it comes in through a dock. */
-    public boolean destroys(ShelfVault vault, ItemResource item) {
+    public boolean destroys(ShelfVault vault, ItemKey item) {
         return false;
     }
 
     /** How many more of this item fit, whether or not it belongs here. */
-    public abstract int room(ShelfVault vault, ItemResource item);
+    public abstract int room(ShelfVault vault, ItemKey item);
 
     public abstract void open(ServerPlayer player, NullPlace place);
 
     /** What a kind is called in messages and in this Null's tooltip. */
-    protected Component nameOf(ItemResource item) {
+    protected Component nameOf(ItemKey item) {
         return item.getHoverName();
     }
 
@@ -80,13 +79,13 @@ public abstract class ShelfNullItem extends Item implements DockableNull, Stylea
     }
 
     /** What pipes at a dock with this Null use. */
-    public @Nullable ResourceHandler<ItemResource> dockHandler(DeepNullDockBlockEntity dock, ServerLevel level, ItemStack docked, ShelfVault vault, @Nullable Direction side) {
+    public @Nullable IItemHandler dockHandler(DeepNullDockBlockEntity dock, ServerLevel level, ItemStack docked, ShelfVault vault, @Nullable Direction side) {
         return new ShelfHandler(dock, level.getServer(), docked, vault, side);
     }
 
     /** Puts as much of a stack in as fits, and takes that off the stack. True when anything went in. */
     public boolean store(ShelfVault vault, ItemStack stack, int amount) {
-        ItemResource item = ItemResource.of(stack);
+        ItemKey item = ItemKey.of(stack);
         int stored = stack.isEmpty() || !accepts(vault, item) ? 0 : Math.min(Math.min(amount, stack.getCount()), room(vault, item));
         if (stored <= 0) {
             return false;
@@ -142,7 +141,13 @@ public abstract class ShelfNullItem extends Item implements DockableNull, Stylea
 
     /** Refreshes what the item says when another Null with an Ender Upgrade changed the contents. */
     @Override
-    public void inventoryTick(ItemStack stack, ServerLevel level, Entity holder, @Nullable EquipmentSlot slot) {
+    public void inventoryTick(ItemStack stack, Level level, Entity holder, int slot, boolean selected) {
+        if (level instanceof ServerLevel serverLevel) {
+            carriedTick(stack, serverLevel, holder);
+        }
+    }
+
+    protected void carriedTick(ItemStack stack, ServerLevel level, Entity holder) {
         ShelfVault vault = level.getGameTime() % 10 == 0 ? ShelfVaults.peek(level.getServer(), stack) : null;
         if (vault != null) {
             ShelfVaults.refresh(stack, vault);
@@ -150,7 +155,7 @@ public abstract class ShelfNullItem extends Item implements DockableNull, Stylea
     }
 
     protected void openHeld(ServerPlayer player, InteractionHand hand) {
-        int slot = hand == InteractionHand.MAIN_HAND ? player.getInventory().getSelectedSlot() : Inventory.SLOT_OFFHAND;
+        int slot = hand == InteractionHand.MAIN_HAND ? player.getInventory().selected : Inventory.SLOT_OFFHAND;
         open(player, new NullPlace.Held(player, slot));
     }
 
@@ -161,9 +166,9 @@ public abstract class ShelfNullItem extends Item implements DockableNull, Stylea
         if (vault != null) {
             Shelf.Entry selected = vault.cycle(forward);
             ShelfVaults.save(player.level().getServer(), stack, vault);
-            player.sendOverlayMessage(selected == null ? Component.translatable("nullexpansion.shelf.message.empty", stack.getHoverName())
+            player.displayClientMessage(selected == null ? Component.translatable("nullexpansion.shelf.message.empty", stack.getHoverName())
                     : Component.translatable("nullexpansion.shelf.message.selected", vault.shelf().entries().indexOf(selected) + 1, vault.shelf().kinds(),
-                    ((ShelfNullItem) stack.getItem()).nameOf(selected.item()), String.format("%,d", selected.count())));
+                    ((ShelfNullItem) stack.getItem()).nameOf(selected.item()), String.format("%,d", selected.count())), true);
         }
     }
 
@@ -184,11 +189,11 @@ public abstract class ShelfNullItem extends Item implements DockableNull, Stylea
     }
 
     /** The last lines of every tooltip: the ID with Advanced Tooltips, and how to open it. */
-    protected static void addCommonTooltip(ItemStack stack, Consumer<Component> builder, TooltipFlag flag, String openKey) {
+    protected static void addCommonTooltip(ItemStack stack, List<Component> builder, TooltipFlag flag, String openKey) {
         ShelfLink link = stack.get(ModComponents.SHELF_LINK.get());
         if (link != null && flag.isAdvanced()) {
-            builder.accept(Component.translatable("nullexpansion.drip.tooltip.id", link.id().toString().substring(0, 8)).withStyle(ChatFormatting.DARK_GRAY));
+            builder.add(Component.translatable("nullexpansion.drip.tooltip.id", link.id().toString().substring(0, 8)).withStyle(ChatFormatting.DARK_GRAY));
         }
-        builder.accept(Component.translatable(openKey).withStyle(ChatFormatting.DARK_GRAY));
+        builder.add(Component.translatable(openKey).withStyle(ChatFormatting.DARK_GRAY));
     }
 }

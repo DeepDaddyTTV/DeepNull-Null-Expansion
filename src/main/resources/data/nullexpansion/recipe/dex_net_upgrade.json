@@ -7,9 +7,15 @@
     "lbl"
   ],
   "key": {
-    "l": "minecraft:lead",
-    "b": "nullexpansion:bait",
-    "c": "deepnullreforged:upgrade_core"
+    "l": {
+      "item": "minecraft:lead"
+    },
+    "b": {
+      "item": "nullexpansion:bait"
+    },
+    "c": {
+      "item": "deepnullreforged:upgrade_core"
+    }
   },
   "result": {
     "id": "nullexpansion:dex_net_upgrade",

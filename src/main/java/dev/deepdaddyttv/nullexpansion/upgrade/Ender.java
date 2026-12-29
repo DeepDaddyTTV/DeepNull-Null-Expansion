@@ -13,13 +13,13 @@ import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.ItemStackTemplate;
+import dev.deepdaddyttv.nullexpansion.compat.ItemStackTemplate;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import org.jetbrains.annotations.Nullable;
 
@@ -31,13 +31,13 @@ import java.util.UUID;
  */
 public final class Ender {
     /** On a card: the kind of Null it was linked at, tier included, and the ID of that Null's contents. */
-    public record Target(Identifier item, UUID contents) {
+    public record Target(ResourceLocation item, UUID contents) {
         public static final Codec<Target> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-                Identifier.CODEC.fieldOf("item").forGetter(Target::item),
+                ResourceLocation.CODEC.fieldOf("item").forGetter(Target::item),
                 UUIDUtil.STRING_CODEC.fieldOf("contents").forGetter(Target::contents)
         ).apply(instance, Target::new));
         public static final StreamCodec<ByteBuf, Target> STREAM_CODEC = StreamCodec.composite(
-                Identifier.STREAM_CODEC, Target::item,
+                ResourceLocation.STREAM_CODEC, Target::item,
                 UUIDUtil.STREAM_CODEC, Target::contents,
                 Target::new);
     }
@@ -92,7 +92,7 @@ public final class Ender {
             event.setCanceled(true);
             event.setCancellationResult(InteractionResult.FAIL);
             if (event.getEntity() instanceof ServerPlayer player) {
-                player.sendOverlayMessage(Component.translatable("nullexpansion.ender.used_by_other"));
+                player.displayClientMessage(Component.translatable("nullexpansion.ender.used_by_other"), true);
             }
         }
     }

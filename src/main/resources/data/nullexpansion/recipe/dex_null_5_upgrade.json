@@ -7,9 +7,15 @@
     "aba"
   ],
   "key": {
-    "a": "minecraft:golden_apple",
-    "b": "deepnullreforged:deep_null_panel_5",
-    "c": "nullexpansion:dex_null_4"
+    "a": {
+      "item": "minecraft:golden_apple"
+    },
+    "b": {
+      "item": "deepnullreforged:deep_null_panel_5"
+    },
+    "c": {
+      "item": "nullexpansion:dex_null_4"
+    }
   },
   "result": {
     "id": "nullexpansion:dex_null_5",

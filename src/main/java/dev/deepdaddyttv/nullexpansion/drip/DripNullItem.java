@@ -18,20 +18,18 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.item.component.TooltipDisplay;
+import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.function.Consumer;
 import java.util.List;
 import java.util.UUID;
 
@@ -74,10 +72,16 @@ public class DripNullItem extends Item implements DockableNull, StyleableNull, U
     }
 
     @Override
-    public InteractionResult use(Level level, Player player, InteractionHand hand) {
+    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+        // The hand is asked afterwards, since the click can change what it holds.
+        InteractionResult result = click(level, player, hand);
+        return new InteractionResultHolder<>(result, player.getItemInHand(hand));
+    }
+
+    private InteractionResult click(Level level, Player player, InteractionHand hand) {
         if (player.isShiftKeyDown()) {
             if (player instanceof ServerPlayer serverPlayer) {
-                int slot = hand == InteractionHand.MAIN_HAND ? player.getInventory().getSelectedSlot() : Inventory.SLOT_OFFHAND;
+                int slot = hand == InteractionHand.MAIN_HAND ? player.getInventory().selected : Inventory.SLOT_OFFHAND;
                 DripMenu.open(serverPlayer, new NullPlace.Held(player, slot), DripMenu.View.LOADOUT);
             }
             return InteractionResult.SUCCESS;
@@ -140,7 +144,13 @@ public class DripNullItem extends Item implements DockableNull, StyleableNull, U
     }
 
     @Override
-    public void inventoryTick(ItemStack stack, ServerLevel level, Entity holder, @Nullable EquipmentSlot slot) {
+    public void inventoryTick(ItemStack stack, Level level, Entity holder, int slot, boolean selected) {
+        if (level instanceof ServerLevel serverLevel) {
+            carriedTick(stack, serverLevel, holder);
+        }
+    }
+
+    private void carriedTick(ItemStack stack, ServerLevel level, Entity holder) {
         if (level.getGameTime() % INTERVAL == 0) {
             charge(level.getServer(), stack);
         }
@@ -175,11 +185,10 @@ public class DripNullItem extends Item implements DockableNull, StyleableNull, U
     }
 
     @Override
-    public boolean releaseUsing(ItemStack stack, Level level, LivingEntity entity, int remainingTime) {
+    public void releaseUsing(ItemStack stack, Level level, LivingEntity entity, int remainingTime) {
         if (entity instanceof ServerPlayer player && DripTimer.cancel(player)) {
-            player.sendOverlayMessage(Component.translatable("nullexpansion.drip.cancelled"));
+            player.displayClientMessage(Component.translatable("nullexpansion.drip.cancelled"), true);
         }
-        return false;
     }
 
     @Override
@@ -194,25 +203,25 @@ public class DripNullItem extends Item implements DockableNull, StyleableNull, U
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> builder, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> builder, TooltipFlag flag) {
         DripLink link = stack.get(ModComponents.DRIP_LINK.get());
         if (link == null) {
-            builder.accept(Component.translatable("nullexpansion.drip.tooltip.new", loadouts()).withStyle(ChatFormatting.GRAY));
+            builder.add(Component.translatable("nullexpansion.drip.tooltip.new", loadouts()).withStyle(ChatFormatting.GRAY));
         } else {
-            builder.accept(Component.translatable("nullexpansion.drip.tooltip.selected", link.selected() + 1, loadouts(),
+            builder.add(Component.translatable("nullexpansion.drip.tooltip.selected", link.selected() + 1, loadouts(),
                     DripLink.displayName(link.selected(), link.name())).withStyle(ChatFormatting.GRAY));
             if (link.worn()) {
-                builder.accept(Component.translatable("nullexpansion.drip.tooltip.worn").withStyle(ChatFormatting.GREEN));
+                builder.add(Component.translatable("nullexpansion.drip.tooltip.worn").withStyle(ChatFormatting.GREEN));
             }
             if (link.returned() > 0) {
-                builder.accept(Component.translatable("nullexpansion.drip.tooltip.returned", link.returned()).withStyle(ChatFormatting.GOLD));
+                builder.add(Component.translatable("nullexpansion.drip.tooltip.returned", link.returned()).withStyle(ChatFormatting.GOLD));
             }
             if (flag.isAdvanced()) {
-                builder.accept(Component.translatable("nullexpansion.drip.tooltip.id", link.id().toString().substring(0, 8)).withStyle(ChatFormatting.DARK_GRAY));
+                builder.add(Component.translatable("nullexpansion.drip.tooltip.id", link.id().toString().substring(0, 8)).withStyle(ChatFormatting.DARK_GRAY));
             }
         }
-        builder.accept(Component.translatable("nullexpansion.drip.tooltip.use").withStyle(ChatFormatting.DARK_GRAY));
-        builder.accept(Component.translatable("nullexpansion.drip.tooltip.open").withStyle(ChatFormatting.DARK_GRAY));
+        builder.add(Component.translatable("nullexpansion.drip.tooltip.use").withStyle(ChatFormatting.DARK_GRAY));
+        builder.add(Component.translatable("nullexpansion.drip.tooltip.open").withStyle(ChatFormatting.DARK_GRAY));
     }
 
     /** Selects the next or previous loadout of the DripNull in the main hand. */
@@ -229,7 +238,7 @@ public class DripNullItem extends Item implements DockableNull, StyleableNull, U
         vault.select(Math.floorMod(vault.selected() + (forward ? 1 : -1), count));
         DripVaults.save(player, stack, vault);
         Component name = DripLink.displayName(vault.selected(), vault.loadout(vault.selected()).name());
-        player.sendOverlayMessage(Component.translatable(vault.worn() == vault.selected()
-                ? "nullexpansion.drip.selected_worn" : "nullexpansion.drip.selected", vault.selected() + 1, count, name));
+        player.displayClientMessage(Component.translatable(vault.worn() == vault.selected()
+                ? "nullexpansion.drip.selected_worn" : "nullexpansion.drip.selected", vault.selected() + 1, count, name), true);
     }
 }

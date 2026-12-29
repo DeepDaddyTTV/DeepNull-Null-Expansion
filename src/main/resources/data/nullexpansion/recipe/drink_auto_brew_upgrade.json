@@ -7,10 +7,18 @@
     "bsb"
   ],
   "key": {
-    "b": "minecraft:blaze_rod",
-    "s": "minecraft:brewing_stand",
-    "h": "minecraft:hopper",
-    "c": "deepnullreforged:upgrade_core"
+    "b": {
+      "item": "minecraft:blaze_rod"
+    },
+    "s": {
+      "item": "minecraft:brewing_stand"
+    },
+    "h": {
+      "item": "minecraft:hopper"
+    },
+    "c": {
+      "item": "deepnullreforged:upgrade_core"
+    }
   },
   "result": {
     "id": "nullexpansion:drink_auto_brew_upgrade",

@@ -7,9 +7,15 @@
     "aba"
   ],
   "key": {
-    "a": "minecraft:glass_bottle",
-    "b": "deepnullreforged:deep_null_panel_2",
-    "c": "minecraft:brewing_stand"
+    "a": {
+      "item": "minecraft:glass_bottle"
+    },
+    "b": {
+      "item": "deepnullreforged:deep_null_panel_2"
+    },
+    "c": {
+      "item": "minecraft:brewing_stand"
+    }
   },
   "result": {
     "id": "nullexpansion:drink_null_2",

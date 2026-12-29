@@ -2,19 +2,27 @@
   "type": "deepnullreforged:null_workbench",
   "ingredients": [
     {
-      "ingredient": "minecraft:bucket",
+      "ingredient": {
+        "item": "minecraft:bucket"
+      },
       "count": 3
     },
     {
-      "ingredient": "minecraft:iron_ingot",
+      "ingredient": {
+        "item": "minecraft:iron_ingot"
+      },
       "count": 1
     },
     {
-      "ingredient": "minecraft:milk_bucket",
+      "ingredient": {
+        "item": "minecraft:milk_bucket"
+      },
       "count": 1
     },
     {
-      "ingredient": "deepnullreforged:upgrade_core",
+      "ingredient": {
+        "item": "deepnullreforged:upgrade_core"
+      },
       "count": 1
     }
   ],

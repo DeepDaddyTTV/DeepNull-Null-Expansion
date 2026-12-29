@@ -7,10 +7,18 @@
     "beb"
   ],
   "key": {
-    "b": "minecraft:netherite_block",
-    "e": "minecraft:end_crystal",
-    "n": "minecraft:nether_star",
-    "c": "deepnullreforged:upgrade_core"
+    "b": {
+      "item": "minecraft:netherite_block"
+    },
+    "e": {
+      "item": "minecraft:end_crystal"
+    },
+    "n": {
+      "item": "minecraft:nether_star"
+    },
+    "c": {
+      "item": "deepnullreforged:upgrade_core"
+    }
   },
   "result": {
     "id": "nullexpansion:dex_duplicator_upgrade",

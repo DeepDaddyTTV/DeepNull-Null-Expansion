@@ -10,14 +10,14 @@ import dev.deepdaddyttv.nullexpansion.registry.ModItems;
 import dev.deepdaddyttv.nullexpansion.registry.ModMenus;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ContainerData;
-import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.SimpleContainerData;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.BlockItem;
@@ -186,9 +186,9 @@ public class DiyMenu extends NullMenu {
 
     /** The block slots only show blocks: a click copies the held block in or clears the slot, and never takes an item. */
     @Override
-    public void clicked(int slotIndex, int button, ContainerInput input, Player clicker) {
+    public void clicked(int slotIndex, int button, ClickType input, Player clicker) {
         if (slotIndex >= 0 && slotIndex < slots.size() && slots.get(slotIndex) instanceof BlockSlot slot) {
-            if ((input == ContainerInput.PICKUP || input == ContainerInput.QUICK_MOVE) && slot.isActive()) {
+            if ((input == ClickType.PICKUP || input == ClickType.QUICK_MOVE) && slot.isActive()) {
                 ItemStack carried = getCarried();
                 if (carried.isEmpty() || carried.getItem() instanceof BlockItem) {
                     slot.set(carried.isEmpty() ? ItemStack.EMPTY : new ItemStack(carried.getItem()));
@@ -320,7 +320,7 @@ public class DiyMenu extends NullMenu {
 
         @Override
         public ItemStack getItem(int index) {
-            Identifier block = Identifier.tryParse(vault.block(selected(), index));
+            ResourceLocation block = ResourceLocation.tryParse(vault.block(selected(), index));
             return block == null || block.getPath().isEmpty() ? ItemStack.EMPTY
                     : BuiltInRegistries.ITEM.getOptional(block).map(ItemStack::new).orElse(ItemStack.EMPTY);
         }

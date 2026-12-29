@@ -8,6 +8,7 @@ import dev.deepdaddyttv.deepnullreforged.inventory.DeepNullInventory;
 import dev.deepdaddyttv.deepnullreforged.inventory.DeepNullTier;
 import dev.deepdaddyttv.deepnullreforged.menu.NullLayout;
 import dev.deepdaddyttv.deepnullreforged.network.DeepNullPayloads;
+import dev.deepdaddyttv.nullexpansion.compat.MoreCodecs;
 import dev.deepdaddyttv.nullexpansion.diy.DiyNullItem;
 import dev.deepdaddyttv.nullexpansion.drip.DripNullItem;
 import dev.deepdaddyttv.nullexpansion.network.ModPayloads;
@@ -23,13 +24,13 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.network.PacketDistributor;
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.Optional;
 
@@ -50,7 +51,7 @@ public abstract class NullMenu extends AbstractContainerMenu {
      */
     public record Info(Optional<BlockPos> dock, Optional<BlockPos> controller, int upgrades, int energy, int capacity, Optional<Boolean> charging, int glass) {
         private static final Info NONE = new Info(Optional.empty(), Optional.empty(), 0, 0, 0, Optional.empty(), -1);
-        public static final StreamCodec<ByteBuf, Info> STREAM_CODEC = StreamCodec.composite(
+        public static final StreamCodec<ByteBuf, Info> STREAM_CODEC = MoreCodecs.composite(
                 BlockPos.STREAM_CODEC.apply(ByteBufCodecs::optional), Info::dock,
                 BlockPos.STREAM_CODEC.apply(ByteBufCodecs::optional), Info::controller,
                 ByteBufCodecs.VAR_INT, Info::upgrades,
@@ -263,8 +264,8 @@ public abstract class NullMenu extends AbstractContainerMenu {
     }
 
     @Override
-    public void clicked(int slotIndex, int button, ContainerInput input, Player clicker) {
-        if (input == ContainerInput.SWAP && button == lockedSlot) {
+    public void clicked(int slotIndex, int button, ClickType input, Player clicker) {
+        if (input == ClickType.SWAP && button == lockedSlot) {
             return;
         }
         super.clicked(slotIndex, button, input, clicker);

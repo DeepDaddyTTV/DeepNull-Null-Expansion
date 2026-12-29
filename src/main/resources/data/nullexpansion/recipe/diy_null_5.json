@@ -7,9 +7,15 @@
     "aba"
   ],
   "key": {
-    "a": "minecraft:diamond",
-    "b": "deepnullreforged:deep_null_panel_5",
-    "c": "minecraft:smithing_table"
+    "a": {
+      "item": "minecraft:diamond"
+    },
+    "b": {
+      "item": "deepnullreforged:deep_null_panel_5"
+    },
+    "c": {
+      "item": "minecraft:smithing_table"
+    }
   },
   "result": {
     "id": "nullexpansion:diy_null_5",

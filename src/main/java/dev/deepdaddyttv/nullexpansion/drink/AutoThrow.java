@@ -11,7 +11,7 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.Enemy;
-import net.minecraft.world.entity.npc.villager.AbstractVillager;
+import net.minecraft.world.entity.npc.AbstractVillager;
 import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.alchemy.PotionContents;
@@ -66,14 +66,14 @@ final class AutoThrow {
     private static boolean friendsNear(ServerPlayer player, Vec3 position) {
         return !player.level().getEntitiesOfClass(LivingEntity.class, net.minecraft.world.phys.AABB.ofSize(position, SPLASH * 2, SPLASH * 2, SPLASH * 2),
                 other -> other instanceof Player someone && !someone.isSpectator() || other instanceof AbstractVillager
-                        || other instanceof OwnableEntity pet && pet.getOwnerReference() != null).isEmpty();
+                        || other instanceof OwnableEntity pet && pet.getOwnerUUID() != null).isEmpty();
     }
 
     /** Whether a potion does this mob harm, no good, and more than it already has. Undead mobs take Healing as harm and Harming as healing. */
     private static boolean hurts(LivingEntity mob, ItemStack potion) {
         boolean hurts = false;
         for (MobEffectInstance effect : potion.getOrDefault(DataComponents.POTION_CONTENTS, PotionContents.EMPTY).getAllEffects()) {
-            boolean health = effect.is(MobEffects.INSTANT_HEALTH) || effect.is(MobEffects.INSTANT_DAMAGE);
+            boolean health = effect.is(MobEffects.HEAL) || effect.is(MobEffects.HARM);
             boolean harmful = effect.getEffect().value().getCategory() == MobEffectCategory.HARMFUL;
             if (health && mob.isInvertedHealAndHarm()) {
                 harmful = !harmful;

@@ -4,6 +4,7 @@ import dev.deepdaddyttv.deepnullreforged.block.DockFace;
 import dev.deepdaddyttv.deepnullreforged.block.entity.DeepNullDockBlockEntity;
 import dev.deepdaddyttv.deepnullreforged.client.DeepNullCountFormatter;
 import dev.deepdaddyttv.deepnullreforged.client.DockAccessPanel;
+import dev.deepdaddyttv.deepnullreforged.client.gui.ShimContainerScreen;
 import dev.deepdaddyttv.deepnullreforged.client.theme.NullTheme;
 import dev.deepdaddyttv.deepnullreforged.client.theme.ThemedParts;
 import dev.deepdaddyttv.deepnullreforged.client.theme.ThemeSwitch;
@@ -14,27 +15,27 @@ import dev.deepdaddyttv.nullexpansion.menu.NullMenu;
 import dev.deepdaddyttv.nullexpansion.menu.UpgradeMenu;
 import dev.deepdaddyttv.nullexpansion.network.ModPayloads;
 import dev.deepdaddyttv.nullexpansion.NullExpansion;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.client.input.MouseButtonEvent;
+import dev.deepdaddyttv.deepnullreforged.client.gui.GuiGraphicsExtractor;
+import dev.deepdaddyttv.deepnullreforged.client.gui.MouseButtonEvent;
 import net.minecraft.client.renderer.Rect2i;
-import net.minecraft.client.renderer.RenderPipelines;
+import dev.deepdaddyttv.deepnullreforged.client.gui.RenderPipelines;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Inventory;
-import net.neoforged.neoforge.client.network.ClientPacketDistributor;
+import dev.deepdaddyttv.deepnullreforged.client.gui.ClientPacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
 
 /** What this mod's Null screens share: the panel, side tabs and parts of the player's DeepNull theme. */
-abstract class NullScreen<T extends NullMenu> extends AbstractContainerScreen<T> {
-    private static final Identifier LEGACY_PANEL = DeepNullReforged.id("textures/gui/deepnull_filter.png");
-    private static final Identifier LEGACY_SIDE_PANEL = DeepNullReforged.id("textures/gui/widgets/deepnull_info_tab.png");
+abstract class NullScreen<T extends NullMenu> extends ShimContainerScreen<T> {
+    private static final ResourceLocation LEGACY_PANEL = DeepNullReforged.id("textures/gui/deepnull_filter.png");
+    private static final ResourceLocation LEGACY_SIDE_PANEL = DeepNullReforged.id("textures/gui/widgets/deepnull_info_tab.png");
     /** The width of DeepNull's Legacy sheets. A wider panel repeats a column. */
     private static final int LEGACY_WIDTH = 202;
     /** Where the header's traces start on those sheets. */
@@ -75,6 +76,14 @@ abstract class NullScreen<T extends NullMenu> extends AbstractContainerScreen<T>
     }
 
     protected abstract Component shownTitle();
+
+    /** Text over several lines, without a shadow. */
+    protected void wrapped(GuiGraphicsExtractor graphics, Component text, int x, int y, int width, int color, boolean shadow) {
+        for (FormattedCharSequence line : font.split(text, width)) {
+            graphics.text(font, line, x, y, color, shadow);
+            y += font.lineHeight;
+        }
+    }
 
     // ---- layout ----
 
@@ -312,8 +321,8 @@ abstract class NullScreen<T extends NullMenu> extends AbstractContainerScreen<T>
     }
 
     @Override
-    protected boolean hasClickedOutside(double mouseX, double mouseY, int left, int top) {
-        return super.hasClickedOutside(mouseX, mouseY, left, top) && railAt(mouseX, mouseY) == null && !overPopup(mouseX, mouseY)
+    protected boolean hasClickedOutside(double mouseX, double mouseY, int left, int top, int button) {
+        return super.hasClickedOutside(mouseX, mouseY, left, top, button) && railAt(mouseX, mouseY) == null && !overPopup(mouseX, mouseY)
                 && !new Box(panelX(), topPos, energyWidth(), imageHeight).contains(mouseX, mouseY)
                 && !(menu.info().controller().isPresent() && controllerButton().contains(mouseX, mouseY));
     }
@@ -429,7 +438,7 @@ abstract class NullScreen<T extends NullMenu> extends AbstractContainerScreen<T>
             graphics.fill(bar.x, bar.y, bar.x + bar.width, bar.y + bar.height, 0xFF272727);
             graphics.outline(bar.x, bar.y, bar.width, bar.height, legacyOutline());
             // The fill of DeepNull's own sheets, which have one for each tier from Diamond up.
-            Identifier sheet = DeepNullReforged.id("textures/gui/deepnullscreen" + Math.max(4, menu.tier().ordinal()) + "_energy_fill.png");
+            ResourceLocation sheet = DeepNullReforged.id("textures/gui/deepnullscreen" + Math.max(4, menu.tier().ordinal()) + "_energy_fill.png");
             for (int y = 0; y < filled; y += LEGACY_FILL_HEIGHT) {
                 int part = Math.min(LEGACY_FILL_HEIGHT, filled - y);
                 graphics.blit(RenderPipelines.GUI_TEXTURED, sheet, bar.x + 1, bar.y + 1 + inside - filled + y, 7, 19, bar.width - 2, part, 256, 256);
@@ -454,7 +463,7 @@ abstract class NullScreen<T extends NullMenu> extends AbstractContainerScreen<T>
     }
 
     /** This tier's own Legacy screen: its header traces and slots are in the tier's colour. */
-    private Identifier legacySheet() {
+    private ResourceLocation legacySheet() {
         return DeepNullReforged.id("textures/gui/deepnullscreen" + menu.tier().ordinal() + ".png");
     }
 
@@ -489,7 +498,7 @@ abstract class NullScreen<T extends NullMenu> extends AbstractContainerScreen<T>
         int left = box.x;
         int total = box.width;
         int extra = total - LEGACY_WIDTH;
-        Identifier sheet = legacySheet();
+        ResourceLocation sheet = legacySheet();
         graphics.blit(RenderPipelines.GUI_TEXTURED, sheet, left, box.y, 0, 0, 40, 17, 256, 256);
         if (traces && titleRight - left <= LEGACY_TRACES_X + extra + 1) {
             if (extra > 0) {
@@ -503,7 +512,7 @@ abstract class NullScreen<T extends NullMenu> extends AbstractContainerScreen<T>
     }
 
     private void legacyBand(GuiGraphicsExtractor graphics, Box box, int y, int v, int bandHeight) {
-        Identifier sheet = LEGACY_PANEL;
+        ResourceLocation sheet = LEGACY_PANEL;
         int left0 = box.x;
         int extra = box.width - LEGACY_WIDTH;
         int left = extra / 2;
@@ -646,7 +655,7 @@ abstract class NullScreen<T extends NullMenu> extends AbstractContainerScreen<T>
 
     /** The amount after a click on a stepper, on the next multiple of the step, or -1 when neither button is there. */
     protected int step(Box box, double x, double y, int amount, int small, int big) {
-        int step = minecraft.hasShiftDown() ? big : small;
+        int step = hasShiftDown() ? big : small;
         if (stepButton(box, true).contains(x, y)) {
             clickSound();
             return Math.max(1, (amount - 1) / step * step);

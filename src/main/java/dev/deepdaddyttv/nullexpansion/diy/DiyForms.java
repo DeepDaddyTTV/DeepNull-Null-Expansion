@@ -2,9 +2,10 @@ package dev.deepdaddyttv.nullexpansion.diy;
 
 import dev.deepdaddyttv.nullexpansion.registry.ModComponents;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.protocol.game.ServerboundPickItemFromBlockPacket;
+import net.minecraft.network.protocol.game.ClientboundSetCarriedItemPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.MinecraftServer;
@@ -16,9 +17,11 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.ItemStackTemplate;
+import dev.deepdaddyttv.nullexpansion.compat.ItemStackTemplate;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
@@ -26,10 +29,8 @@ import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.furnace.FurnaceFuelBurnTimeEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.server.ServerLifecycleHooks;
-import net.neoforged.neoforge.transfer.item.ItemResource;
-import net.neoforged.neoforge.transfer.ResourceHandler;
-import net.neoforged.neoforge.transfer.transaction.Transaction;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -119,7 +120,7 @@ public final class DiyForms {
             }
             return;
         }
-        if (!player.isWithinBlockInteractionRange(pos, 1.0D) || !player.level().isLoaded(pos)) {
+        if (!player.canInteractWithBlock(pos, 1.0D) || !player.level().isLoaded(pos)) {
             return;
         }
         ToolForm mark = held.get(ModComponents.TOOL_FORM.get());
@@ -137,8 +138,27 @@ public final class DiyForms {
         ItemStack result = next < 0 ? null : toTool(server, diyNull, next, next == current ? mark.token() : UUID.randomUUID());
         hold(player, result == null ? diyNull : result);
         if (slot < 0) {
-            player.connection.handlePickItemFromBlock(new ServerboundPickItemFromBlockPacket(pos, includeData));
+            pickItem(player, pos, state);
         }
+    }
+
+    /** What Minecraft's own pick block does, which the client has left to the server here. */
+    private static void pickItem(ServerPlayer player, BlockPos pos, BlockState state) {
+        ItemStack wanted = state.getCloneItemStack(new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false), player.serverLevel(), pos, player);
+        Inventory inventory = player.getInventory();
+        int slot = wanted.isEmpty() ? -1 : inventory.findSlotMatchingItem(wanted);
+        if (wanted.isEmpty() || slot < 0 && !player.getAbilities().instabuild) {
+            return;
+        }
+        if (player.getAbilities().instabuild) {
+            inventory.setPickedItem(wanted);
+        } else if (Inventory.isHotbarSlot(slot)) {
+            inventory.selected = slot;
+        } else {
+            inventory.pickSlot(slot);
+        }
+        player.connection.send(new ClientboundSetCarriedItemPacket(inventory.selected));
+        player.inventoryMenu.broadcastChanges();
     }
 
     private static void hold(ServerPlayer player, ItemStack stack) {
@@ -170,7 +190,7 @@ public final class DiyForms {
         if (holder instanceof ServerPlayer player) {
             BROKEN.computeIfAbsent(player, key -> new ArrayList<>()).add(diyNull);
         } else {
-            holder.spawnAtLocation(level, diyNull);
+            holder.spawnAtLocation(diyNull);
         }
     }
 
@@ -245,26 +265,19 @@ public final class DiyForms {
             }
             return;
         }
-        ResourceHandler<ItemResource> items = level.getCapability(Capabilities.Item.BLOCK, pos, null);
-        for (int slot = 0; items != null && slot < items.size(); slot++) {
-            ItemResource stored = items.getResource(slot);
-            if (stored.isEmpty() || !isForm(stored.toStack())) {
+        IItemHandler items = level.getCapability(Capabilities.ItemHandler.BLOCK, pos, null);
+        for (int slot = 0; items != null && slot < items.getSlots(); slot++) {
+            if (!isForm(items.getStackInSlot(slot))) {
                 continue;
             }
-            try (Transaction transaction = Transaction.openRoot()) {
-                if (items.extract(slot, stored, 1, transaction) != 1) {
-                    continue;
-                }
-                transaction.commit();
+            ItemStack stored = items.extractItem(slot, 1, false);
+            if (stored.isEmpty()) {
+                continue;
             }
-            ItemStack diyNull = toNull(server, stored.toStack());
-            try (Transaction transaction = Transaction.openRoot()) {
-                if (items.insert(slot, ItemResource.of(diyNull), 1, transaction) == 1) {
-                    transaction.commit();
-                    continue;
-                }
+            ItemStack left = items.insertItem(slot, toNull(server, stored), false);
+            if (!left.isEmpty()) {
+                Block.popResource(level, pos.above(), left);
             }
-            Block.popResource(level, pos.above(), diyNull);
         }
     }
 
@@ -292,7 +305,7 @@ public final class DiyForms {
             } else if (!player.isAlive() || !player.getInventory().add(diyNull)) {
                 player.drop(diyNull, false);
             }
-            player.sendOverlayMessage(Component.translatable("nullexpansion.diy.message.broke"));
+            player.displayClientMessage(Component.translatable("nullexpansion.diy.message.broke"), true);
         }
     }
 

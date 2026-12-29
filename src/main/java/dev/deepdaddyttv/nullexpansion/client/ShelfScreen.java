@@ -5,14 +5,14 @@ import dev.deepdaddyttv.nullexpansion.network.ModPayloads;
 import dev.deepdaddyttv.nullexpansion.shelf.ShelfMenu;
 import dev.deepdaddyttv.nullexpansion.shelf.ShelfView;
 import net.minecraft.client.gui.components.EditBox;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.input.MouseButtonEvent;
+import dev.deepdaddyttv.deepnullreforged.client.gui.GuiGraphicsExtractor;
+import dev.deepdaddyttv.deepnullreforged.client.gui.KeyEvent;
+import dev.deepdaddyttv.deepnullreforged.client.gui.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.client.network.ClientPacketDistributor;
+import dev.deepdaddyttv.deepnullreforged.client.gui.ClientPacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -197,7 +197,7 @@ abstract class ShelfScreen<T extends ShelfMenu> extends NullScreen<T> {
             int index = scrollRow * columns + i;
             if (index < views.size()) {
                 ItemStack stack = views.get(index).item();
-                graphics.item(stack, cell.x() + inset, cell.y() + inset, i);
+                graphics.item(stack, cell.x() + inset, cell.y() + inset);
                 graphics.itemDecorations(font, stack, cell.x() + inset, cell.y() + inset);
             }
         }
@@ -308,7 +308,7 @@ abstract class ShelfScreen<T extends ShelfMenu> extends NullScreen<T> {
             if (event.isEscape() || event.isConfirmation()) {
                 setFocused(null);
             } else {
-                searchBox.keyPressed(event);
+                searchBox.keyPressed(event.key(), event.scancode(), event.modifiers());
             }
             // Typing a search must not close the screen.
             return true;

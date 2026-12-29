@@ -7,9 +7,15 @@
     "aba"
   ],
   "key": {
-    "a": "minecraft:shulker_shell",
-    "b": "deepnullreforged:deep_null_panel_5",
-    "c": "minecraft:barrel"
+    "a": {
+      "item": "minecraft:shulker_shell"
+    },
+    "b": {
+      "item": "deepnullreforged:deep_null_panel_5"
+    },
+    "c": {
+      "item": "minecraft:barrel"
+    }
   },
   "result": {
     "id": "nullexpansion:depot_null_5",

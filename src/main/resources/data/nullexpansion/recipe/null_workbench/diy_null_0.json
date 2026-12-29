@@ -2,15 +2,21 @@
   "type": "deepnullreforged:null_workbench",
   "ingredients": [
     {
-      "ingredient": "deepnullreforged:deep_null_0",
+      "ingredient": {
+        "item": "deepnullreforged:deep_null_0"
+      },
       "count": 1
     },
     {
-      "ingredient": "minecraft:smithing_table",
+      "ingredient": {
+        "item": "minecraft:smithing_table"
+      },
       "count": 1
     },
     {
-      "ingredient": "minecraft:copper_ingot",
+      "ingredient": {
+        "item": "minecraft:copper_ingot"
+      },
       "count": 4
     }
   ],

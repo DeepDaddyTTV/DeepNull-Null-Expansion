@@ -7,9 +7,15 @@
     "aba"
   ],
   "key": {
-    "a": "minecraft:blaze_powder",
-    "b": "deepnullreforged:deep_null_panel_3",
-    "c": "nullexpansion:drink_null_2"
+    "a": {
+      "item": "minecraft:blaze_powder"
+    },
+    "b": {
+      "item": "deepnullreforged:deep_null_panel_3"
+    },
+    "c": {
+      "item": "nullexpansion:drink_null_2"
+    }
   },
   "result": {
     "id": "nullexpansion:drink_null_3",

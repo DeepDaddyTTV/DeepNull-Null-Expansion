@@ -8,7 +8,7 @@ import dev.deepdaddyttv.nullexpansion.upgrade.NullUpgrade;
 import dev.deepdaddyttv.nullexpansion.upgrade.Upgrades;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
@@ -104,12 +104,12 @@ public final class DexVault {
         }
     }
 
-    public boolean holdsType(Identifier type) {
+    public boolean holdsType(ResourceLocation type) {
         return mobs.stream().anyMatch(mob -> mob.typeId().equals(type));
     }
 
     /** How many more of this kind fit. */
-    public int room(DeepNullTier tier, Identifier type, CompoundTag data) {
+    public int room(DeepNullTier tier, ResourceLocation type, CompoundTag data) {
         for (StoredMob mob : mobs) {
             if (mob.isKind(type, data)) {
                 return Math.max(0, tier.perSlotCapacity() - mob.count());
@@ -118,12 +118,12 @@ public final class DexVault {
         return mobs.size() < tier.slotCount() ? tier.perSlotCapacity() : 0;
     }
 
-    int countOf(Identifier type, CompoundTag data) {
+    int countOf(ResourceLocation type, CompoundTag data) {
         return mobs.stream().filter(mob -> mob.isKind(type, data)).mapToInt(StoredMob::count).sum();
     }
 
     /** Adds mobs of a kind that {@link #room} has room for. */
-    public StoredMob add(Identifier type, CompoundTag data, int count) {
+    public StoredMob add(ResourceLocation type, CompoundTag data, int count) {
         revision++;
         for (StoredMob mob : mobs) {
             if (mob.isKind(type, data)) {

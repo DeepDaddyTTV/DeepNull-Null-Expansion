@@ -7,9 +7,15 @@
     "aba"
   ],
   "key": {
-    "a": "minecraft:note_block",
-    "b": "deepnullreforged:deep_null_panel_1",
-    "c": "nullexpansion:disc_null_0"
+    "a": {
+      "item": "minecraft:note_block"
+    },
+    "b": {
+      "item": "deepnullreforged:deep_null_panel_1"
+    },
+    "c": {
+      "item": "nullexpansion:disc_null_0"
+    }
   },
   "result": {
     "id": "nullexpansion:disc_null_1",

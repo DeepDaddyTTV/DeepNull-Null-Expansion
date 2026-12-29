@@ -81,7 +81,7 @@ public final class BuildCodes {
     public static Named read(String text) throws BadCode {
         String code = text.strip();
         try {
-            CompoundTag old = code.startsWith("{") && code.contains("posIntArray") ? TagParser.parseCompoundFully(code) : null;
+            CompoundTag old = code.startsWith("{") && code.contains("posIntArray") ? TagParser.parseTag(code) : null;
             if (old != null) {
                 return new Named("", read1_12(old));
             }
@@ -91,7 +91,7 @@ public final class BuildCodes {
             }
             JsonObject json = parsed.getAsJsonObject();
             if (json.has("statePosArrayList")) {
-                return new Named(string(json.get("name")), readTag(TagParser.parseCompoundFully(json.get("statePosArrayList").getAsString())));
+                return new Named(string(json.get("name")), readTag(TagParser.parseTag(json.get("statePosArrayList").getAsString())));
             }
             JsonObject header = json.getAsJsonObject("header");
             byte[] body = Base64.getMimeDecoder().decode(json.get("body").getAsString());
@@ -111,8 +111,8 @@ public final class BuildCodes {
         BlockPos start = readPos(tag, "startpos");
         BlockPos end = readPos(tag, "endpos");
         Build.Builder builder = builder(size(start, end));
-        List<BuildBlock> states = readStates(tag.getListOrEmpty("blockstatemap"));
-        int[] cells = tag.getIntArray("statelist").orElseThrow(() -> new BadCode(null));
+        List<BuildBlock> states = readStates(tag.getList("blockstatemap", Tag.TAG_COMPOUND));
+        int[] cells = ints(tag, "statelist");
         if (states.isEmpty() || cells.length != builder.volume()) {
             throw new BadCode(null);
         }
@@ -125,7 +125,7 @@ public final class BuildCodes {
     private static List<BuildBlock> readStates(ListTag list) {
         List<BuildBlock> states = new ArrayList<>();
         for (int index = 0; index < list.size(); index++) {
-            states.add(BuildBlock.read(list.getCompoundOrEmpty(index), false));
+            states.add(BuildBlock.read(list.getCompound(index), false));
         }
         return states;
     }
@@ -135,13 +135,13 @@ public final class BuildCodes {
         BlockPos start = new BlockPos(box.get("min_x").getAsInt(), box.get("min_y").getAsInt(), box.get("min_z").getAsInt());
         BlockPos end = new BlockPos(box.get("max_x").getAsInt(), box.get("max_y").getAsInt(), box.get("max_z").getAsInt());
         Build.Builder builder = builder(size(start, end));
-        ListTag data = tag.getListOrEmpty("data");
+        ListTag data = tag.getList("data", Tag.TAG_COMPOUND);
         List<BuildBlock> states = new ArrayList<>();
         for (int index = 0; index < data.size(); index++) {
-            states.add(BuildBlock.read(data.getCompoundOrEmpty(index).getCompoundOrEmpty("state"), false));
+            states.add(BuildBlock.read(data.getCompound(index).getCompound("state"), false));
         }
-        for (Tag entry : tag.getListOrEmpty("pos")) {
-            long packed = ((LongTag) entry).longValue();
+        for (Tag entry : tag.getList("pos", Tag.TAG_LONG)) {
+            long packed = ((LongTag) entry).getAsLong();
             int state = (int) (packed >> 40 & 0xFFFFFF);
             if (state < states.size()) {
                 // The positions count from the lowest corner, except in codes whose box doesn't start at 0.
@@ -157,13 +157,13 @@ public final class BuildCodes {
         BlockPos end = readPos(tag, "endPos");
         Build.Builder builder = builder(size(start, end));
         Map<Integer, BuildBlock> states = new HashMap<>();
-        ListTag saved = tag.getListOrEmpty("mapIntState");
+        ListTag saved = tag.getList("mapIntState", Tag.TAG_COMPOUND);
         for (int index = 0; index < saved.size(); index++) {
-            CompoundTag entry = saved.getCompoundOrEmpty(index);
-            states.put(entry.getIntOr("mapSlot", 0), BuildBlock.read(entry.getCompoundOrEmpty("mapState"), true));
+            CompoundTag entry = saved.getCompound(index);
+            states.put(entry.getInt("mapSlot"), BuildBlock.read(entry.getCompound("mapState"), true));
         }
-        int[] positions = tag.getIntArray("posIntArray").orElseThrow(() -> new BadCode(null));
-        int[] blocks = tag.getIntArray("stateIntArray").orElseThrow(() -> new BadCode(null));
+        int[] positions = ints(tag, "posIntArray");
+        int[] blocks = ints(tag, "stateIntArray");
         int cornerX = Math.min(0, end.getX() - start.getX());
         int cornerY = Math.min(0, end.getY() - start.getY());
         int cornerZ = Math.min(0, end.getZ() - start.getZ());
@@ -186,6 +186,13 @@ public final class BuildCodes {
         return new Build.Builder(size);
     }
 
+    private static int[] ints(CompoundTag tag, String name) throws BadCode {
+        if (!tag.contains(name, Tag.TAG_INT_ARRAY)) {
+            throw new BadCode(null);
+        }
+        return tag.getIntArray(name);
+    }
+
     private static CompoundTag writePos(Vec3i pos) {
         CompoundTag tag = new CompoundTag();
         tag.putInt("X", pos.getX());
@@ -195,7 +202,10 @@ public final class BuildCodes {
     }
 
     private static BlockPos readPos(CompoundTag tag, String name) throws BadCode {
-        CompoundTag pos = tag.getCompound(name).orElseThrow(() -> new BadCode(null));
-        return new BlockPos(pos.getIntOr("X", 0), pos.getIntOr("Y", 0), pos.getIntOr("Z", 0));
+        if (!tag.contains(name, Tag.TAG_COMPOUND)) {
+            throw new BadCode(null);
+        }
+        CompoundTag pos = tag.getCompound(name);
+        return new BlockPos(pos.getInt("X"), pos.getInt("Y"), pos.getInt("Z"));
     }
 }

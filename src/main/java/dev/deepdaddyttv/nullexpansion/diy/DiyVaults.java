@@ -1,11 +1,10 @@
 package dev.deepdaddyttv.nullexpansion.diy;
 
+import dev.deepdaddyttv.nullexpansion.compat.WorldData;
 import dev.deepdaddyttv.nullexpansion.NullExpansion;
 import dev.deepdaddyttv.nullexpansion.registry.ModComponents;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.saveddata.SavedData;
-import net.minecraft.world.level.saveddata.SavedDataType;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.HashMap;
@@ -14,21 +13,26 @@ import java.util.Map;
 import java.util.UUID;
 
 /** The world's DIYNull contents, by ID. */
-public final class DiyVaults extends SavedData {
-    public static final SavedDataType<DiyVaults> TYPE = new SavedDataType<>(
-            NullExpansion.id("diy_vaults"),
+public final class DiyVaults extends WorldData<DiyVaults> {
+    public static final Type<DiyVaults> TYPE = new Type<>(
+            NullExpansion.MODID + "_diy_vaults",
             () -> new DiyVaults(List.of()),
             DiyVault.CODEC.listOf().fieldOf("vaults").codec().xmap(DiyVaults::new, data -> List.copyOf(data.vaults.values()))
     );
 
     private final Map<UUID, DiyVault> vaults = new HashMap<>();
 
+    @Override
+    protected Type<DiyVaults> type() {
+        return TYPE;
+    }
+
     private DiyVaults(List<DiyVault> saved) {
         saved.forEach(vault -> vaults.put(vault.id(), vault));
     }
 
     public static DiyVaults get(MinecraftServer server) {
-        return server.overworld().getDataStorage().computeIfAbsent(TYPE);
+        return TYPE.get(server);
     }
 
     /** The vault behind a DIYNull, made on first use. Null when the stack isn't a DIYNull. */

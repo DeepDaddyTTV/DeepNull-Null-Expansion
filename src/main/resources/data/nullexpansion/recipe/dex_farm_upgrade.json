@@ -7,10 +7,18 @@
     "dhd"
   ],
   "key": {
-    "d": "minecraft:diamond_block",
-    "s": "minecraft:netherite_sword",
-    "h": "minecraft:hopper",
-    "c": "deepnullreforged:upgrade_core"
+    "d": {
+      "item": "minecraft:diamond_block"
+    },
+    "s": {
+      "item": "minecraft:netherite_sword"
+    },
+    "h": {
+      "item": "minecraft:hopper"
+    },
+    "c": {
+      "item": "deepnullreforged:upgrade_core"
+    }
   },
   "result": {
     "id": "nullexpansion:dex_farm_upgrade",

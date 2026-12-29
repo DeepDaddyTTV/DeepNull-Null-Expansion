@@ -13,14 +13,14 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 
-import java.util.function.Consumer;
+import java.util.List;
 
 /** Copies the blocks between two corners. A filled one goes in a DraftNull. */
 public class BlueprintItem extends Item {
@@ -47,27 +47,27 @@ public class BlueprintItem extends Item {
     }
 
     private static void mark(ServerPlayer player, ItemStack stack, BlockPos pos) {
-        ServerLevel level = player.level();
+        ServerLevel level = player.serverLevel();
         GlobalPos first = stack.get(ModComponents.BLUEPRINT_CORNER.get());
         if (first == null || first.dimension() != level.dimension()) {
             stack.set(ModComponents.BLUEPRINT_CORNER.get(), GlobalPos.of(level.dimension(), pos.immutable()));
-            player.sendOverlayMessage(Component.translatable("nullexpansion.blueprint.message.corner"));
+            player.displayClientMessage(Component.translatable("nullexpansion.blueprint.message.corner"), true);
             return;
         }
         BlockPos corner = BlockPos.min(first.pos(), pos);
         Vec3i size = BlockPos.max(first.pos(), pos).subtract(corner).offset(1, 1, 1);
         int largest = DraftNullItem.largestSize();
         if (size.getX() > Build.MAX_SIDE || size.getY() > Build.MAX_SIDE || size.getZ() > Build.MAX_SIDE || Build.volume(size) > largest) {
-            player.sendOverlayMessage(DraftNullItem.tooLarge(size, largest));
+            player.displayClientMessage(DraftNullItem.tooLarge(size, largest), true);
             return;
         }
         if (!level.hasChunksAt(corner, BlockPos.max(first.pos(), pos))) {
-            player.sendOverlayMessage(Component.translatable("nullexpansion.blueprint.message.too_far"));
+            player.displayClientMessage(Component.translatable("nullexpansion.blueprint.message.too_far"), true);
             return;
         }
         Build build = Build.copy(level, corner, size);
         if (build.blocks() == 0) {
-            player.sendOverlayMessage(Component.translatable("nullexpansion.blueprint.message.nothing"));
+            player.displayClientMessage(Component.translatable("nullexpansion.blueprint.message.nothing"), true);
             return;
         }
         Component name = stack.get(DataComponents.CUSTOM_NAME);
@@ -80,12 +80,18 @@ public class BlueprintItem extends Item {
         } else {
             player.getInventory().placeItemBackInInventory(filled);
         }
-        player.sendOverlayMessage(Component.translatable("nullexpansion.blueprint.message.copied", String.format("%,d", build.blocks()), BuildRef.sizeText(size)));
+        player.displayClientMessage(Component.translatable("nullexpansion.blueprint.message.copied", String.format("%,d", build.blocks()), BuildRef.sizeText(size)), true);
     }
 
     /** Crouching clears the marked corner, or the copied build. */
     @Override
-    public InteractionResult use(Level level, Player user, InteractionHand hand) {
+    public InteractionResultHolder<ItemStack> use(Level level, Player user, InteractionHand hand) {
+        // The hand is asked afterwards, since the click can change what it holds.
+        InteractionResult result = click(level, user, hand);
+        return new InteractionResultHolder<>(result, user.getItemInHand(hand));
+    }
+
+    private InteractionResult click(Level level, Player user, InteractionHand hand) {
         ItemStack stack = user.getItemInHand(hand);
         if (!user.isShiftKeyDown() || !stack.has(ModComponents.BLUEPRINT.get()) && !stack.has(ModComponents.BLUEPRINT_CORNER.get())) {
             return InteractionResult.PASS;
@@ -93,23 +99,23 @@ public class BlueprintItem extends Item {
         if (user instanceof ServerPlayer player) {
             stack.remove(ModComponents.BLUEPRINT.get());
             stack.remove(ModComponents.BLUEPRINT_CORNER.get());
-            player.sendOverlayMessage(Component.translatable("nullexpansion.blueprint.message.cleared"));
+            player.displayClientMessage(Component.translatable("nullexpansion.blueprint.message.cleared"), true);
         }
         return InteractionResult.SUCCESS;
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> builder, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> builder, TooltipFlag flag) {
         BuildRef build = stack.get(ModComponents.BLUEPRINT.get());
         if (build == null) {
-            builder.accept(Component.translatable("nullexpansion.blueprint.tooltip.empty").withStyle(ChatFormatting.GRAY));
+            builder.add(Component.translatable("nullexpansion.blueprint.tooltip.empty").withStyle(ChatFormatting.GRAY));
             return;
         }
         if (!build.name().isEmpty()) {
-            builder.accept(Component.literal(build.name()).withStyle(ChatFormatting.GRAY));
+            builder.add(Component.literal(build.name()).withStyle(ChatFormatting.GRAY));
         }
-        builder.accept(Component.translatable("nullexpansion.draft.size", build.sizeText(), String.format("%,d", build.blocks())).withStyle(ChatFormatting.GRAY));
-        builder.accept(Component.translatable("nullexpansion.blueprint.tooltip.filled").withStyle(ChatFormatting.DARK_GRAY));
-        builder.accept(Component.translatable("nullexpansion.blueprint.tooltip.clear").withStyle(ChatFormatting.DARK_GRAY));
+        builder.add(Component.translatable("nullexpansion.draft.size", build.sizeText(), String.format("%,d", build.blocks())).withStyle(ChatFormatting.GRAY));
+        builder.add(Component.translatable("nullexpansion.blueprint.tooltip.filled").withStyle(ChatFormatting.DARK_GRAY));
+        builder.add(Component.translatable("nullexpansion.blueprint.tooltip.clear").withStyle(ChatFormatting.DARK_GRAY));
     }
 }

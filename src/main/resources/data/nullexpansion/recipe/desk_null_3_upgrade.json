@@ -7,9 +7,15 @@
     "aba"
   ],
   "key": {
-    "a": "minecraft:bookshelf",
-    "b": "deepnullreforged:deep_null_panel_3",
-    "c": "nullexpansion:desk_null_2"
+    "a": {
+      "item": "minecraft:bookshelf"
+    },
+    "b": {
+      "item": "deepnullreforged:deep_null_panel_3"
+    },
+    "c": {
+      "item": "nullexpansion:desk_null_2"
+    }
   },
   "result": {
     "id": "nullexpansion:desk_null_3",

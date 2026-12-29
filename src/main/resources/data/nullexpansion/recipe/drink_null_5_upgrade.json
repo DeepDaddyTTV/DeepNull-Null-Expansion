@@ -7,9 +7,15 @@
     "aba"
   ],
   "key": {
-    "a": "minecraft:dragon_breath",
-    "b": "deepnullreforged:deep_null_panel_5",
-    "c": "nullexpansion:drink_null_4"
+    "a": {
+      "item": "minecraft:dragon_breath"
+    },
+    "b": {
+      "item": "deepnullreforged:deep_null_panel_5"
+    },
+    "c": {
+      "item": "nullexpansion:drink_null_4"
+    }
   },
   "result": {
     "id": "nullexpansion:drink_null_5",

@@ -7,10 +7,18 @@
     "wsw"
   ],
   "key": {
-    "w": "#minecraft:wool",
-    "s": "minecraft:shears",
-    "i": "minecraft:iron_ingot",
-    "c": "deepnullreforged:upgrade_core"
+    "w": {
+      "tag": "minecraft:wool"
+    },
+    "s": {
+      "item": "minecraft:shears"
+    },
+    "i": {
+      "item": "minecraft:iron_ingot"
+    },
+    "c": {
+      "item": "deepnullreforged:upgrade_core"
+    }
   },
   "result": {
     "id": "nullexpansion:dex_shear_upgrade",

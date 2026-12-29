@@ -7,9 +7,15 @@
     "aba"
   ],
   "key": {
-    "a": "minecraft:gold_block",
-    "b": "deepnullreforged:deep_null_panel_3",
-    "c": "minecraft:armor_stand"
+    "a": {
+      "item": "minecraft:gold_block"
+    },
+    "b": {
+      "item": "deepnullreforged:deep_null_panel_3"
+    },
+    "c": {
+      "item": "minecraft:armor_stand"
+    }
   },
   "result": {
     "id": "nullexpansion:drip_null_3",
