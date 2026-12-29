@@ -23,9 +23,11 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.WeakHashMap;
 
 /** The Auto-Brew Upgrade: brews one potion in a dock, from the ingredients in the Nulls around it. */
 public final class Brewing {
@@ -40,14 +42,17 @@ public final class Brewing {
     public record Step(ItemStack ingredient, ItemStack result) {
     }
 
-    /** How to brew everything that starts with a Water Bottle. Worked out once for each set of brewing recipes. */
+    /**
+     * How to brew everything that starts with a Water Bottle. In singleplayer the game and the screen each have their own
+     * recipes, so there is one of these for each, for as long as the recipes are in use.
+     */
+    private static final Map<PotionBrewing, Book> BOOKS = Collections.synchronizedMap(new WeakHashMap<>());
+
     private static final class Book {
-        private final PotionBrewing brewing;
         /** For each potion, the potion before it and the ingredient, by the shortest way. */
         private final Map<ItemResource, Map.Entry<ItemResource, ItemStack>> steps = new LinkedHashMap<>();
 
         private Book(PotionBrewing brewing) {
-            this.brewing = brewing;
             List<ItemStack> ingredients = new ArrayList<>();
             for (Item item : BuiltInRegistries.ITEM) {
                 ItemStack stack = new ItemStack(item);
@@ -71,8 +76,6 @@ public final class Brewing {
         }
     }
 
-    private static @Nullable Book book;
-
     private Brewing() {
     }
 
@@ -81,10 +84,7 @@ public final class Brewing {
     }
 
     private static Book book(PotionBrewing brewing) {
-        if (book == null || book.brewing != brewing) {
-            book = new Book(brewing);
-        }
-        return book;
+        return BOOKS.computeIfAbsent(brewing, Book::new);
     }
 
     /** Every potion that can be brewed from a Water Bottle, simple ones first. */
