@@ -11,7 +11,7 @@ import org.spongepowered.asm.mixin.Mixin;
 /** The figure on a DripNull's screen stands in for the player, so it needs no name above it. */
 @Mixin(EntityRenderer.class)
 abstract class EntityRendererMixin {
-    @ModifyExpressionValue(method = "extractRenderState", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/entity/EntityRenderer;shouldShowName(Lnet/minecraft/world/entity/Entity;D)Z"))
+    @ModifyExpressionValue(method = "extractNameTags(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/client/renderer/entity/state/EntityRenderState;FDD)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/entity/EntityRenderer;shouldShowName(Lnet/minecraft/world/entity/Entity;D)Z"))
     private boolean nullexpansion$hideName(boolean shown, @Local(argsOnly = true) Entity entity) {
         return shown && !NullExpansionClient.isFigure(entity);
     }

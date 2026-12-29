@@ -69,7 +69,7 @@ public final class DiyNullClient {
 
     private static void drawStrip(GuiGraphicsExtractor graphics, DeltaTracker delta) {
         Minecraft minecraft = Minecraft.getInstance();
-        if (stripTools.isEmpty() || Util.getMillis() > stripUntil || minecraft.player == null || minecraft.options.hideGui
+        if (stripTools.isEmpty() || Util.getMillis() > stripUntil || minecraft.player == null || minecraft.gui.hud.isHidden()
                 || !(minecraft.player.getMainHandItem().getItem() instanceof DiyNullItem diyNull)) {
             return;
         }

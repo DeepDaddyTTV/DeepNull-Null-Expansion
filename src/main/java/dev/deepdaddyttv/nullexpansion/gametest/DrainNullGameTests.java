@@ -36,6 +36,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
 import java.util.Optional;
@@ -314,7 +315,7 @@ final class DrainNullGameTests {
     static void theDockSidesCanBeSet(GameTestHelper helper) {
         var dock = dock(helper, new BlockPos(1, 1, 1), drain(DeepNullTier.REDSTONE, 5));
         ServerPlayer player = SharedGameTests.player(helper, "Sides");
-        player.snapTo(dock.getBlockPos().getCenter());
+        player.snapTo(Vec3.atCenterOf(dock.getBlockPos()));
         ((DrainNullItem) dock.getStoredDeepNull().getItem()).openDocked(player, dock, null);
         DrainMenu menu = (DrainMenu) player.containerMenu;
         DockSideMode before = dock.getSideMode(DockFace.TOP);

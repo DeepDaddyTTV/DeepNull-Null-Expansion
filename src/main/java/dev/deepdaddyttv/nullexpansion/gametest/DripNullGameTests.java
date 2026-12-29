@@ -31,6 +31,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.MenuProvider;
 import net.fabricmc.fabric.api.entity.FakePlayer;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
 import java.util.OptionalInt;
@@ -52,7 +53,7 @@ final class DripNullGameTests {
                 return OptionalInt.of(1);
             }
         };
-        player.setPos(helper.absolutePos(new BlockPos(1, 1, 1)).getBottomCenter());
+        player.setPos(Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(1, 1, 1))));
         return player;
     }
 

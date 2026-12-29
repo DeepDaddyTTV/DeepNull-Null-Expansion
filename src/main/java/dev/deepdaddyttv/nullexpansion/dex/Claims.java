@@ -62,7 +62,7 @@ public final class Claims {
         asking.setItemInHand(InteractionHand.MAIN_HAND, held);
         try {
             return level.mayInteract(asking, pos) && UseBlockCallback.EVENT.invoker().interact(asking, level, InteractionHand.MAIN_HAND,
-                    new BlockHitResult(pos.getCenter(), Direction.UP, pos, false)) != InteractionResult.FAIL;
+                    new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false)) != InteractionResult.FAIL;
         } finally {
             asking.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         }

@@ -56,6 +56,7 @@ import net.minecraft.world.level.block.state.properties.RedstoneSide;
 import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraft.world.level.block.state.properties.WallSide;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -159,7 +160,7 @@ final class DraftNullGameTests {
         ServerPlayer player = holding(helper, new ItemStack(ModItems.BLUEPRINT.get(), 3));
         for (BlockPos pos : new BlockPos[]{corner.offset(2, 1, 1), corner}) {
             player.gameMode.useItemOn(player, helper.getLevel(), player.getMainHandItem(), InteractionHand.MAIN_HAND,
-                    new BlockHitResult(helper.absolutePos(pos).getCenter(), Direction.UP, helper.absolutePos(pos), false));
+                    new BlockHitResult(Vec3.atCenterOf(helper.absolutePos(pos)), Direction.UP, helper.absolutePos(pos), false));
         }
         helper.assertTrue(player.containerMenu == player.inventoryMenu, "The chest stays closed");
         ItemStack filled = player.getInventory().getNonEquipmentItems().stream().filter(stack -> stack.has(ModComponents.BLUEPRINT.get())).findFirst().orElse(ItemStack.EMPTY);
@@ -442,7 +443,7 @@ final class DraftNullGameTests {
     }
 
     static void nothingStaysInUse(GameTestHelper helper) {
-        BlockState bed = Blocks.BLUE_BED.defaultBlockState().setValue(BlockStateProperties.OCCUPIED, true);
+        BlockState bed = Blocks.BED.blue().defaultBlockState().setValue(BlockStateProperties.OCCUPIED, true);
         helper.assertFalse(BuildRules.placed(bed).getValue(BlockStateProperties.OCCUPIED), "Nobody sleeps in the new bed");
         helper.assertFalse(BuildRules.placed(Blocks.STONE_BUTTON.defaultBlockState().setValue(BlockStateProperties.POWERED, true)).getValue(BlockStateProperties.POWERED), "The button isn't pressed");
         helper.assertTrue(BuildRules.placed(Blocks.LEVER.defaultBlockState().setValue(BlockStateProperties.POWERED, true)).getValue(BlockStateProperties.POWERED), "A lever stays on");
@@ -459,7 +460,7 @@ final class DraftNullGameTests {
         });
         ServerPlayer player = holding(helper, draft(DeepNullTier.IRON));
         store(helper, player.getMainHandItem(), "Room", build);
-        for (Item item : new Item[]{Items.BLUE_BED, Items.REDSTONE_LAMP, Items.REDSTONE, Items.IRON_DOOR}) {
+        for (Item item : new Item[]{Items.BED.blue(), Items.REDSTONE_LAMP, Items.REDSTONE, Items.IRON_DOOR}) {
             player.getInventory().add(new ItemStack(item));
         }
         for (BlockPos floor : BlockPos.betweenClosed(1, 0, 1, 4, 0, 2)) {
@@ -469,7 +470,7 @@ final class DraftNullGameTests {
         rightClick(helper, player);
         helper.succeedWhen(() -> {
             helper.assertFalse(DraftPlacing.isPlacing(player), "Done");
-            helper.assertBlockPresent(Blocks.BLUE_BED, new BlockPos(1, 1, 2));
+            helper.assertBlockPresent(Blocks.BED.blue(), new BlockPos(1, 1, 2));
             helper.assertBlockPresent(Blocks.REDSTONE_LAMP, new BlockPos(2, 1, 2));
             helper.assertBlockPresent(Blocks.REDSTONE_WIRE, new BlockPos(3, 1, 2));
             helper.assertBlockPresent(Blocks.IRON_DOOR, new BlockPos(4, 1, 2));
@@ -717,7 +718,7 @@ final class DraftNullGameTests {
         ServerPlayer first = SharedGameTests.player(helper, "First");
         ServerPlayer second = SharedGameTests.player(helper, "Second");
         for (ServerPlayer player : List.of(first, second)) {
-            player.snapTo(dock.getBlockPos().getCenter());
+            player.snapTo(Vec3.atCenterOf(dock.getBlockPos()));
             DraftMenu.open(player, new NullPlace.Docked(dock, null));
             menu(player).broadcastChanges();
         }

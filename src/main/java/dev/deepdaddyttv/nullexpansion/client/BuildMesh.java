@@ -4,6 +4,7 @@ import com.mojang.blaze3d.buffers.GpuBuffer;
 import com.mojang.blaze3d.buffers.GpuBufferSlice;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.pipeline.RenderTarget;
+import com.mojang.blaze3d.PrimitiveTopology;
 import com.mojang.blaze3d.systems.RenderPass;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.textures.FilterMode;
@@ -13,7 +14,6 @@ import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.blaze3d.vertex.VertexFormat;
 import dev.deepdaddyttv.nullexpansion.NullExpansion;
 import dev.deepdaddyttv.nullexpansion.draft.Build;
 import dev.deepdaddyttv.nullexpansion.draft.BuildBlock;
@@ -40,16 +40,15 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
-import org.joml.Matrix4fc;
 import org.joml.Vector3f;
-import org.joml.Vector4fc;
+import org.joml.Vector4f;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.OptionalDouble;
-import java.util.OptionalInt;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 
@@ -66,7 +65,7 @@ final class BuildMesh {
     /** One layer's corners on their way to the graphics card. */
     private static final class Pending {
         private final ByteBufferBuilder bytes = new ByteBufferBuilder(1 << 16);
-        private final BufferBuilder vertices = new BufferBuilder(bytes, VertexFormat.Mode.QUADS, DefaultVertexFormat.BLOCK);
+        private final BufferBuilder vertices = new BufferBuilder(bytes, PrimitiveTopology.QUADS, DefaultVertexFormat.BLOCK);
 
         private @Nullable Layer upload() {
             try (bytes; MeshData mesh = vertices.build()) {
@@ -239,33 +238,33 @@ final class BuildMesh {
     // ---- drawing ----
 
     /** Draws the solid blocks, then the see-through ones, into the current target. */
-    void draw(RenderPipeline solidPipeline, RenderPipeline translucentPipeline, Matrix4fc modelView, Vector4fc color) {
+    void draw(RenderPipeline solidPipeline, RenderPipeline translucentPipeline, Matrix4f modelView, Vector4f color) {
         draw(solid, solidPipeline, modelView, color);
         draw(translucent, translucentPipeline, modelView, color);
     }
 
-    private static void draw(@Nullable Layer layer, RenderPipeline pipeline, Matrix4fc modelView, Vector4fc color) {
+    private static void draw(@Nullable Layer layer, RenderPipeline pipeline, Matrix4f modelView, Vector4f color) {
         if (layer == null) {
             return;
         }
         Minecraft minecraft = Minecraft.getInstance();
-        RenderTarget target = minecraft.getMainRenderTarget();
+        RenderTarget target = minecraft.gameRenderer.mainRenderTarget();
         GpuTextureView colorTexture = RenderSystem.outputColorTextureOverride != null ? RenderSystem.outputColorTextureOverride : target.getColorTextureView();
         GpuTextureView depthTexture = RenderSystem.outputDepthTextureOverride != null ? RenderSystem.outputDepthTextureOverride : target.getDepthTextureView();
         GpuBufferSlice transforms = RenderSystem.getDynamicUniforms().writeTransform(modelView, color, new Vector3f(), new Matrix4f());
-        RenderSystem.AutoStorageIndexBuffer indices = RenderSystem.getSequentialBuffer(VertexFormat.Mode.QUADS);
+        RenderSystem.AutoStorageIndexBuffer indices = RenderSystem.getSequentialBuffer(PrimitiveTopology.QUADS);
         GpuBuffer indexBuffer = indices.getBuffer(layer.indices);
         try (RenderPass pass = RenderSystem.getDevice().createCommandEncoder()
-                .createRenderPass(() -> "DraftNull build", colorTexture, OptionalInt.empty(), depthTexture, OptionalDouble.empty())) {
+                .createRenderPass(() -> "DraftNull build", colorTexture, Optional.empty(), depthTexture, OptionalDouble.empty())) {
             pass.setPipeline(pipeline);
             RenderSystem.bindDefaultUniforms(pass);
             pass.setUniform("DynamicTransforms", transforms);
-            pass.setVertexBuffer(0, layer.vertices);
+            pass.setVertexBuffer(0, layer.vertices.slice());
             pass.bindTexture("Sampler0", minecraft.getTextureManager().getTexture(TextureAtlas.LOCATION_BLOCKS).getTextureView(),
                     RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST, true));
             pass.bindTexture("Sampler2", minecraft.gameRenderer.lightmap(), RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR));
             pass.setIndexBuffer(indexBuffer, indices.type());
-            pass.drawIndexed(0, 0, layer.indices, 1);
+            pass.drawIndexed(layer.indices, 1, 0, 0, 0);
         }
     }
 }

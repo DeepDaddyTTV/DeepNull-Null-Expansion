@@ -81,7 +81,7 @@ final class SharedGameTests {
                 return OptionalInt.of(1);
             }
         };
-        player.setPos(helper.absolutePos(new BlockPos(1, 1, 1)).getBottomCenter());
+        player.setPos(Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(1, 1, 1))));
         return player;
     }
 
@@ -257,7 +257,7 @@ final class SharedGameTests {
                 ServerPlayer two = player(helper, "Two");
                 for (ServerPlayer player : List.of(one, two)) {
                     player.gameMode.useItemOn(player, helper.getLevel(), ItemStack.EMPTY, InteractionHand.MAIN_HAND,
-                            new BlockHitResult(dock.getBlockPos().getCenter(), Direction.UP, dock.getBlockPos(), false));
+                            new BlockHitResult(Vec3.atCenterOf(dock.getBlockPos()), Direction.UP, dock.getBlockPos(), false));
                 }
                 String name = nulls.get(tier).getId().getPath();
                 one.containerMenu.setCarried(new ItemStack(item));

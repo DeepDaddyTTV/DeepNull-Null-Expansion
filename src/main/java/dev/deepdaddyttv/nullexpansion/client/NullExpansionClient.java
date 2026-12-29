@@ -76,7 +76,7 @@ public final class NullExpansionClient implements ClientModInitializer {
     /** Shift+Scroll with one of this mod's Nulls in the main hand. True when it was used. */
     public static boolean scroll(double amount) {
         Minecraft minecraft = Minecraft.getInstance();
-        if (minecraft.player == null || minecraft.screen != null || !minecraft.player.isShiftKeyDown() || amount == 0.0D
+        if (minecraft.player == null || minecraft.gui.screen() != null || !minecraft.player.isShiftKeyDown() || amount == 0.0D
                 || !DeepNullConfig.isShiftScrollSelectionEnabled()
                 || !scrolls(minecraft.player.getMainHandItem().getItem())) {
             return false;

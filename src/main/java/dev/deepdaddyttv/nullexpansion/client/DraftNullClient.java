@@ -62,7 +62,7 @@ final class DraftNullClient {
 
     static void register() {
         KeyMappingHelper.registerKeyMapping(MENU_KEY);
-        PictureInPictureRendererRegistry.register(context -> new BuildPicture.Renderer(context.bufferSource()));
+        PictureInPictureRendererRegistry.register(context -> new BuildPicture.Renderer());
         HudElementRegistry.attachElementAfter(VanillaHudElements.HELD_ITEM_TOOLTIP, NullExpansion.id("draft_preview"), DraftNullClient::drawTag);
         // Resource packs may have moved the block textures.
         InvalidateRenderStateCallback.EVENT.register(BuildMesh::clear);
@@ -143,12 +143,12 @@ final class DraftNullClient {
         }
         while (MENU_KEY.consumeClick()) {
             DraftLink link = heldLink();
-            if (minecraft.screen == null && link != null) {
+            if (minecraft.gui.screen() == null && link != null) {
                 if (link.placing().isEmpty()) {
                     act(DraftNullItem.Action.SHOW, 0);
                 }
                 if (link.builds() > 0) {
-                    minecraft.setScreen(new DraftHoldScreen());
+                    minecraft.gui.setScreen(new DraftHoldScreen());
                 }
             }
         }
@@ -214,7 +214,7 @@ final class DraftNullClient {
     private static void drawTag(GuiGraphicsExtractor graphics, DeltaTracker delta) {
         Minecraft minecraft = Minecraft.getInstance();
         DraftLink link = placing();
-        if (link == null || minecraft.options.hideGui || minecraft.screen instanceof DraftHoldScreen) {
+        if (link == null || minecraft.gui.hud.isHidden() || minecraft.gui.screen() instanceof DraftHoldScreen) {
             return;
         }
         boolean nowhere = DraftNullItem.corner(minecraft.player, link) == null;

@@ -25,6 +25,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.InteractionHand;
@@ -51,6 +52,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
 import java.util.OptionalInt;
@@ -89,7 +91,7 @@ final class DiyNullGameTests {
                 return OptionalInt.of(1);
             }
         };
-        player.setPos(helper.absolutePos(new BlockPos(1, 1, 1)).getBottomCenter());
+        player.setPos(Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(1, 1, 1))));
         return player;
     }
 
@@ -138,7 +140,7 @@ final class DiyNullGameTests {
         helper.assertTrue(holds(player, Items.IRON_AXE) && vault.tool(0).is(Items.IRON_PICKAXE), "A log swaps to the axe");
         pick(helper, player, Blocks.DIRT);
         helper.assertTrue(holds(player, Items.IRON_SHOVEL), "Dirt swaps to the shovel");
-        pick(helper, player, Blocks.WHITE_WOOL);
+        pick(helper, player, Blocks.WOOL.white());
         helper.assertTrue(holds(player, Items.SHEARS), "Wool swaps to the shears");
         pickAir(player);
         helper.assertTrue(holdsNull(player) && vault.toolCount() == 4, "The air turns it back with every tool stored");
@@ -169,8 +171,8 @@ final class DiyNullGameTests {
     static void withoutAMatchPickBlockIsNormal(GameTestHelper helper) {
         ServerPlayer player = player(helper);
         hold(helper, player, Items.IRON_PICKAXE);
-        player.getInventory().setItem(4, new ItemStack(Items.WHITE_WOOL));
-        pick(helper, player, Blocks.WHITE_WOOL);
+        player.getInventory().setItem(4, new ItemStack(Items.WOOL.white()));
+        pick(helper, player, Blocks.WOOL.white());
         helper.assertTrue(player.getInventory().getSelectedSlot() == 4, "Pick block selects the wool");
         helper.assertTrue(player.getInventory().getItem(0).getItem() instanceof DiyNullItem, "The DIYNull stays a Null");
         helper.succeed();
@@ -210,7 +212,7 @@ final class DiyNullGameTests {
         helper.assertTrue(ToolMatch.find(vault, Blocks.STONE.defaultBlockState()) == 1, "Stone gives the pickaxe");
         helper.assertTrue(ToolMatch.find(vault, Blocks.OAK_LOG.defaultBlockState()) == 2, "A log gives the axe");
         helper.assertTrue(ToolMatch.find(vault, Blocks.DIRT.defaultBlockState()) == 3, "Dirt gives the shovel");
-        helper.assertTrue(ToolMatch.find(vault, Blocks.WHITE_WOOL.defaultBlockState()) == 4, "Wool gives the shears");
+        helper.assertTrue(ToolMatch.find(vault, Blocks.WOOL.white().defaultBlockState()) == 4, "Wool gives the shears");
         helper.assertTrue(ToolMatch.find(vault, Blocks.GLASS.defaultBlockState()) == -1, "Glass gives nothing");
         helper.succeed();
     }
@@ -259,7 +261,7 @@ final class DiyNullGameTests {
         player.setItemInHand(InteractionHand.MAIN_HAND, chest.getItem(5));
         pick(helper, player, Blocks.STONE);
         player.drop(player.getMainHandItem().copy(), false);
-        var dropped = helper.getEntities(EntityType.ITEM, new BlockPos(1, 1, 1), 4.0D);
+        var dropped = helper.getEntities(EntityTypes.ITEM, new BlockPos(1, 1, 1), 4.0D);
         helper.assertTrue(dropped.size() == 1 && dropped.getFirst().getItem().getItem() instanceof DiyNullItem && vault.toolCount() == 1, "Dropped it is the DIYNull");
         helper.succeed();
     }
@@ -358,7 +360,7 @@ final class DiyNullGameTests {
         helper.setBlock(BLOCK, Blocks.DECORATED_POT);
         BlockPos pos = helper.absolutePos(BLOCK);
         player.gameMode.useItemOn(player, helper.getLevel(), player.getMainHandItem(), InteractionHand.MAIN_HAND,
-                new BlockHitResult(pos.getCenter(), Direction.UP, pos, false));
+                new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false));
         helper.assertTrue(player.getMainHandItem().isEmpty(), "The pot takes it");
         helper.runAfterDelay(2, () -> {
             var pot = helper.getBlockEntity(BLOCK, DecoratedPotBlockEntity.class);
@@ -387,7 +389,7 @@ final class DiyNullGameTests {
             helper.assertTrue(ToolMatch.isTool(new ItemStack(item)), "Fits: " + item);
         }
         for (Item item : List.of(Items.STONE, Items.IRON_CHESTPLATE, Items.WATER_BUCKET, Items.MILK_BUCKET, Items.POTION, Items.BUNDLE, Items.SHULKER_BOX,
-                Items.ENCHANTED_BOOK, Items.TRIDENT, Items.SHIELD, Items.ELYTRA, Items.RED_BED, Items.MUSIC_DISC_CAT)) {
+                Items.ENCHANTED_BOOK, Items.TRIDENT, Items.SHIELD, Items.ELYTRA, Items.BED.red(), Items.MUSIC_DISC_CAT)) {
             helper.assertTrue(!ToolMatch.isTool(new ItemStack(item)), "Doesn't fit: " + item);
         }
         for (var nullItem : List.of(ModItems.DIY_NULLS, ModItems.DEX_NULLS, ModItems.DRIP_NULLS)) {

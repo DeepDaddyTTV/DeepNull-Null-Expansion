@@ -38,6 +38,7 @@ import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.entity.HopperBlockEntity;
 import net.minecraft.world.level.block.HopperBlock;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
 
@@ -306,7 +307,7 @@ final class DepotNullGameTests {
         ServerPlayer player = SharedGameTests.player(helper, "Depot");
         var dock = dock(helper, depot(DeepNullTier.DIAMOND));
         player.gameMode.useItemOn(player, helper.getLevel(), ItemStack.EMPTY, InteractionHand.MAIN_HAND,
-                new BlockHitResult(dock.getBlockPos().getCenter(), Direction.UP, dock.getBlockPos(), false));
+                new BlockHitResult(Vec3.atCenterOf(dock.getBlockPos()), Direction.UP, dock.getBlockPos(), false));
         DepotMenu menu = (DepotMenu) player.containerMenu;
         menu.broadcastChanges();
         SlottedStorage<ItemVariant> pipe = (SlottedStorage<ItemVariant>) ItemStorage.SIDED.find(helper.getLevel(), dock.getBlockPos(), Direction.UP);
@@ -327,7 +328,7 @@ final class DepotNullGameTests {
         ServerPlayer two = SharedGameTests.player(helper, "Two");
         for (ServerPlayer player : List.of(one, two)) {
             player.gameMode.useItemOn(player, helper.getLevel(), ItemStack.EMPTY, InteractionHand.MAIN_HAND,
-                    new BlockHitResult(dock.getBlockPos().getCenter(), Direction.UP, dock.getBlockPos(), false));
+                    new BlockHitResult(Vec3.atCenterOf(dock.getBlockPos()), Direction.UP, dock.getBlockPos(), false));
         }
         DepotMenu first = (DepotMenu) one.containerMenu;
         DepotMenu second = (DepotMenu) two.containerMenu;

@@ -266,7 +266,7 @@ public class DrinkNullScreen extends SplitScreen<DrinkMenu> {
                 line.append(", ");
             }
             line.append(PotionContents.getPotionDescription(effect.getEffect(), effect.getAmplifier()));
-            if (!effect.getEffect().value().isInstantenous()) {
+            if (!effect.getEffect().value().isInstantaneous()) {
                 line.append(" ").append(MobEffectUtil.formatDuration(effect, potion.getOrDefault(DataComponents.POTION_DURATION_SCALE, 1.0F), 20.0F));
             }
         }
@@ -406,7 +406,7 @@ public class DrinkNullScreen extends SplitScreen<DrinkMenu> {
             row(graphics, Component.translatable(heals ? "nullexpansion.drink.heals" : "nullexpansion.drink.hurts"),
                     Component.translatable("nullexpansion.drink.hearts", hearts), y);
         } else {
-            row(graphics, PotionContents.getPotionDescription(effect.getEffect(), effect.getAmplifier()), effect.getEffect().value().isInstantenous() ? Component.empty()
+            row(graphics, PotionContents.getPotionDescription(effect.getEffect(), effect.getAmplifier()), effect.getEffect().value().isInstantaneous() ? Component.empty()
                     : MobEffectUtil.formatDuration(effect, potion.getOrDefault(DataComponents.POTION_DURATION_SCALE, 1.0F), 20.0F), y);
         }
     }

@@ -377,7 +377,7 @@ public class DraftNullScreen extends DraftScreen {
         }
         if (menu.canSwap() && countedBuild != null && swap().contains(x, y)) {
             clickSound();
-            minecraft.setScreen(new DraftSwapScreen(menu, minecraft.player.getInventory(), title));
+            minecraft.gui.setScreen(new DraftSwapScreen(menu, minecraft.player.getInventory(), title));
             return true;
         }
         if (menu.canImport() && code(0).contains(x, y)) {

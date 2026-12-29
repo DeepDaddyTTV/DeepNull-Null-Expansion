@@ -50,6 +50,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.projectile.throwableitemprojectile.AbstractThrownPotion;
@@ -162,7 +163,7 @@ final class UpgradeGameTests {
         ItemStack dex = of(ModItems.DEX_NULLS, DeepNullTier.EMERALD);
         install(helper, dex, NullUpgrade.FARM, NullUpgrade.ENERGY);
         setEnergy(helper, dex, 10_000);
-        StoredMob cows = mobs(helper, dex, EntityType.COW, 20);
+        StoredMob cows = mobs(helper, dex, EntityTypes.COW, 20);
         var dock = dock(helper, DOCK, dex);
         var deep = dock(helper, DOCK.east(), deepNull(helper));
         run(helper, dock, NullUpgrade.FARM);
@@ -175,7 +176,7 @@ final class UpgradeGameTests {
         run(helper, dock, NullUpgrade.FARM);
         run(helper, dock, NullUpgrade.FARM);
         helper.assertValueEqual(cows.count(), 12, "Down to the set amount and no further");
-        helper.assertTrue(helper.getEntities(EntityType.ITEM, DOCK, 6.0D).isEmpty() && helper.getEntities(EntityType.EXPERIENCE_ORB, DOCK, 6.0D).isEmpty(), "Nothing falls on the floor");
+        helper.assertTrue(helper.getEntities(EntityTypes.ITEM, DOCK, 6.0D).isEmpty() && helper.getEntities(EntityTypes.EXPERIENCE_ORB, DOCK, 6.0D).isEmpty(), "Nothing falls on the floor");
         setEnergy(helper, dex, 255);
         cows.setFarmAbove(1);
         run(helper, dock, NullUpgrade.FARM);
@@ -187,7 +188,7 @@ final class UpgradeGameTests {
         ItemStack dex = of(ModItems.DEX_NULLS, DeepNullTier.EMERALD);
         install(helper, dex, NullUpgrade.FARM, NullUpgrade.ENERGY);
         setEnergy(helper, dex, 10_000);
-        StoredMob cows = mobs(helper, dex, EntityType.COW, 20);
+        StoredMob cows = mobs(helper, dex, EntityTypes.COW, 20);
         cows.setFarmAbove(1);
         var dock = dock(helper, DOCK, dex);
         for (int i = 0; i < 4; i++) {
@@ -204,7 +205,7 @@ final class UpgradeGameTests {
         ItemStack dex = of(ModItems.DEX_NULLS, DeepNullTier.GOLD);
         install(helper, dex, NullUpgrade.FARM, NullUpgrade.ENERGY);
         setEnergy(helper, dex, 10_000);
-        StoredMob cows = mobs(helper, dex, EntityType.COW, 5);
+        StoredMob cows = mobs(helper, dex, EntityTypes.COW, 5);
         cows.setFarmAbove(1);
         var dock = dock(helper, DOCK, dex);
         helper.setBlock(DOCK.above(), Blocks.CHEST);
@@ -224,9 +225,9 @@ final class UpgradeGameTests {
     static void withoutEnergyItCostsXp(GameTestHelper helper) {
         ItemStack dex = of(ModItems.DEX_NULLS, DeepNullTier.DIAMOND);
         install(helper, dex, NullUpgrade.FARM, NullUpgrade.DUPLICATOR);
-        StoredMob cows = mobs(helper, dex, EntityType.COW, 20);
+        StoredMob cows = mobs(helper, dex, EntityTypes.COW, 20);
         cows.setFarmAbove(1);
-        StoredMob zombies = mobs(helper, dex, EntityType.ZOMBIE, 1);
+        StoredMob zombies = mobs(helper, dex, EntityTypes.ZOMBIE, 1);
         zombies.setCopyUpTo(20);
         ItemStack carried = dex.copy();
         var dock = dock(helper, DOCK, dex);
@@ -240,7 +241,7 @@ final class UpgradeGameTests {
         helper.assertTrue(cows.count() == 17 && Drain.of(tank.getStoredDeepNull()).points() == 20, "3 mobs for 3 XP");
         vault(helper, dex).makeDue(NullUpgrade.DUPLICATOR, helper.getLevel().getGameTime());
         run(helper, dock, NullUpgrade.DUPLICATOR);
-        int copies = vault(helper, dex).mobs().stream().filter(mob -> mob.type() == EntityType.ZOMBIE).mapToInt(StoredMob::count).sum();
+        int copies = vault(helper, dex).mobs().stream().filter(mob -> mob.type() == EntityTypes.ZOMBIE).mapToInt(StoredMob::count).sum();
         helper.assertTrue(copies == 3 && Drain.of(tank.getStoredDeepNull()).points() == 0, "2 copies for 20 XP, got " + copies);
         ServerPlayer player = SharedGameTests.player(helper, "Farmer");
         player.setItemInHand(InteractionHand.MAIN_HAND, carried);
@@ -254,13 +255,13 @@ final class UpgradeGameTests {
         ItemStack dex = of(ModItems.DEX_NULLS, DeepNullTier.EMERALD);
         install(helper, dex, NullUpgrade.DUPLICATOR, NullUpgrade.ENERGY);
         setEnergy(helper, dex, 100_000);
-        StoredMob cows = mobs(helper, dex, EntityType.COW, 2);
+        StoredMob cows = mobs(helper, dex, EntityTypes.COW, 2);
         cows.setCopyUpTo(100);
-        Mob armed = helper.spawnWithNoFreeWill(EntityType.SKELETON, DOCK.above(2));
+        Mob armed = helper.spawnWithNoFreeWill(EntityTypes.SKELETON, DOCK.above(2));
         armed.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.DIAMOND_SWORD));
         CompoundTag data = dev.deepdaddyttv.nullexpansion.dex.Mobs.dataOf(armed);
         armed.discard();
-        StoredMob skeleton = vault(helper, dex).add(EntityType.getKey(EntityType.SKELETON), data, 1);
+        StoredMob skeleton = vault(helper, dex).add(EntityType.getKey(EntityTypes.SKELETON), data, 1);
         skeleton.setCopyUpTo(8);
         var dock = dock(helper, DOCK, dex);
         run(helper, dock, NullUpgrade.DUPLICATOR);
@@ -268,7 +269,7 @@ final class UpgradeGameTests {
         run(helper, dock, NullUpgrade.DUPLICATOR);
         helper.assertValueEqual(cows.count(), 2, "Animals are for Breeding");
         helper.assertValueEqual(skeleton.count(), 1, "The one with the sword stays the only one");
-        StoredMob plain = vault(helper, dex).mobs().stream().filter(mob -> mob.type() == EntityType.SKELETON && mob != skeleton).findFirst().orElseThrow();
+        StoredMob plain = vault(helper, dex).mobs().stream().filter(mob -> mob.type() == EntityTypes.SKELETON && mob != skeleton).findFirst().orElseThrow();
         helper.assertTrue(plain.count() == 8 && !plain.data().toString().contains("diamond_sword"), "Plain copies up to the set amount");
         helper.assertValueEqual(energy(helper, dex), 100_000 - 8 * 2_560, "At ten times what farming costs");
         helper.succeed();
@@ -282,7 +283,7 @@ final class UpgradeGameTests {
         ItemStack dex = of(ModItems.DEX_NULLS, DeepNullTier.DIAMOND);
         player.setItemInHand(InteractionHand.MAIN_HAND, dex);
         player.getInventory().setItem(20, new ItemStack(ModItems.BAIT.get(), 5));
-        Mob zombie = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, DOCK);
+        Mob zombie = helper.spawnWithNoFreeWill(EntityTypes.ZOMBIE, DOCK);
         SharedGameTests.click(player, zombie);
         helper.assertTrue(zombie.isAlive() && player.getInventory().getItem(20).getCount() == 5, "A Zombie is refused");
         install(helper, dex, NullUpgrade.DANGER);
@@ -297,7 +298,7 @@ final class UpgradeGameTests {
         ItemStack dex = of(ModItems.DEX_NULLS, DeepNullTier.EMERALD);
         install(helper, dex, NullUpgrade.FARM, NullUpgrade.ENERGY);
         setEnergy(helper, dex, 10_000);
-        StoredMob zombies = mobs(helper, dex, EntityType.ZOMBIE, 20);
+        StoredMob zombies = mobs(helper, dex, EntityTypes.ZOMBIE, 20);
         zombies.setFarmAbove(1);
         var dock = dock(helper, DOCK, dex);
         var deep = dock(helper, DOCK.east(), deepNull(helper));
@@ -319,7 +320,7 @@ final class UpgradeGameTests {
     static void theDexScreenSetsAmounts(GameTestHelper helper) {
         ItemStack dex = of(ModItems.DEX_NULLS, DeepNullTier.EMERALD);
         install(helper, dex, NullUpgrade.FARM);
-        StoredMob cows = mobs(helper, dex, EntityType.COW, 20);
+        StoredMob cows = mobs(helper, dex, EntityTypes.COW, 20);
         var dock = dock(helper, DOCK, dex);
         ServerPlayer player = SharedGameTests.player(helper, "Amounts");
         ((DexNullItem) dex.getItem()).openDocked(player, dock, null);
@@ -492,7 +493,7 @@ final class UpgradeGameTests {
         BlockPos pos = helper.absolutePos(DOCK);
         player.setItemInHand(InteractionHand.MAIN_HAND, held);
         player.setShiftKeyDown(true);
-        player.gameMode.useItemOn(player, helper.getLevel(), held, InteractionHand.MAIN_HAND, new BlockHitResult(pos.getCenter(), Direction.UP, pos, false));
+        player.gameMode.useItemOn(player, helper.getLevel(), held, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false));
         player.setShiftKeyDown(false);
     }
 
@@ -737,7 +738,7 @@ final class UpgradeGameTests {
         ItemVariant slowness = ItemVariant.of(potion(Items.SPLASH_POTION, Potions.SLOWNESS));
         vault.shelf().add(slowness, 5);
         vault.setDrinkRule(slowness, DrinkRule.AT_MONSTER);
-        Mob zombie = helper.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(6, 1, 5));
+        Mob zombie = helper.spawnWithNoFreeWill(EntityTypes.HUSK, new BlockPos(6, 1, 5));
         zombie.setTarget(player);
         Runnable tick = () -> {
             player.getCooldowns().removeCooldown(player.getCooldowns().getCooldownGroup(drink));
@@ -747,7 +748,7 @@ final class UpgradeGameTests {
         tick.run();
         helper.assertValueEqual(vault.shelf().total(), 5, "Not without the upgrade");
         install(helper, drink, NullUpgrade.AUTO_THROW);
-        Mob villager = helper.spawnWithNoFreeWill(EntityType.VILLAGER, new BlockPos(6, 1, 6));
+        Mob villager = helper.spawnWithNoFreeWill(EntityTypes.VILLAGER, new BlockPos(6, 1, 6));
         tick.run();
         helper.assertValueEqual(vault.shelf().total(), 5, "Not while a villager would be hit");
         villager.discard();

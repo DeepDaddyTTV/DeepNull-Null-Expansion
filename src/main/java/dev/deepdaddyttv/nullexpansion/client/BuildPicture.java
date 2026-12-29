@@ -7,13 +7,12 @@ import dev.deepdaddyttv.nullexpansion.mixin.GuiGraphicsAccessor;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.render.pip.PictureInPictureRenderer;
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.state.gui.pip.PictureInPictureRenderState;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.core.Vec3i;
 import net.minecraft.util.Mth;
 import org.jetbrains.annotations.Nullable;
-import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
 
@@ -52,17 +51,13 @@ record BuildPicture(BuildMesh mesh, float turn, float tilt, int x0, int y0, int 
     static final class Renderer extends PictureInPictureRenderer<BuildPicture> {
         private @Nullable BuildPicture last;
 
-        Renderer(MultiBufferSource.BufferSource bufferSource) {
-            super(bufferSource);
-        }
-
         @Override
         public Class<BuildPicture> getRenderStateClass() {
             return BuildPicture.class;
         }
 
         @Override
-        protected void renderToTexture(BuildPicture picture, PoseStack pose) {
+        protected void renderToTexture(BuildPicture picture, PoseStack pose, SubmitNodeCollector collector) {
             last = picture;
             if (picture.mesh.isClosed()) {
                 return;
@@ -76,7 +71,7 @@ record BuildPicture(BuildMesh mesh, float turn, float tilt, int x0, int y0, int 
             pose.mulPose(Axis.YP.rotationDegrees(picture.turn));
             pose.translate(-size.getX() / 2.0F, -size.getY() / 2.0F, -size.getZ() / 2.0F);
             picture.mesh.draw(RenderPipelines.CUTOUT_BLOCK, RenderPipelines.TRANSLUCENT_BLOCK,
-                    new Matrix4f(RenderSystem.getModelViewMatrix()).mul(pose.last().pose()), new Vector4f(1.0F));
+                    RenderSystem.getModelViewMatrixCopy().mul(pose.last().pose()), new Vector4f(1.0F));
         }
 
         /** Nothing moves in a build, so a picture stays until something else is shown. */
