@@ -4,41 +4,33 @@ import dev.deepdaddyttv.deepnullreforged.inventory.DeepNullTier;
 import dev.deepdaddyttv.deepnullreforged.menu.NullLayout;
 import dev.deepdaddyttv.nullexpansion.menu.NullMenu;
 import dev.deepdaddyttv.nullexpansion.menu.NullPlace;
-import dev.deepdaddyttv.nullexpansion.menu.VaultContainer;
 import dev.deepdaddyttv.nullexpansion.network.ModPayloads;
+import dev.deepdaddyttv.nullexpansion.NullExpansionConfig;
 import dev.deepdaddyttv.nullexpansion.registry.ModComponents;
 import dev.deepdaddyttv.nullexpansion.registry.ModMenus;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.Container;
-import net.minecraft.world.SimpleContainer;
-import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.inventory.SimpleContainerData;
-import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.SimpleMenuProvider;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 
-/** A DexNull's screen: the list of stored mobs with the selected one's details, or its upgrades. */
+/** A DexNull's screen: the list of stored mobs with the selected one's details. */
 public class DexMenu extends NullMenu {
-    public enum View { MOBS, UPGRADES }
+    public static final int BUTTON_REOPEN = 0;
 
-    // Menu buttons
-    public static final int BUTTON_VIEW = 0;
-    public static final int BUTTON_NET = 10;
+    /** What the Farm and Duplicator Upgrades do with the selected mob. */
+    public enum Work { NONE, FARMING, COPYING, UNDOCKED, NO_ENERGY, NO_XP, NO_ROOM }
 
-    private static final int UPGRADE_SLOTS = DexUpgrade.values().length;
-
-    private final View view;
-    private final @Nullable NullPlace place;
     private final @Nullable DexVault vault;
     private final ContainerData data;
-    private final int storageSlots;
+    private int ticks;
     private int sentRevision = -1;
 
     // What the client was last told
@@ -46,32 +38,18 @@ public class DexMenu extends NullMenu {
     private int selected = -1;
 
     public DexMenu(int containerId, Inventory inventory, RegistryFriendlyByteBuf buffer) {
-        this(containerId, inventory, buffer.readEnum(View.class), DeepNullTier.byId(buffer.readVarInt()), buffer.readVarInt(), null, null, NullLayout.client());
+        this(containerId, inventory, DeepNullTier.byId(buffer.readVarInt()), buffer.readVarInt(), null, null, NullLayout.client());
     }
 
-    private DexMenu(int containerId, Inventory inventory, View view, DeepNullTier tier, int lockedSlot, @Nullable NullPlace place,
+    private DexMenu(int containerId, Inventory inventory, DeepNullTier tier, int lockedSlot, @Nullable NullPlace place,
                     @Nullable DexVault vault, NullLayout layout) {
-        super(ModMenus.DEX_NULL.get(), containerId, inventory, tier, lockedSlot, layout);
-        this.view = view;
-        this.place = place;
+        super(ModMenus.DEX_NULL.get(), containerId, inventory, tier, lockedSlot, place, layout);
         this.vault = vault;
-        this.data = vault == null ? new SimpleContainerData(1) : new NetModeData();
+        this.data = new SimpleContainerData(2);
         addDataSlots(data);
-        if (view == View.UPGRADES) {
-            int pitch = layout.pitch();
-            int x = layout.storageX();
-            Container upgrades = vault == null ? new SimpleContainer(UPGRADE_SLOTS) : new UpgradeContainer();
-            for (DexUpgrade upgrade : DexUpgrade.values()) {
-                addSlot(new UpgradeSlot(upgrades, upgrade, x + upgrade.ordinal() * pitch, layout.isLegacy() ? 20 : 18));
-            }
-            this.storageSlots = slots.size();
-            addPlayerSlots(inventory, inventoryY());
-        } else {
-            this.storageSlots = 0;
-        }
     }
 
-    public static void open(ServerPlayer player, NullPlace place, View view) {
+    public static void open(ServerPlayer player, NullPlace place) {
         ItemStack stack = place.stack();
         DexVault vault = DexVaults.open(player.level().getServer(), stack);
         if (vault == null) {
@@ -80,27 +58,21 @@ public class DexMenu extends NullMenu {
         place.changed();
         DeepNullTier tier = ((DexNullItem) stack.getItem()).tier();
         player.openMenu(new SimpleMenuProvider((containerId, inventory, ignored) ->
-                new DexMenu(containerId, inventory, view, tier, place.lockedSlot(), place, vault, NullLayout.LEGACY), stack.getHoverName()), buffer -> {
-            buffer.writeEnum(view);
+                new DexMenu(containerId, inventory, tier, place.lockedSlot(), place, vault, NullLayout.LEGACY), stack.getHoverName()), buffer -> {
             buffer.writeVarInt(tier.ordinalId());
             buffer.writeVarInt(place.lockedSlot());
         });
     }
 
-    // ---- layout ----
-
-    public int inventoryY() {
-        return (layout().isLegacy() ? 20 : 18) + layout().pitch() + 12;
-    }
-
     // ---- state ----
 
-    public View view() {
-        return view;
+    public Work work() {
+        return Work.values()[Math.floorMod(data.get(0), Work.values().length)];
     }
 
-    public NetMode netMode() {
-        return NetMode.values()[Math.floorMod(data.get(0), NetMode.values().length)];
+    /** Mobs farmed or copied in a second. */
+    public int speed() {
+        return data.get(1);
     }
 
     public List<MobView> mobs() {
@@ -135,8 +107,12 @@ public class DexMenu extends NullMenu {
 
     @Override
     public void broadcastChanges() {
+        if (vault != null && ticks++ % 10 == 0) {
+            data.set(0, DexWork.work(vault, (DexNullItem) place.stack().getItem(), place).ordinal());
+            data.set(1, (work() == Work.COPYING ? NullExpansionConfig.DEX_DUPLICATOR_SPEED : NullExpansionConfig.DEX_FARM_SPEED).ofOrNone(tier()));
+        }
         super.broadcastChanges();
-        if (view == View.MOBS && vault != null && player instanceof ServerPlayer serverPlayer && sentRevision != vault.revision()) {
+        if (vault != null && player instanceof ServerPlayer serverPlayer && sentRevision != vault.revision()) {
             sentRevision = vault.revision();
             List<MobView> views = vault.mobs().stream().map(mob -> Mobs.view(serverPlayer.level(), mob)).toList();
             StoredMob current = vault.selected();
@@ -159,6 +135,22 @@ public class DexMenu extends NullMenu {
         }
     }
 
+    /** How many of a kind Farm leaves, or Duplicator makes; 0 turns it off. */
+    public void setAmount(int entry, boolean copies, int amount) {
+        StoredMob mob = vault == null ? null : vault.mob(entry);
+        if (mob != null && !player.isSpectator()) {
+            int kept = Math.clamp(amount, 0, 1_000_000_000);
+            if (copies) {
+                mob.setCopyUpTo(kept);
+            } else {
+                mob.setFarmAbove(kept);
+            }
+            vault.changed();
+            save();
+            ticks = 0;
+        }
+    }
+
     /** Lets one out next to the player, with the screen still open. */
     public void release(ServerPlayer releaser, int entry) {
         StoredMob mob = vault == null ? null : vault.mob(entry);
@@ -174,13 +166,8 @@ public class DexMenu extends NullMenu {
         if (!(clicker instanceof ServerPlayer serverPlayer) || vault == null) {
             return false;
         }
-        if (button >= BUTTON_VIEW && button < BUTTON_VIEW + View.values().length) {
-            open(serverPlayer, place, View.values()[button - BUTTON_VIEW]);
-            return true;
-        }
-        if (button == BUTTON_NET && vault.has(DexUpgrade.NET)) {
-            vault.setNetMode(vault.netMode().next());
-            save();
+        if (button == BUTTON_REOPEN) {
+            open(serverPlayer, place);
             return true;
         }
         return false;
@@ -188,22 +175,7 @@ public class DexMenu extends NullMenu {
 
     @Override
     public ItemStack quickMoveStack(Player mover, int index) {
-        Slot slot = slots.get(index);
-        if (!slot.hasItem()) {
-            return ItemStack.EMPTY;
-        }
-        ItemStack stack = slot.getItem();
-        ItemStack original = stack.copy();
-        boolean moved = index < storageSlots ? moveItemStackTo(stack, storageSlots, slots.size(), false) : moveItemStackTo(stack, 0, storageSlots, false);
-        if (!moved) {
-            return ItemStack.EMPTY;
-        }
-        if (stack.isEmpty()) {
-            slot.setByPlayer(ItemStack.EMPTY, original);
-        } else {
-            slot.setChanged();
-        }
-        return original;
+        return ItemStack.EMPTY;
     }
 
     @Override
@@ -215,61 +187,5 @@ public class DexMenu extends NullMenu {
     @Override
     public boolean stillValid(Player user) {
         return vault == null || user.isAlive() && holdsThisVault() && place.reachable(user);
-    }
-
-    private final class NetModeData implements ContainerData {
-        @Override
-        public int get(int index) {
-            return vault.netMode().ordinal();
-        }
-
-        @Override
-        public void set(int index, int value) {
-        }
-
-        @Override
-        public int getCount() {
-            return 1;
-        }
-    }
-
-    public static final class UpgradeSlot extends Slot {
-        private final DexUpgrade upgrade;
-
-        private UpgradeSlot(Container container, DexUpgrade upgrade, int x, int y) {
-            super(container, upgrade.ordinal(), x, y);
-            this.upgrade = upgrade;
-        }
-
-        public DexUpgrade upgrade() {
-            return upgrade;
-        }
-
-        @Override
-        public boolean mayPlace(ItemStack stack) {
-            return upgrade.matches(stack);
-        }
-
-        @Override
-        public int getMaxStackSize() {
-            return 1;
-        }
-    }
-
-    private final class UpgradeContainer extends VaultContainer {
-        private UpgradeContainer() {
-            super(UPGRADE_SLOTS, DexMenu.this::save);
-        }
-
-        @Override
-        public ItemStack getItem(int slot) {
-            return vault.upgrade(DexUpgrade.values()[slot]);
-        }
-
-        @Override
-        public void setItem(int slot, ItemStack stack) {
-            vault.setUpgrade(DexUpgrade.values()[slot], stack);
-            setChanged();
-        }
     }
 }

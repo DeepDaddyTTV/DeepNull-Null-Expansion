@@ -14,8 +14,8 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.BlockItem;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import org.jetbrains.annotations.Nullable;
@@ -63,19 +63,27 @@ public class DraftSwapScreen extends DraftScreen {
     @Override
     protected void init() {
         super.init();
-        // Leave room for the Back button above the panel.
-        topPos = Math.max(topPos, Math.min(ShelfScreen.BACK_HEIGHT + 4, height - imageHeight - 2));
         usedList = scrollList(at(8, 37, 104, BLOCK_ROWS * BLOCK_HEIGHT + 1), 114, BLOCK_ROWS, () -> used.size());
-        grid = scrollList(at(238, 37, 78, GRID_ROWS * GRID_STEP), 318, GRID_ROWS, () -> Mth.positiveCeilDiv(choices.size(), COLUMNS));
-        addSearch(at(238, 20, 88, 15));
+        grid = scrollList(at(238 + shift(), 37, 78, GRID_ROWS * GRID_STEP), 318 + shift(), GRID_ROWS, () -> Mth.positiveCeilDiv(choices.size(), COLUMNS));
+        addSearch(at(238 + shift(), 20, 88, 15));
         searched();
     }
 
     // ---- positions ----
 
     @Override
+    protected int abovePanel() {
+        return ShelfScreen.BACK_HEIGHT + 3;
+    }
+
+    @Override
+    protected void addOutside(List<Box> boxes) {
+        boxes.add(back());
+    }
+
+    @Override
     protected Box preview() {
-        return at(128, 20, 104, 133);
+        return at(128, 20, 104 + shift(), 133);
     }
 
     private Box back() {
@@ -87,7 +95,7 @@ public class DraftSwapScreen extends DraftScreen {
     }
 
     private Box choice(int index) {
-        return at(239 + index % COLUMNS * GRID_STEP, 38 + index / COLUMNS * GRID_STEP, 16, 16);
+        return at(239 + shift() + index % COLUMNS * GRID_STEP, 38 + index / COLUMNS * GRID_STEP, 16, 16);
     }
 
     private Box undo() {
@@ -95,7 +103,7 @@ public class DraftSwapScreen extends DraftScreen {
     }
 
     private Box swap() {
-        return at(128, 158, 198, 17);
+        return at(128, 158, 198 + shift(), 17);
     }
 
     // ---- content ----
@@ -156,7 +164,7 @@ public class DraftSwapScreen extends DraftScreen {
     public void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         drawShared(graphics);
         button(graphics, back(), Component.translatable("nullexpansion.draft.back"), mouseX, mouseY, true);
-        drawTextField(graphics, at(238, 20, 88, 15));
+        drawTextField(graphics, at(238 + shift(), 20, 88, 15));
         graphics.text(font, Component.translatable("nullexpansion.draft.swap.in_build"), leftPos + 8, topPos + 23, theme.titleColor(), false);
 
         listWell(graphics, usedList.area());
@@ -173,7 +181,7 @@ public class DraftSwapScreen extends DraftScreen {
             boolean missing = kind.block.isMissing();
             fitted(graphics, kind.block.name(), row.x() + 21, row.y() + 2, 79, false, missing ? SHORT_COLOR : listTextColor());
             fitted(graphics, missing ? Component.translatable("nullexpansion.draft.swap.missing") : blocks(kind.count), row.x() + 21, row.y() + 12, 79, false,
-                    kind.block.id().equals(from) ? listTextColor() : listHintColor());
+                    listTextColor());
         }
 
         for (int i = 0; i < COLUMNS * GRID_ROWS; i++) {
@@ -250,10 +258,9 @@ public class DraftSwapScreen extends DraftScreen {
     // ---- input ----
 
     @Override
-    protected void themeClicked() {
-        nextTheme();
+    protected void reopen() {
         reopening = true;
-        press(DraftMenu.BUTTON_REOPEN);
+        send(DraftMenu.BUTTON_REOPEN);
     }
 
     @Override

@@ -1,38 +1,44 @@
 package dev.deepdaddyttv.nullexpansion.drink;
 
+import dev.deepdaddyttv.deepnullreforged.block.entity.DeepNullDockBlockEntity;
 import dev.deepdaddyttv.deepnullreforged.inventory.DeepNullTier;
-import dev.deepdaddyttv.nullexpansion.NullExpansionConfig;
 import dev.deepdaddyttv.nullexpansion.item.FrameColors;
 import dev.deepdaddyttv.nullexpansion.menu.NullPlace;
+import dev.deepdaddyttv.nullexpansion.NullExpansionConfig;
 import dev.deepdaddyttv.nullexpansion.registry.ModComponents;
 import dev.deepdaddyttv.nullexpansion.shelf.Shelf;
 import dev.deepdaddyttv.nullexpansion.shelf.ShelfLink;
 import dev.deepdaddyttv.nullexpansion.shelf.ShelfNullItem;
 import dev.deepdaddyttv.nullexpansion.shelf.ShelfVault;
 import dev.deepdaddyttv.nullexpansion.shelf.ShelfVaults;
+import dev.deepdaddyttv.nullexpansion.upgrade.NullUpgrade;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemUseAnimation;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.transfer.item.ItemResource;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.function.Consumer;
+import java.util.List;
 
 /** Stores potions by kind, and drinks or throws them for its owner. */
 public class DrinkNullItem extends ShelfNullItem {
+    private static final List<NullUpgrade> UPGRADES = List.of(NullUpgrade.AUTO_DRINK, NullUpgrade.AUTO_THROW, NullUpgrade.AUTO_BREW, NullUpgrade.ENDER);
+
     /** Renamed potions are kinds of their own, so a world could otherwise hold any number of them. */
     private static final int MAX_KINDS = 1024;
     private static final int RULE_INTERVAL = 5;
@@ -65,8 +71,22 @@ public class DrinkNullItem extends ShelfNullItem {
     }
 
     @Override
-    protected void open(ServerPlayer player, NullPlace place) {
+    public void open(ServerPlayer player, NullPlace place) {
         DrinkMenu.open(player, place);
+    }
+
+    @Override
+    public List<NullUpgrade> upgradeSlots() {
+        return UPGRADES;
+    }
+
+    @Override
+    public void dockedTick(ServerLevel level, BlockPos pos, DeepNullDockBlockEntity dock, ItemStack docked) {
+        super.dockedTick(level, pos, dock, docked);
+        ShelfVault vault = ShelfVaults.peek(level.getServer(), docked);
+        if (vault != null && Brewing.tick(level, dock, this, vault) && ShelfVaults.save(level.getServer(), docked, vault)) {
+            dock.markStoredDeepNullChanged();
+        }
     }
 
     // ---- by hand ----
@@ -134,15 +154,28 @@ public class DrinkNullItem extends ShelfNullItem {
         }
     }
 
-    /** Its rules: drinks for whoever carries it. */
+    /** The Auto-Drink and Auto-Throw Upgrades: follows its rules for whoever carries it. */
     @Override
     public void inventoryTick(ItemStack stack, ServerLevel level, Entity holder, @Nullable EquipmentSlot slot) {
+        super.inventoryTick(stack, level, holder, slot);
         if (!(holder instanceof ServerPlayer player) || player.tickCount % RULE_INTERVAL != 0 || !player.isAlive() || player.isSpectator()
                 || player.getCooldowns().isOnCooldown(stack)) {
             return;
         }
         ShelfVault vault = ShelfVaults.peek(level.getServer(), stack);
-        Shelf.Entry wanted = vault == null || vault.drinkRules().isEmpty() ? null : Potions.wantedNow(player, vault);
+        if (vault == null || vault.drinkRules().isEmpty()) {
+            return;
+        }
+        if (vault.upgrades().has(NullUpgrade.AUTO_THROW)) {
+            Component thrown = AutoThrow.tick(player, vault);
+            if (thrown != null) {
+                player.getCooldowns().addCooldown(stack, Potions.DRINK_TICKS);
+                ShelfVaults.save(level.getServer(), stack, vault);
+                player.sendOverlayMessage(thrown);
+                return;
+            }
+        }
+        Shelf.Entry wanted = vault.upgrades().has(NullUpgrade.AUTO_DRINK) ? Potions.wantedNow(player, vault) : null;
         if (wanted == null) {
             return;
         }

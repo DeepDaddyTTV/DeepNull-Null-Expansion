@@ -2,8 +2,8 @@ package dev.deepdaddyttv.nullexpansion.drip;
 
 import dev.deepdaddyttv.nullexpansion.NullExpansion;
 import dev.deepdaddyttv.nullexpansion.registry.ModComponents;
-import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
@@ -46,14 +46,31 @@ public final class DripVaults extends SavedData {
     }
 
     /** The vault of a DripNull that has been used, without making or changing one. */
-    static @Nullable DripVault peek(MinecraftServer server, ItemStack stack) {
+    public static @Nullable DripVault peek(MinecraftServer server, ItemStack stack) {
         DripLink link = stack.get(ModComponents.DRIP_LINK.get());
         return link == null ? null : get(server).vaults.get(link.id());
     }
 
+    static @Nullable DripVault byId(MinecraftServer server, UUID id) {
+        return get(server).vaults.get(id);
+    }
+
+    /** The same as {@link #open(ServerPlayer, ItemStack)} without a player, for docks. */
+    static DripVault open(MinecraftServer server, ItemStack stack) {
+        DripLink link = stack.get(ModComponents.DRIP_LINK.get());
+        DripVault vault = get(server).vaults.computeIfAbsent(link == null ? UUID.randomUUID() : link.id(), DripVault::new);
+        vault.prepare(((DripNullItem) stack.getItem()).loadouts());
+        save(server, stack, vault);
+        return vault;
+    }
+
     /** Marks a change for saving and refreshes what the item's tooltip shows. */
     public static void save(ServerPlayer player, ItemStack stack, DripVault vault) {
-        get(player.level().getServer()).setDirty();
+        save(player.level().getServer(), stack, vault);
+    }
+
+    static void save(MinecraftServer server, ItemStack stack, DripVault vault) {
+        get(server).setDirty();
         DripLink link = DripLink.of(vault);
         if (!link.equals(stack.get(ModComponents.DRIP_LINK.get()))) {
             stack.set(ModComponents.DRIP_LINK.get(), link);

@@ -2,6 +2,7 @@ package dev.deepdaddyttv.nullexpansion;
 
 import com.mojang.logging.LogUtils;
 import dev.deepdaddyttv.nullexpansion.dex.DexNullItem;
+import dev.deepdaddyttv.nullexpansion.dex.MobLoot;
 import dev.deepdaddyttv.nullexpansion.disc.DiscPlayback;
 import dev.deepdaddyttv.nullexpansion.diy.DiyForms;
 import dev.deepdaddyttv.nullexpansion.draft.DraftPlacing;
@@ -15,12 +16,13 @@ import dev.deepdaddyttv.nullexpansion.registry.ModComponents;
 import dev.deepdaddyttv.nullexpansion.registry.ModItems;
 import dev.deepdaddyttv.nullexpansion.registry.ModMenus;
 import dev.deepdaddyttv.nullexpansion.shelf.ShelfHandler;
+import dev.deepdaddyttv.nullexpansion.upgrade.NullEnergy;
 import net.minecraft.resources.Identifier;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
-import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
+import net.neoforged.fml.ModContainer;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.NeoForgeMod;
 import org.slf4j.Logger;
@@ -41,11 +43,13 @@ public final class NullExpansion {
         modEventBus.addListener(ModPayloads::register);
         modEventBus.addListener(EventPriority.HIGHEST, ShelfHandler::register);
         modEventBus.addListener(EventPriority.HIGHEST, LiquidXp::register);
+        modEventBus.addListener(EventPriority.HIGHEST, NullEnergy::register);
 
         // The Milk Upgrade puts milk in DampNulls, and NeoForge only has milk as a fluid when a mod asks for it.
         NeoForgeMod.enableMilkFluid();
 
         NeoForge.EVENT_BUS.addListener(DexNullItem::onEntityInteract);
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, MobLoot::onDrops);
         NeoForge.EVENT_BUS.addListener(DiyForms::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(DiyForms::onServerTick);
         NeoForge.EVENT_BUS.addListener(DiyForms::onRightClickBlock);

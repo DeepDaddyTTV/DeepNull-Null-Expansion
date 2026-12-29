@@ -1,11 +1,9 @@
 package dev.deepdaddyttv.nullexpansion.registry;
 
 import dev.deepdaddyttv.deepnullreforged.inventory.DeepNullTier;
-import dev.deepdaddyttv.nullexpansion.NullExpansion;
 import dev.deepdaddyttv.nullexpansion.depot.DepotNullItem;
 import dev.deepdaddyttv.nullexpansion.desk.DeskNullItem;
 import dev.deepdaddyttv.nullexpansion.dex.DexNullItem;
-import dev.deepdaddyttv.nullexpansion.dex.DexUpgrade;
 import dev.deepdaddyttv.nullexpansion.disc.DiscNullItem;
 import dev.deepdaddyttv.nullexpansion.diy.DiyNullItem;
 import dev.deepdaddyttv.nullexpansion.draft.BlueprintItem;
@@ -14,6 +12,8 @@ import dev.deepdaddyttv.nullexpansion.drain.DrainNullItem;
 import dev.deepdaddyttv.nullexpansion.drink.DrinkNullItem;
 import dev.deepdaddyttv.nullexpansion.drip.DripNullItem;
 import dev.deepdaddyttv.nullexpansion.item.DescribedItem;
+import dev.deepdaddyttv.nullexpansion.NullExpansion;
+import dev.deepdaddyttv.nullexpansion.upgrade.NullUpgrade;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.CreativeModeTab;
@@ -36,17 +36,20 @@ public final class ModItems {
         }
     }
 
-    public static final DeferredItem<Item> DRIP_MEND_UPGRADE = ITEMS.registerItem("drip_mend_upgrade", DescribedItem::new);
+    /** The upgrades of this mod, each in the order it has in {@link NullUpgrade}. */
+    public static final Map<NullUpgrade, DeferredItem<Item>> UPGRADES = new EnumMap<>(NullUpgrade.class);
+
+    static {
+        for (NullUpgrade upgrade : NullUpgrade.OWN) {
+            UPGRADES.put(upgrade, ITEMS.registerItem(upgrade.id(), DescribedItem::new));
+        }
+    }
 
     public static final Map<DeepNullTier, DeferredItem<DexNullItem>> DEX_NULLS = new EnumMap<>(DeepNullTier.class);
-    public static final Map<DexUpgrade, DeferredItem<Item>> DEX_UPGRADES = new EnumMap<>(DexUpgrade.class);
 
     static {
         for (DeepNullTier tier : DeepNullTier.values()) {
             DEX_NULLS.put(tier, ITEMS.registerItem("dex_null_" + tier.ordinalId(), properties -> new DexNullItem(tier, properties)));
-        }
-        for (DexUpgrade upgrade : DexUpgrade.values()) {
-            DEX_UPGRADES.put(upgrade, ITEMS.registerItem(upgrade.id(), DescribedItem::new));
         }
     }
 
@@ -116,9 +119,7 @@ public final class ModItems {
                 .icon(() -> DRIP_NULLS.get(DeepNullTier.DIAMOND).get().getDefaultInstance())
                 .displayItems((parameters, output) -> {
                     DRIP_NULLS.values().forEach(output::accept);
-                    output.accept(DRIP_MEND_UPGRADE);
                     DEX_NULLS.values().forEach(output::accept);
-                    DEX_UPGRADES.values().forEach(output::accept);
                     output.accept(BAIT);
                     DIY_NULLS.values().forEach(output::accept);
                     DEPOT_NULLS.values().forEach(output::accept);
@@ -128,6 +129,7 @@ public final class ModItems {
                     DISC_NULLS.values().forEach(output::accept);
                     DRAFT_NULLS.values().forEach(output::accept);
                     output.accept(BLUEPRINT);
+                    UPGRADES.values().forEach(output::accept);
                 })
                 .build());
     }

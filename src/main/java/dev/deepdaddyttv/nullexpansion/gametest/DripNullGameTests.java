@@ -11,31 +11,32 @@ import dev.deepdaddyttv.nullexpansion.drip.DripTimer;
 import dev.deepdaddyttv.nullexpansion.drip.DripVault;
 import dev.deepdaddyttv.nullexpansion.drip.DripVaults;
 import dev.deepdaddyttv.nullexpansion.drip.Loadout;
-import dev.deepdaddyttv.nullexpansion.registry.ModComponents;
 import dev.deepdaddyttv.nullexpansion.menu.NullPlace;
+import dev.deepdaddyttv.nullexpansion.registry.ModComponents;
 import dev.deepdaddyttv.nullexpansion.registry.ModItems;
+import dev.deepdaddyttv.nullexpansion.upgrade.NullUpgrade;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.Slot;
-import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.MenuProvider;
 import net.neoforged.neoforge.common.util.FakePlayer;
 
+import java.util.function.Consumer;
 import java.util.List;
 import java.util.OptionalInt;
 import java.util.UUID;
-import java.util.function.Consumer;
 
 final class DripNullGameTests {
     private static final int NULL_SLOT = 8;
@@ -337,7 +338,7 @@ final class DripNullGameTests {
         damaged.setDamageValue(10);
         vault.loadout(0).set(0, damaged);
         helper.assertTrue(DripMending.repairStored(player, 3) == 3, "Without the upgrade experience is untouched");
-        vault.setUpgrade(new ItemStack(ModItems.DRIP_MEND_UPGRADE.get()));
+        vault.upgrades().set(NullUpgrade.MEND, new ItemStack(ModItems.UPGRADES.get(NullUpgrade.MEND).get()));
         ExperienceOrb orb = new ExperienceOrb(helper.getLevel(), player.getX(), player.getY(), player.getZ(), 7);
         player.takeXpDelay = 0;
         orb.playerTouch(player);

@@ -9,6 +9,8 @@
     "EnchantmentMenuMixin",
     "InventoryMixin",
     "ItemStackMixin",
+    "LivingEntityAccessor",
+    "LootTableAccessor",
     "PlayerMixin"
   ],
   "client": [

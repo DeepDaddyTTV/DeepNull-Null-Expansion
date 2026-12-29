@@ -2,10 +2,11 @@ package dev.deepdaddyttv.nullexpansion.diy;
 
 import com.mojang.datafixers.util.Either;
 import com.mojang.serialization.Codec;
-import com.mojang.serialization.Dynamic;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import net.minecraft.core.UUIDUtil;
+import com.mojang.serialization.Dynamic;
+import dev.deepdaddyttv.nullexpansion.upgrade.Upgrades;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
@@ -91,19 +92,21 @@ public final class DiyVault {
             ToolSlot.CODEC.listOf().optionalFieldOf("tools", List.of()).forGetter(vault ->
                     vault.slots.stream().filter(slot -> slot.rules != null || slot.save().isPresent()).toList()),
             Codec.INT.optionalFieldOf("selected", 0).forGetter(DiyVault::selected),
-            Out.CODEC.optionalFieldOf("out").forGetter(vault -> Optional.ofNullable(vault.out))
+            Out.CODEC.optionalFieldOf("out").forGetter(vault -> Optional.ofNullable(vault.out)),
+            Upgrades.CODEC.optionalFieldOf("upgrades").forGetter(vault -> Optional.of(vault.upgrades))
     ).apply(instance, DiyVault::new));
 
     private final UUID id;
     private final List<ToolSlot> slots = new ArrayList<>();
     private int selected;
     private @Nullable Out out;
+    private final Upgrades upgrades;
 
     public DiyVault(UUID id) {
-        this(id, List.of(), 0, Optional.empty());
+        this(id, List.of(), 0, Optional.empty(), Optional.empty());
     }
 
-    private DiyVault(UUID id, List<ToolSlot> saved, int selected, Optional<Out> out) {
+    private DiyVault(UUID id, List<ToolSlot> saved, int selected, Optional<Out> out, Optional<Upgrades> upgrades) {
         this.id = id;
         for (int slot = 0; slot < MAX_SLOTS; slot++) {
             slots.add(new ToolSlot(slot));
@@ -111,6 +114,7 @@ public final class DiyVault {
         saved.forEach(slot -> slots.set(slot.index, slot));
         this.selected = Math.clamp(selected, 0, MAX_SLOTS - 1);
         this.out = out.orElse(null);
+        this.upgrades = upgrades.orElseGet(Upgrades::new);
     }
 
     public UUID id() {
@@ -134,6 +138,10 @@ public final class DiyVault {
         if (!stack.isEmpty() && (changed.rules == null || !changed.rules.tool.equals(BuiltInRegistries.ITEM.getKey(stack.getItem())))) {
             changed.rules = new Rules(BuiltInRegistries.ITEM.getKey(stack.getItem()));
         }
+    }
+
+    public Upgrades upgrades() {
+        return upgrades;
     }
 
     public int toolCount() {

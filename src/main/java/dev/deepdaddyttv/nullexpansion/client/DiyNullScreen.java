@@ -1,6 +1,5 @@
 package dev.deepdaddyttv.nullexpansion.client;
 
-import dev.deepdaddyttv.deepnullreforged.client.theme.ThemeSwitch;
 import dev.deepdaddyttv.nullexpansion.diy.DiyMenu;
 import dev.deepdaddyttv.nullexpansion.diy.ToolMatch;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -19,8 +18,8 @@ import java.util.List;
 /** The DIYNull screen: its tools, with what the selected one is picked for beside them. */
 public class DiyNullScreen extends NullScreen<DiyMenu> {
     public DiyNullScreen(DiyMenu menu, Inventory inventory, Component title) {
-        super(menu, inventory, title, menu.layout().isLegacy() ? 244 : 222, menu.inventoryY() + 4 * menu.layout().pitch() + (menu.layout().isLegacy() ? 5 : 7),
-                RailTab.INFO, RailTab.THEME);
+        super(menu, inventory, title, menu.layout().isLegacy() ? 244 : 222, menu.inventoryY() + 4 * menu.layout().pitch() + (menu.layout().isLegacy() ? 8 : 11),
+                RailTab.INFO, RailTab.UPGRADE, RailTab.THEME);
         this.inventoryLabelX = menu.inventoryX() - (legacyLayout ? 2 : 0);
         this.inventoryLabelY = menu.inventoryY() - (legacyLayout ? 11 : 10);
     }
@@ -70,10 +69,10 @@ public class DiyNullScreen extends NullScreen<DiyMenu> {
             return;
         }
         fitted(graphics, tool.getHoverName(), detailY(21, 19), theme.textColor());
-        fitted(graphics, modName(tool), detailY(32, 29), hintColor());
+        fitted(graphics, modName(tool), detailY(32, 29), theme.textColor());
         int line = detailY(43, 39);
         graphics.fill(detailX(), line, detailX() + detailWidth(), line + 1,
-                theme.isReimagined() ? theme.accentColor() : theme.isLegacy() ? legacyOutline() : theme.lineColor());
+                dividerColor());
         boolean canMatch = ToolMatch.hasOwnMod(tool);
         checkbox(graphics, ownMod(), Component.translatable("nullexpansion.diy.own_mod"), canMatch && menu.ownMod(), canMatch);
         graphics.text(font, Component.translatable("nullexpansion.diy.blocks"), detailX(), detailY(63, 58), theme.textColor(), false);
@@ -121,11 +120,10 @@ public class DiyNullScreen extends NullScreen<DiyMenu> {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+    protected void drawTooltips(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
         List<Component> tooltip = tooltipAt(mouseX, mouseY);
         if (!tooltip.isEmpty()) {
-            graphics.setTooltipForNextFrame(font, tooltip.stream().flatMap(line -> font.split(line, 200).stream()).toList(), mouseX, mouseY);
+            showTooltip(graphics, tooltip, mouseX, mouseY);
         }
     }
 
@@ -138,9 +136,6 @@ public class DiyNullScreen extends NullScreen<DiyMenu> {
                     Component.translatable("nullexpansion.diy.info.screen"),
                     CommonComponents.SPACE,
                     Component.translatable("nullexpansion.diy.info.hand"));
-        }
-        if (tab == RailTab.THEME) {
-            return List.of(ThemeSwitch.tooltip(theme));
         }
         if (transform().contains(mouseX, mouseY) && !menu.selectedTool().isEmpty()) {
             return List.of(Component.translatable(menu.canTransform() ? "nullexpansion.diy.transform.tooltip" : "nullexpansion.diy.transform.docked"));
@@ -157,11 +152,11 @@ public class DiyNullScreen extends NullScreen<DiyMenu> {
     // ---- input ----
 
     @Override
-    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+    protected boolean click(MouseButtonEvent event, boolean doubleClick) {
         if (event.button() == 0 && clickPart(event)) {
             return true;
         }
-        return super.mouseClicked(event, doubleClick);
+        return super.click(event, doubleClick);
     }
 
     private boolean clickPart(MouseButtonEvent event) {
@@ -198,10 +193,5 @@ public class DiyNullScreen extends NullScreen<DiyMenu> {
         clickSound();
         minecraft.gameMode.handleInventoryButtonClick(menu.containerId, button);
         return true;
-    }
-
-    @Override
-    protected boolean hasClickedOutside(double mouseX, double mouseY, int left, int top) {
-        return railAt(mouseX, mouseY) == null && super.hasClickedOutside(mouseX, mouseY, left, top);
     }
 }

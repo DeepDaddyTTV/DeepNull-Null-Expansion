@@ -1,6 +1,5 @@
 package dev.deepdaddyttv.nullexpansion.registry;
 
-import dev.deepdaddyttv.nullexpansion.NullExpansion;
 import dev.deepdaddyttv.nullexpansion.depot.DepotMenu;
 import dev.deepdaddyttv.nullexpansion.desk.DeskMenu;
 import dev.deepdaddyttv.nullexpansion.dex.DexMenu;
@@ -10,6 +9,8 @@ import dev.deepdaddyttv.nullexpansion.draft.DraftMenu;
 import dev.deepdaddyttv.nullexpansion.drain.DrainMenu;
 import dev.deepdaddyttv.nullexpansion.drink.DrinkMenu;
 import dev.deepdaddyttv.nullexpansion.drip.DripMenu;
+import dev.deepdaddyttv.nullexpansion.menu.UpgradeMenu;
+import dev.deepdaddyttv.nullexpansion.NullExpansion;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.inventory.MenuType;
 import net.neoforged.neoforge.common.extensions.IMenuTypeExtension;
@@ -45,6 +46,9 @@ public final class ModMenus {
 
     public static final DeferredHolder<MenuType<?>, MenuType<DraftMenu>> DRAFT_NULL =
             MENUS.register("draft_null", () -> IMenuTypeExtension.create(DraftMenu::new));
+
+    public static final DeferredHolder<MenuType<?>, MenuType<UpgradeMenu>> UPGRADES =
+            MENUS.register("upgrades", () -> IMenuTypeExtension.create(UpgradeMenu::new));
 
     private ModMenus() {
     }

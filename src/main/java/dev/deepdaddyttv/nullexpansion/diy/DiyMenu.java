@@ -6,6 +6,7 @@ import dev.deepdaddyttv.nullexpansion.menu.NullMenu;
 import dev.deepdaddyttv.nullexpansion.menu.NullPlace;
 import dev.deepdaddyttv.nullexpansion.menu.VaultContainer;
 import dev.deepdaddyttv.nullexpansion.registry.ModComponents;
+import dev.deepdaddyttv.nullexpansion.registry.ModItems;
 import dev.deepdaddyttv.nullexpansion.registry.ModMenus;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -13,8 +14,6 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.Container;
-import net.minecraft.world.SimpleContainer;
-import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ContainerData;
@@ -23,6 +22,8 @@ import net.minecraft.world.inventory.SimpleContainerData;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.SimpleMenuProvider;
 import org.jetbrains.annotations.Nullable;
 
 /** A DIYNull's screen: its tools, and what the selected one is picked for. */
@@ -38,7 +39,6 @@ public class DiyMenu extends NullMenu {
     private static final int DATA_SELECTED = 0;
     private static final int DATA_OWN_MOD = 1;
 
-    private final @Nullable NullPlace place;
     private final @Nullable DiyVault vault;
     private final ContainerData data;
     private final int toolSlots;
@@ -49,8 +49,7 @@ public class DiyMenu extends NullMenu {
     }
 
     private DiyMenu(int containerId, Inventory inventory, DeepNullTier tier, int lockedSlot, @Nullable NullPlace place, @Nullable DiyVault vault, NullLayout layout) {
-        super(ModMenus.DIY_NULL.get(), containerId, inventory, tier, lockedSlot, layout);
-        this.place = place;
+        super(ModMenus.DIY_NULL.get(), containerId, inventory, tier, lockedSlot, place, layout);
         this.vault = vault;
         this.toolSlots = DiyNullItem.slots(tier);
         this.data = vault == null ? new SimpleContainerData(2) : new VaultData();
@@ -107,6 +106,11 @@ public class DiyMenu extends NullMenu {
     }
 
     // ---- state ----
+
+    @Override
+    public boolean usesDockSides() {
+        return usesDockSides(ModItems.DIY_NULLS.get(tier()).get());
+    }
 
     public int selected() {
         return Math.clamp(data.get(DATA_SELECTED), 0, toolSlots - 1);

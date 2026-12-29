@@ -36,6 +36,7 @@ public final class ShelfVaults extends SavedData {
         if (!(stack.getItem() instanceof ShelfNullItem)) {
             return null;
         }
+        ((ShelfNullItem) stack.getItem()).checkEnder(server, stack);
         ShelfLink link = stack.get(ModComponents.SHELF_LINK.get());
         ShelfVault vault = get(server).vaults.computeIfAbsent(link == null ? UUID.randomUUID() : link.id(), ShelfVault::new);
         ((ShelfNullItem) stack.getItem()).opened(vault);
@@ -49,9 +50,18 @@ public final class ShelfVaults extends SavedData {
         return link == null ? null : get(server).vaults.get(link.id());
     }
 
+    public static @Nullable ShelfVault byId(MinecraftServer server, UUID id) {
+        return get(server).vaults.get(id);
+    }
+
     /** Marks a change for saving and refreshes what the item's tooltip shows. True when the item changed. */
     public static boolean save(MinecraftServer server, ItemStack stack, ShelfVault vault) {
         get(server).setDirty();
+        return refresh(stack, vault);
+    }
+
+    /** Refreshes what the item's tooltip shows. */
+    static boolean refresh(ItemStack stack, ShelfVault vault) {
         ShelfLink link = ((ShelfNullItem) stack.getItem()).link(vault);
         if (link.equals(stack.get(ModComponents.SHELF_LINK.get()))) {
             return false;

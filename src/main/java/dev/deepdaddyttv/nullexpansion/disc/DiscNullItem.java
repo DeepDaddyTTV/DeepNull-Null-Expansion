@@ -2,9 +2,9 @@ package dev.deepdaddyttv.nullexpansion.disc;
 
 import dev.deepdaddyttv.deepnullreforged.block.entity.DeepNullDockBlockEntity;
 import dev.deepdaddyttv.deepnullreforged.inventory.DeepNullTier;
-import dev.deepdaddyttv.nullexpansion.NullExpansionConfig;
 import dev.deepdaddyttv.nullexpansion.item.FrameColors;
 import dev.deepdaddyttv.nullexpansion.menu.NullPlace;
+import dev.deepdaddyttv.nullexpansion.NullExpansionConfig;
 import dev.deepdaddyttv.nullexpansion.registry.ModComponents;
 import dev.deepdaddyttv.nullexpansion.shelf.Shelf;
 import dev.deepdaddyttv.nullexpansion.shelf.ShelfLink;
@@ -14,17 +14,17 @@ import dev.deepdaddyttv.nullexpansion.shelf.ShelfVaults;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
-import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResult;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.transfer.item.ItemResource;
 import org.jetbrains.annotations.Nullable;
@@ -63,7 +63,7 @@ public class DiscNullItem extends ShelfNullItem {
     }
 
     @Override
-    protected void open(ServerPlayer player, NullPlace place) {
+    public void open(ServerPlayer player, NullPlace place) {
         DiscMenu.open(player, place);
     }
 

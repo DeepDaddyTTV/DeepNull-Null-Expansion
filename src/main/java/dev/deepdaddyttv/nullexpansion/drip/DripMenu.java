@@ -8,13 +8,11 @@ import dev.deepdaddyttv.nullexpansion.menu.VaultContainer;
 import dev.deepdaddyttv.nullexpansion.registry.ModComponents;
 import dev.deepdaddyttv.nullexpansion.registry.ModItems;
 import dev.deepdaddyttv.nullexpansion.registry.ModMenus;
-import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
-import net.minecraft.world.SimpleContainer;
-import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -23,6 +21,8 @@ import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.inventory.SimpleContainerData;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.SimpleMenuProvider;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -34,7 +34,7 @@ import java.util.List;
  */
 public class DripMenu extends NullMenu {
     public enum View {
-        LOADOUT(0), RETURNED(3), UPGRADE(1);
+        LOADOUT(0), RETURNED(3);
 
         /** Rows of storage slots above the player's inventory; the loadout view has its own arrangement. */
         private final int rows;
@@ -70,7 +70,6 @@ public class DripMenu extends NullMenu {
             InventoryMenu.EMPTY_ARMOR_SLOT_LEGGINGS, InventoryMenu.EMPTY_ARMOR_SLOT_BOOTS};
 
     private final View view;
-    private final @Nullable NullPlace place;
     private final @Nullable DripVault vault;
     private final ContainerData data;
     private final List<String> names;
@@ -83,9 +82,8 @@ public class DripMenu extends NullMenu {
 
     private DripMenu(int containerId, Inventory inventory, View view, DeepNullTier tier, int lockedSlot, @Nullable NullPlace place,
                      @Nullable DripVault vault, List<String> names, NullLayout layout) {
-        super(ModMenus.DRIP_NULL.get(), containerId, inventory, tier, lockedSlot, layout);
+        super(ModMenus.DRIP_NULL.get(), containerId, inventory, tier, lockedSlot, place, layout);
         this.view = view;
-        this.place = place;
         this.vault = vault;
         this.names = new ArrayList<>(names);
         this.data = vault == null ? new SimpleContainerData(DATA_COUNT) : new VaultData();
@@ -114,17 +112,6 @@ public class DripMenu extends NullMenu {
                     });
                 }
             }
-            case UPGRADE -> addSlot(new Slot(vault == null ? new SimpleContainer(1) : new UpgradeContainer(), 0, x, storageY()) {
-                @Override
-                public boolean mayPlace(ItemStack stack) {
-                    return stack.is(ModItems.DRIP_MEND_UPGRADE.get());
-                }
-
-                @Override
-                public int getMaxStackSize() {
-                    return 1;
-                }
-            });
         }
         this.storageSlots = slots.size();
         addPlayerSlots(inventory, inventoryY());
@@ -180,10 +167,15 @@ public class DripMenu extends NullMenu {
     }
 
     public int height() {
-        return inventoryY() + 4 * layout().pitch() + (layout().isLegacy() ? 5 : 7);
+        return inventoryY() + 4 * layout().pitch() + (layout().isLegacy() ? 8 : 11);
     }
 
     // ---- state ----
+
+    @Override
+    public boolean usesDockSides() {
+        return usesDockSides(ModItems.DRIP_NULLS.get(tier()).get());
+    }
 
     public View view() {
         return view;
@@ -478,20 +470,4 @@ public class DripMenu extends NullMenu {
         }
     }
 
-    private final class UpgradeContainer extends VaultContainer {
-        private UpgradeContainer() {
-            super(1, DripMenu.this::save);
-        }
-
-        @Override
-        public ItemStack getItem(int slot) {
-            return vault.upgrade();
-        }
-
-        @Override
-        public void setItem(int slot, ItemStack stack) {
-            vault.setUpgrade(stack);
-            setChanged();
-        }
-    }
 }

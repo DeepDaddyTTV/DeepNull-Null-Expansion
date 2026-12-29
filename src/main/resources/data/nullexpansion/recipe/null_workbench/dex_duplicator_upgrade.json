@@ -1,0 +1,25 @@
+{
+  "type": "deepnullreforged:null_workbench",
+  "ingredients": [
+    {
+      "ingredient": "minecraft:netherite_block",
+      "count": 4
+    },
+    {
+      "ingredient": "minecraft:nether_star",
+      "count": 2
+    },
+    {
+      "ingredient": "minecraft:end_crystal",
+      "count": 2
+    },
+    {
+      "ingredient": "deepnullreforged:upgrade_core",
+      "count": 1
+    }
+  ],
+  "result": {
+    "id": "nullexpansion:dex_duplicator_upgrade",
+    "count": 1
+  }
+}

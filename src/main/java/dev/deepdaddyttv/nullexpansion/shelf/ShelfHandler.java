@@ -6,14 +6,14 @@ import dev.deepdaddyttv.deepnullreforged.registry.ModBlockEntities;
 import dev.deepdaddyttv.nullexpansion.registry.ModComponents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
+import net.neoforged.neoforge.transfer.item.ItemResource;
 import net.neoforged.neoforge.transfer.ResourceHandler;
 import net.neoforged.neoforge.transfer.ResourceHandlerUtil;
-import net.neoforged.neoforge.transfer.item.ItemResource;
 import net.neoforged.neoforge.transfer.transaction.SnapshotJournal;
 import net.neoforged.neoforge.transfer.transaction.TransactionContext;
 import org.jetbrains.annotations.Nullable;
@@ -88,7 +88,8 @@ public final class ShelfHandler extends SnapshotJournal<Integer> implements Reso
 
     /** False once the Null has left the dock or the side was closed, for pipes that keep the old handler. */
     private boolean valid() {
-        return stillDocked(dock, docked, side);
+        ShelfLink link = docked.get(ModComponents.SHELF_LINK.get());
+        return stillDocked(dock, docked, side) && link != null && link.id().equals(vault.id());
     }
 
     public static boolean stillDocked(DeepNullDockBlockEntity dock, ItemStack docked, @Nullable Direction side) {
@@ -143,6 +144,9 @@ public final class ShelfHandler extends SnapshotJournal<Integer> implements Reso
 
     @Override
     public int insert(ItemResource resource, int amount, TransactionContext transaction) {
+        if (valid() && !resource.isEmpty() && item.accepts(vault, resource) && item.destroys(vault, resource)) {
+            return amount;
+        }
         int stored = !valid() || resource.isEmpty() || !item.accepts(vault, resource) ? 0 : Math.min(amount, item.room(vault, resource));
         return change(resource, Math.max(0, stored), 1, transaction);
     }

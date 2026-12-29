@@ -4,30 +4,47 @@ import dev.deepdaddyttv.deepnullreforged.api.DockableNull;
 import dev.deepdaddyttv.deepnullreforged.api.StyleableNull;
 import dev.deepdaddyttv.deepnullreforged.block.entity.DeepNullDockBlockEntity;
 import dev.deepdaddyttv.deepnullreforged.inventory.DeepNullTier;
-import dev.deepdaddyttv.nullexpansion.NullExpansionConfig;
 import dev.deepdaddyttv.nullexpansion.item.FrameColors;
 import dev.deepdaddyttv.nullexpansion.menu.NullPlace;
+import dev.deepdaddyttv.nullexpansion.NullExpansionConfig;
+import dev.deepdaddyttv.nullexpansion.upgrade.NullUpgrade;
+import dev.deepdaddyttv.nullexpansion.upgrade.UpgradableNull;
+import dev.deepdaddyttv.nullexpansion.upgrade.Upgrades;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResult;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.transfer.access.ItemAccess;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.function.Consumer;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
 
 /** Stores XP, picks up orbs, and is spent like the player's own levels while carried. */
-public class DrainNullItem extends Item implements DockableNull, StyleableNull {
+public class DrainNullItem extends Item implements DockableNull, StyleableNull, UpgradableNull {
+    private static final List<NullUpgrade> UPGRADES = List.of(NullUpgrade.MEND, NullUpgrade.ENDER);
+    private static final int REPAIR_INTERVAL = 20;
+    /** The most XP one item gets in a repair. */
+    private static final int REPAIR_POINTS = 5;
+    /** The same as an orb gives an item with Mending. */
+    private static final int REPAIR_PER_POINT = 2;
+
     private final DeepNullTier tier;
 
     public DrainNullItem(DeepNullTier tier, Properties properties) {
@@ -71,7 +88,7 @@ public class DrainNullItem extends Item implements DockableNull, StyleableNull {
     @Override
     public InteractionResult useItemOnDocked(Player player, InteractionHand hand, ItemStack held, DeepNullDockBlockEntity dock) {
         if (!LiquidXp.isIn(held)) {
-            return InteractionResult.PASS;
+            return installDocked(player, held, dock);
         }
         if (player instanceof ServerPlayer) {
             LiquidXp.empty(ItemAccess.forPlayerInteraction(player, hand), DrainTank.of(dock, null));
@@ -82,6 +99,124 @@ public class DrainNullItem extends Item implements DockableNull, StyleableNull {
     @Override
     public void dockedTick(ServerLevel level, BlockPos pos, DeepNullDockBlockEntity dock, ItemStack docked) {
         LiquidXp.runDockSides(level, pos, dock);
+        if (level.getGameTime() % 10 == 0 && Drain.refresh(docked)) {
+            dock.markStoredDeepNullChanged();
+        }
+    }
+
+    // ---- upgrades ----
+
+    @Override
+    public List<NullUpgrade> upgradeSlots() {
+        return UPGRADES;
+    }
+
+    /** Its upgrades are kept on the item. */
+    @Override
+    public @Nullable Upgrades upgrades(MinecraftServer server, ItemStack stack, boolean create) {
+        Upgrades upgrades = new Upgrades();
+        upgrades.set(NullUpgrade.MEND, upgrade(server, stack, NullUpgrade.MEND));
+        return upgrades;
+    }
+
+    @Override
+    public void open(ServerPlayer player, NullPlace place) {
+        DrainMenu.open(player, place);
+    }
+
+    @Override
+    public void upgradesChanged(MinecraftServer server, ItemStack stack) {
+    }
+
+    @Override
+    public ItemStack upgrade(MinecraftServer server, ItemStack stack, NullUpgrade upgrade) {
+        if (upgrade == NullUpgrade.MEND) {
+            return Drain.of(stack).mend() ? new ItemStack(NullUpgrade.MEND.item()) : ItemStack.EMPTY;
+        }
+        return UpgradableNull.super.upgrade(server, stack, upgrade);
+    }
+
+    @Override
+    public void setUpgrade(MinecraftServer server, ItemStack stack, NullUpgrade upgrade, ItemStack card) {
+        if (upgrade == NullUpgrade.MEND) {
+            Drain.of(stack).withMend(!card.isEmpty()).set(stack);
+        } else {
+            UpgradableNull.super.setUpgrade(server, stack, upgrade, card);
+        }
+    }
+
+    @Override
+    public UUID contentsId(MinecraftServer server, ItemStack stack) {
+        Drain drain = Drain.of(stack);
+        if (drain.pool().isEmpty()) {
+            drain = drain.withPool(UUID.randomUUID());
+            drain.set(stack);
+        }
+        return drain.pool().get();
+    }
+
+    @Override
+    public void useContents(MinecraftServer server, ItemStack stack, UUID id) {
+        Long amount = DrainPools.get().amount(id);
+        if (amount != null) {
+            Drain.of(stack).withPool(id).withMillibuckets(amount).set(stack);
+        }
+    }
+
+    /** The Mend Upgrade: repairs what its owner wears and holds with the stored XP. */
+    @Override
+    public void inventoryTick(ItemStack stack, ServerLevel level, Entity holder, @Nullable EquipmentSlot slot) {
+        if (level.getGameTime() % 10 == 0) {
+            Drain.refresh(stack);
+        }
+        if (level.getGameTime() % REPAIR_INTERVAL != 0 || !(holder instanceof ServerPlayer player) || !player.isAlive()) {
+            return;
+        }
+        Drain drain = Drain.of(stack);
+        long left = drain.mend() ? drain.points() : 0;
+        for (EquipmentSlot worn : EquipmentSlot.values()) {
+            ItemStack gear = player.getItemBySlot(worn);
+            // Gear in use keeps its damage until the use is over, or the game would take it for another item.
+            if (left > 0 && gear.isDamaged() && gear != player.getUseItem()) {
+                int points = (int) Math.min(Math.min(left, REPAIR_POINTS), (gear.getDamageValue() + REPAIR_PER_POINT - 1) / REPAIR_PER_POINT);
+                gear.setDamageValue(gear.getDamageValue() - points * REPAIR_PER_POINT);
+                left -= points;
+            }
+        }
+        if (drain.mend() && left < drain.points()) {
+            drain.plusPoints(left - drain.points()).set(stack);
+        }
+    }
+
+    // ---- for other Nulls ----
+
+    /** The XP in the DrainNulls of these docks, counting XP they share once. */
+    public static long pointsIn(List<DeepNullDockBlockEntity> docks) {
+        Set<UUID> seen = new HashSet<>();
+        long points = 0;
+        for (DeepNullDockBlockEntity dock : docks) {
+            if (dock.getStoredDeepNull().getItem() instanceof DrainNullItem) {
+                Drain drain = Drain.of(dock.getStoredDeepNull());
+                points += drain.pool().isEmpty() || seen.add(drain.pool().get()) ? drain.points() : 0;
+            }
+        }
+        return points;
+    }
+
+    /** Takes XP that {@link #pointsIn} found. */
+    public static void spendFrom(List<DeepNullDockBlockEntity> docks, long points) {
+        long left = points;
+        for (DeepNullDockBlockEntity dock : docks) {
+            if (left > 0 && dock.getStoredDeepNull().getItem() instanceof DrainNullItem) {
+                Drain drain = Drain.of(dock.getStoredDeepNull());
+                long paid = Math.min(left, drain.points());
+                if (paid > 0) {
+                    drain.plusPoints(-paid).set(dock.getStoredDeepNull());
+                    dock.markStoredDeepNullChanged();
+                    left -= paid;
+                }
+            }
+        }
     }
 
     /** Its XP changes while it is held; that should not replay the equip animation. */

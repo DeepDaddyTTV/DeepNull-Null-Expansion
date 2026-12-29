@@ -1,12 +1,12 @@
 package dev.deepdaddyttv.nullexpansion.client;
 
-import dev.deepdaddyttv.deepnullreforged.client.theme.ThemeSwitch;
 import dev.deepdaddyttv.nullexpansion.draft.BuildRef;
 import dev.deepdaddyttv.nullexpansion.draft.DraftMenu;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
@@ -16,14 +16,15 @@ import net.minecraft.world.level.block.Rotation;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
-import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.IntSupplier;
+import java.util.List;
 
 /** What the DraftNull's list and its screen for swapping blocks share: the picture of the build, lists with scroll bars, and messages. */
 abstract class DraftScreen extends NullScreen<DraftMenu> {
     protected static final int SHORT_COLOR = 0xFFFF6B6B;
     protected static final int ENOUGH_COLOR = 0xFF80FF20;
+    private static final int COMPACT_WIDTH = 300;
     private static final long MESSAGE_MILLIS = 6000L;
 
     /** A list, how many of its rows are seen, and the bar beside it. */
@@ -86,9 +87,10 @@ abstract class DraftScreen extends NullScreen<DraftMenu> {
     private Component message = Component.empty();
     private long messageUntil;
     private int seenNotices;
+    private boolean resizing;
 
     protected DraftScreen(DraftMenu menu, Inventory inventory, Component title, int height) {
-        super(menu, inventory, title, DraftMenu.WIDTH, height, RailTab.INFO, RailTab.THEME);
+        super(menu, inventory, title, menu.width(), height, RailTab.INFO, RailTab.THEME);
         this.seenNotices = menu.notices();
     }
 
@@ -104,8 +106,18 @@ abstract class DraftScreen extends NullScreen<DraftMenu> {
     /** A left click on anything but the scroll bars and the preview. True when it did something. */
     protected abstract boolean clickPart(double x, double y);
 
-    /** Goes to the next theme, and reopens on the same screen. */
-    protected abstract void themeClicked();
+    /** Opens the menu again on the same screen. */
+    protected abstract void reopen();
+
+    /** In a narrow window the picture is narrower, and all that is right of it moves left. */
+    protected int shift() {
+        return menu.width() - DraftMenu.WIDTH;
+    }
+
+    /** The width to open the screen with, so that its side tabs stay inside the window. */
+    static int fittingWidth() {
+        return Minecraft.getInstance().getWindow().getGuiScaledWidth() < DraftMenu.WIDTH + 20 ? COMPACT_WIDTH : DraftMenu.WIDTH;
+    }
 
     protected Box at(int x, int y, int width, int height) {
         return new Box(leftPos + x, topPos + y, width, height);
@@ -115,6 +127,11 @@ abstract class DraftScreen extends NullScreen<DraftMenu> {
     protected void init() {
         super.init();
         lists.clear();
+        if (menu.width() != fittingWidth() && !resizing) {
+            // The slots have to move too, so the menu is opened again.
+            resizing = true;
+            reopen();
+        }
     }
 
     protected ScrollList scrollList(Box area, int barX, int visible, IntSupplier rows) {
@@ -173,10 +190,6 @@ abstract class DraftScreen extends NullScreen<DraftMenu> {
 
     protected int listTextColor() {
         return theme.isDark() ? theme.textColor() : 0xFFFFFFFF;
-    }
-
-    protected int listHintColor() {
-        return 0xFFA0A0A0;
     }
 
     /** The background of a row, with a line above all but the first. */
@@ -238,14 +251,13 @@ abstract class DraftScreen extends NullScreen<DraftMenu> {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+    protected void drawTooltips(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
         drawMessage(graphics);
         RailTab rail = railAt(mouseX, mouseY);
-        List<Component> tooltip = rail == RailTab.INFO ? info() : rail != null ? List.of(ThemeSwitch.tooltip(theme))
+        List<Component> tooltip = rail == RailTab.INFO ? info()
                 : menu.getCarried().isEmpty() ? tooltipAt(mouseX, mouseY) : List.of();
         if (!tooltip.isEmpty()) {
-            graphics.setTooltipForNextFrame(font, tooltip.stream().flatMap(line -> font.split(line, 200).stream()).toList(), mouseX, mouseY);
+            showTooltip(graphics, tooltip, mouseX, mouseY);
         }
     }
 
@@ -253,29 +265,35 @@ abstract class DraftScreen extends NullScreen<DraftMenu> {
 
     protected boolean press(int button) {
         clickSound();
-        minecraft.gameMode.handleInventoryButtonClick(menu.containerId, button);
+        send(button);
         return true;
     }
 
+    protected void send(int button) {
+        minecraft.gameMode.handleInventoryButtonClick(menu.containerId, button);
+    }
+
     @Override
-    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+    protected boolean click(MouseButtonEvent event, boolean doubleClick) {
         double x = event.x();
         double y = event.y();
         if (getFocused() instanceof EditBox box && !box.isMouseOver(x, y)) {
             leaveTextBox(box);
         }
         if (event.button() != 0) {
-            return super.mouseClicked(event, doubleClick);
+            return super.click(event, doubleClick);
         }
         RailTab rail = railAt(x, y);
         dragged = lists.stream().filter(list -> list.bar.contains(x, y)).findFirst().orElse(null);
         turning = preview().contains(x, y) && menu.getCarried().isEmpty();
         if (rail == RailTab.THEME) {
-            themeClicked();
+            clickSound();
+            nextTheme();
+            reopen();
         } else if (dragged != null) {
             dragged.dragTo(y);
         } else if (rail == null && !turning && !clickPart(x, y)) {
-            return super.mouseClicked(event, doubleClick);
+            return super.click(event, doubleClick);
         }
         swallowRelease = true;
         return true;
@@ -318,11 +336,6 @@ abstract class DraftScreen extends NullScreen<DraftMenu> {
             }
         }
         return super.mouseScrolled(x, y, scrollX, scrollY);
-    }
-
-    @Override
-    protected boolean hasClickedOutside(double mouseX, double mouseY, int left, int top) {
-        return railAt(mouseX, mouseY) == null && super.hasClickedOutside(mouseX, mouseY, left, top);
     }
 
     @Override

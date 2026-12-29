@@ -1,15 +1,13 @@
 package dev.deepdaddyttv.nullexpansion.client;
 
 import dev.deepdaddyttv.deepnullreforged.client.DeepNullCountFormatter;
-import dev.deepdaddyttv.deepnullreforged.client.theme.ThemeSwitch;
 import dev.deepdaddyttv.nullexpansion.dex.DexMenu;
-import dev.deepdaddyttv.nullexpansion.dex.DexUpgrade;
-import dev.deepdaddyttv.nullexpansion.dex.MobView;
 import dev.deepdaddyttv.nullexpansion.dex.Mobs;
+import dev.deepdaddyttv.nullexpansion.dex.MobView;
 import dev.deepdaddyttv.nullexpansion.network.ModPayloads;
-import dev.deepdaddyttv.nullexpansion.registry.ModItems;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import dev.deepdaddyttv.nullexpansion.upgrade.NullUpgrade;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -17,28 +15,26 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.animal.chicken.Chicken;
 import net.minecraft.world.entity.animal.equine.AbstractHorse;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.inventory.Slot;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 
-/** The DexNull screen: a searchable list of the stored mobs with the selected one's details, and its upgrades. */
+/** The DexNull screen: a searchable list of the stored mobs with the selected one's details. */
 public class DexNullScreen extends NullScreen<DexMenu> {
     private static final int COLUMNS = 5;
     private static final int ROWS = 7;
-    private static final int BACK_HEIGHT = 18;
 
     private final int pitch;
     private final Map<Integer, Optional<Mob>> pictures = new HashMap<>();
@@ -48,35 +44,13 @@ public class DexNullScreen extends NullScreen<DexMenu> {
     private boolean draggingBar;
 
     public DexNullScreen(DexMenu menu, Inventory inventory, Component title) {
-        super(menu, inventory, title, width(menu), height(menu), RailTab.INFO, RailTab.UPGRADE, RailTab.THEME);
+        super(menu, inventory, title, menu.layout().isLegacy() ? 268 : 246, menu.layout().isLegacy() ? 191 : 168, RailTab.INFO, RailTab.UPGRADE, RailTab.THEME);
         this.pitch = menu.layout().pitch();
-        this.inventoryLabelX = menu.layout().storageX() - (legacyLayout ? 2 : 0);
-        this.inventoryLabelY = menu.inventoryY() - (legacyLayout ? 11 : 10);
-    }
-
-    private static int width(DexMenu menu) {
-        return menu.view() == DexMenu.View.UPGRADES ? menu.layout().width(false) : menu.layout().isLegacy() ? 244 : 222;
-    }
-
-    private static int height(DexMenu menu) {
-        if (menu.view() == DexMenu.View.UPGRADES) {
-            return menu.inventoryY() + 4 * menu.layout().pitch() + (menu.layout().isLegacy() ? 5 : 7);
-        }
-        return menu.layout().isLegacy() ? 191 : 168;
-    }
-
-    private boolean mobView() {
-        return menu.view() == DexMenu.View.MOBS;
     }
 
     @Override
     protected void init() {
         super.init();
-        if (!mobView()) {
-            // Leave room for the Back button above the panel.
-            topPos = Math.max(topPos, Math.min(BACK_HEIGHT + 4, height - imageHeight - 2));
-            return;
-        }
         Box box = searchField();
         searchBox = addRenderableWidget(new EditBox(font, box.x() + 4, box.y() + (box.height() - 7) / 2, box.width() - 8, 10,
                 Component.translatable("nullexpansion.dex.search")));
@@ -122,11 +96,11 @@ public class DexNullScreen extends NullScreen<DexMenu> {
     }
 
     private int detailWidth() {
-        return legacyLayout ? 107 : 102;
+        return legacyLayout ? 131 : 126;
     }
 
     private Box picture() {
-        return new Box(detailX(), topPos + (legacyLayout ? 20 : 18), detailWidth(), legacyLayout ? 66 : 56);
+        return new Box(detailX(), topPos + (legacyLayout ? 20 : 18), detailWidth(), legacyLayout ? 54 : 46);
     }
 
     private int nameY() {
@@ -137,13 +111,38 @@ public class DexNullScreen extends NullScreen<DexMenu> {
         return new Box(detailX(), topPos + (legacyLayout ? 167 : 146), detailWidth(), legacyLayout ? 17 : 15);
     }
 
-    private Box back() {
-        return new Box(leftPos, topPos - BACK_HEIGHT - 2, 40, BACK_HEIGHT);
+    /** The Farm and Copy lines; a missing upgrade leaves no gap. */
+    private Box limit(boolean copies) {
+        int height = legacyLayout ? 13 : 12;
+        int row = copies && menu.has(NullUpgrade.FARM) ? 1 : 0;
+        return new Box(detailX(), limitsY() + row * (height + (legacyLayout ? 4 : 2)), detailWidth(), height);
     }
 
-    private Box netMode() {
-        int x = menu.layout().storageX() + DexUpgrade.values().length * pitch + 4;
-        return new Box(leftPos + x, topPos + (legacyLayout ? 19 : 17), imageWidth - x - (legacyLayout ? 6 : 8), 18);
+    private int limitsY() {
+        return nameY() + (legacyLayout ? 30 : 27);
+    }
+
+    private Box amount(boolean copies) {
+        Box limit = limit(copies);
+        int width = legacyLayout ? 56 : 54;
+        return new Box(limit.x() + limit.width() - width, limit.y(), width, limit.height());
+    }
+
+    private boolean hasLimits() {
+        return menu.has(NullUpgrade.FARM) || menu.has(NullUpgrade.DUPLICATOR);
+    }
+
+    private static int value(MobView mob, boolean copies) {
+        return copies ? mob.limits().copyUpTo() : mob.limits().farmAbove();
+    }
+
+    /** Whether the line for a limit is there and does something for this mob. */
+    private boolean hasLimit(boolean copies) {
+        return menu.has(copies ? NullUpgrade.DUPLICATOR : NullUpgrade.FARM);
+    }
+
+    private static boolean allows(MobView mob, boolean copies) {
+        return copies ? mob.limits().copies() : mob.limits().farms();
     }
 
     // ---- the list ----
@@ -164,9 +163,6 @@ public class DexNullScreen extends NullScreen<DexMenu> {
 
     /** The stored mob drawn at the mouse, or null. */
     private @Nullable MobView mobAt(double x, double y) {
-        if (!mobView()) {
-            return null;
-        }
         List<MobView> mobs = shownMobs();
         for (int i = 0; i < COLUMNS * ROWS; i++) {
             int index = scrollRow * COLUMNS + i;
@@ -193,21 +189,9 @@ public class DexNullScreen extends NullScreen<DexMenu> {
     @Override
     public void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         drawFrame(graphics, true);
-        if (mobView()) {
-            drawList(graphics, mouseX, mouseY);
-            drawDetails(graphics, mouseX, mouseY);
-        } else {
-            menu.slots.forEach(slot -> drawSlot(graphics, slot.x, slot.y));
-            button(graphics, back(), Component.translatable("dn.back.desc"), mouseX, mouseY, true);
-            if (hasNet()) {
-                button(graphics, netMode(), Component.translatable("nullexpansion.dex.net", menu.netMode().label()), mouseX, mouseY, true);
-            }
-        }
+        drawList(graphics, mouseX, mouseY);
+        drawDetails(graphics, mouseX, mouseY);
         super.extractContents(graphics, mouseX, mouseY, partialTick);
-    }
-
-    private boolean hasNet() {
-        return !mobView() && menu.getSlot(DexUpgrade.NET.ordinal()).hasItem();
     }
 
     private void drawList(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
@@ -249,7 +233,11 @@ public class DexNullScreen extends NullScreen<DexMenu> {
                 int edge = legacyLayout ? 1 : 0;
                 graphics.outline(cell.x() - edge, cell.y() - edge, cell.width() + 2 * edge, cell.height() + 2 * edge, 0xFFFFFFFF);
             }
-            drawCount(graphics, mobs.get(index).count(), cell);
+            MobView mob = mobs.get(index);
+            if (hasLimit(false) && allows(mob, false) && value(mob, false) > 0 || hasLimit(true) && allows(mob, true) && value(mob, true) > 0) {
+                cornerMark(graphics, cell);
+            }
+            drawCount(graphics, mob.count(), cell);
         }
     }
 
@@ -266,15 +254,46 @@ public class DexNullScreen extends NullScreen<DexMenu> {
         drawMob(graphics, mob, new Box(picture.x() + 1, picture.y() + 1, picture.width() - 2, picture.height() - 2));
         fitted(graphics, mob.name(), detailX(), nameY(), detailWidth(), false);
         int line = nameY() + 11;
-        graphics.fill(detailX(), line, right, line + 1, theme.isReimagined() ? theme.accentColor() : theme.isLegacy() ? legacyOutline() : theme.lineColor());
+        graphics.fill(detailX(), line, right, line + 1, dividerColor());
         int step = legacyLayout ? 12 : 10;
         int y = line + 5;
         detail(graphics, new MobView.Row(Component.translatable("nullexpansion.dex.detail.stored"),
                 Component.literal(DeepNullCountFormatter.formatExact(mob.count()))), y);
+        if (hasLimits()) {
+            drawLimits(graphics, mob, mouseX, mouseY);
+            return;
+        }
         for (MobView.Row row : mob.rows()) {
             y += step;
             detail(graphics, row, y);
         }
+    }
+
+    private void drawLimits(GuiGraphicsExtractor graphics, MobView mob, int mouseX, int mouseY) {
+        for (boolean copies : new boolean[]{false, true}) {
+            if (!hasLimit(copies)) {
+                continue;
+            }
+            Box line = limit(copies);
+            boolean allowed = allows(mob, copies);
+            boolean on = allowed && value(mob, copies) > 0;
+            checkbox(graphics, new Box(line.x(), line.y() + (line.height() - 9) / 2, 9, 9), Component.empty(), on, allowed);
+            fitted(graphics, Component.translatable(copies ? "nullexpansion.dex.copy_up_to" : "nullexpansion.dex.farm_above"), line.x() + 13, line.y() + (line.height() - 7) / 2,
+                    line.width() - amount(copies).width() - 17, false, allowed ? theme.textColor() : hintColor());
+            if (on) {
+                stepper(graphics, amount(copies), value(mob, copies), mouseX, mouseY);
+            }
+        }
+        Component status = switch (menu.work()) {
+            case NONE -> Component.empty();
+            case FARMING -> Component.translatable("nullexpansion.dex.work.farming", menu.speed());
+            case COPYING -> Component.translatable("nullexpansion.dex.work.copying", menu.speed());
+            case UNDOCKED -> Component.translatable("nullexpansion.dex.work.undocked");
+            case NO_ENERGY -> Component.translatable("nullexpansion.dex.work.no_energy");
+            case NO_XP -> Component.translatable("nullexpansion.dex.work.no_xp");
+            case NO_ROOM -> Component.translatable("nullexpansion.dex.work.no_room");
+        };
+        fitted(graphics, status, detailX(), release().y() - (legacyLayout ? 13 : 11), detailWidth(), false, theme.textColor());
     }
 
     private void detail(GuiGraphicsExtractor graphics, MobView.Row row, int y) {
@@ -301,49 +320,19 @@ public class DexNullScreen extends NullScreen<DexMenu> {
 
     @Override
     protected Component shownTitle() {
-        return mobView() ? title : Component.translatable("nullexpansion.dex.upgrades");
+        return title;
     }
 
     @Override
     protected void extractLabels(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
         graphics.text(font, shownTitle(), titleLabelX, titleLabelY, theme.titleColor(), false);
-        if (!mobView()) {
-            graphics.text(font, playerInventoryTitle, inventoryLabelX, inventoryLabelY, theme.titleColor(), false);
-        }
-    }
-
-    /** An empty upgrade slot shows, faded, the upgrade that goes in it. */
-    @Override
-    protected void extractSlots(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
-        super.extractSlots(graphics, mouseX, mouseY);
-        if (mobView()) {
-            return;
-        }
-        for (DexUpgrade upgrade : DexUpgrade.values()) {
-            Slot slot = menu.getSlot(upgrade.ordinal());
-            if (!slot.hasItem()) {
-                graphics.fakeItem(icon(upgrade), slot.x, slot.y);
-            }
-        }
-        graphics.nextStratum();
-        for (DexUpgrade upgrade : DexUpgrade.values()) {
-            Slot slot = menu.getSlot(upgrade.ordinal());
-            if (!slot.hasItem()) {
-                graphics.fill(slot.x, slot.y, slot.x + 16, slot.y + 16, theme.panelFillColor() & 0xFFFFFF | 0xB0000000);
-            }
-        }
-    }
-
-    private static ItemStack icon(DexUpgrade upgrade) {
-        return new ItemStack(ModItems.DEX_UPGRADES.get(upgrade).get());
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+    protected void drawTooltips(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
         List<Component> tooltip = tooltipAt(mouseX, mouseY);
         if (!tooltip.isEmpty()) {
-            graphics.setTooltipForNextFrame(font, tooltip.stream().flatMap(line -> font.split(line, 200).stream()).toList(), mouseX, mouseY);
+            showTooltip(graphics, tooltip, mouseX, mouseY);
         }
     }
 
@@ -357,20 +346,21 @@ public class DexNullScreen extends NullScreen<DexMenu> {
                     CommonComponents.SPACE,
                     Component.translatable("nullexpansion.dex.info.hand"));
         }
-        if (tab != null) {
-            return List.of(tab == RailTab.THEME ? ThemeSwitch.tooltip(theme)
-                    : Component.translatable("nullexpansion.dex.upgrades"));
-        }
         MobView mob = mobAt(mouseX, mouseY);
         if (mob != null) {
-            return List.of(mob.name(), Component.translatable("nullexpansion.dex.stored", DeepNullCountFormatter.formatExact(mob.count())));
+            List<Component> lines = new ArrayList<>(List.of(mob.name(), Component.translatable("nullexpansion.dex.stored", DeepNullCountFormatter.formatExact(mob.count())).withColor(0xAAAAAA)));
+            if (hasLimits()) {
+                // The limits take the place of these beside the list.
+                mob.rows().forEach(row -> lines.add(Component.empty().append(row.label()).append(": ").append(row.value()).withColor(0xAAAAAA)));
+            }
+            return lines;
         }
-        if (hasNet() && netMode().contains(mouseX, mouseY)) {
-            return List.of(Component.translatable("nullexpansion.dex.net." + menu.netMode().getSerializedName() + ".tooltip"));
-        }
-        if (hoveredSlot instanceof DexMenu.UpgradeSlot slot && !slot.hasItem()) {
-            ItemStack icon = icon(slot.upgrade());
-            return List.of(icon.getHoverName(), Component.translatable(icon.getItem().getDescriptionId() + ".desc"));
+        MobView selected = menu.selected();
+        for (boolean copies : new boolean[]{false, true}) {
+            if (selected != null && hasLimit(copies) && limit(copies).contains(mouseX, mouseY)) {
+                String key = copies ? "nullexpansion.dex.copy_up_to" : "nullexpansion.dex.farm_above";
+                return List.of(Component.translatable(allows(selected, copies) ? key + ".tooltip" : key + ".never", selected.name()));
+            }
         }
         return List.of();
     }
@@ -378,14 +368,14 @@ public class DexNullScreen extends NullScreen<DexMenu> {
     // ---- input ----
 
     @Override
-    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+    protected boolean click(MouseButtonEvent event, boolean doubleClick) {
         if (searchBox != null && searchBox.isFocused() && !searchField().contains(event.x(), event.y())) {
             setFocused(null);
         }
         if (event.button() == 0 && clickPart(event.x(), event.y())) {
             return true;
         }
-        return super.mouseClicked(event, doubleClick);
+        return super.click(event, doubleClick);
     }
 
     private boolean clickPart(double x, double y) {
@@ -395,14 +385,10 @@ public class DexNullScreen extends NullScreen<DexMenu> {
         }
         if (tab == RailTab.THEME) {
             nextTheme();
-            return press(DexMenu.BUTTON_VIEW + menu.view().ordinal());
+            return press(DexMenu.BUTTON_REOPEN);
         }
-        if (tab == RailTab.UPGRADE) {
-            return press(DexMenu.BUTTON_VIEW + (mobView() ? DexMenu.View.UPGRADES : DexMenu.View.MOBS).ordinal());
-        }
-        if (!mobView()) {
-            return back().contains(x, y) ? press(DexMenu.BUTTON_VIEW + DexMenu.View.MOBS.ordinal())
-                    : hasNet() && netMode().contains(x, y) && press(DexMenu.BUTTON_NET);
+        if (clickLimit(x, y)) {
+            return true;
         }
         MobView mob = mobAt(x, y);
         if (mob != null) {
@@ -419,6 +405,25 @@ public class DexNullScreen extends NullScreen<DexMenu> {
         if (scrollBar().contains(x, y) && maxScroll() > 0) {
             draggingBar = true;
             scrollTo(y);
+            return true;
+        }
+        return false;
+    }
+
+    private boolean clickLimit(double x, double y) {
+        MobView mob = menu.selected();
+        for (boolean copies : new boolean[]{false, true}) {
+            if (mob == null || !hasLimit(copies) || !allows(mob, copies) || !limit(copies).contains(x, y)) {
+                continue;
+            }
+            int now = value(mob, copies);
+            int wanted = now == 0 ? 64 : amount(copies).contains(x, y) ? step(amount(copies), x, y, now, 1, 16) : 0;
+            if (wanted >= 0) {
+                if (now == 0 || wanted == 0) {
+                    clickSound();
+                }
+                ClientPacketDistributor.sendToServer(new ModPayloads.SetMobAmount(menu.containerId, mob.id(), copies, wanted));
+            }
             return true;
         }
         return false;
@@ -451,17 +456,11 @@ public class DexNullScreen extends NullScreen<DexMenu> {
 
     @Override
     public boolean mouseScrolled(double x, double y, double scrollX, double scrollY) {
-        if (mobView() && maxScroll() > 0 && x < detailX()) {
+        if (maxScroll() > 0 && x < detailX()) {
             scrollRow = Mth.clamp(scrollRow - (int) Math.signum(scrollY), 0, maxScroll());
             return true;
         }
         return super.mouseScrolled(x, y, scrollX, scrollY);
-    }
-
-    @Override
-    protected boolean hasClickedOutside(double mouseX, double mouseY, int left, int top) {
-        return railAt(mouseX, mouseY) == null && super.hasClickedOutside(mouseX, mouseY, left, top)
-                && !(!mobView() && back().contains(mouseX, mouseY));
     }
 
     @Override
@@ -475,7 +474,7 @@ public class DexNullScreen extends NullScreen<DexMenu> {
             // Typing a search must not close the screen or let a mob out.
             return true;
         }
-        if (mobView() && minecraft.options.keyDrop.matches(event)) {
+        if (minecraft.options.keyDrop.matches(event)) {
             double scale = minecraft.getWindow().getGuiScale();
             MobView mob = mobAt(minecraft.mouseHandler.xpos() / scale, minecraft.mouseHandler.ypos() / scale);
             if (mob != null) {

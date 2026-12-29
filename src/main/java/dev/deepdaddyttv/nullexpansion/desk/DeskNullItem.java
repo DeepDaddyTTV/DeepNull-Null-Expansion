@@ -2,35 +2,42 @@ package dev.deepdaddyttv.nullexpansion.desk;
 
 import dev.deepdaddyttv.deepnullreforged.block.entity.DeepNullDockBlockEntity;
 import dev.deepdaddyttv.deepnullreforged.inventory.DeepNullTier;
-import dev.deepdaddyttv.nullexpansion.NullExpansionConfig;
 import dev.deepdaddyttv.nullexpansion.item.FrameColors;
 import dev.deepdaddyttv.nullexpansion.menu.NullPlace;
+import dev.deepdaddyttv.nullexpansion.NullExpansionConfig;
 import dev.deepdaddyttv.nullexpansion.registry.ModComponents;
 import dev.deepdaddyttv.nullexpansion.shelf.Shelf;
 import dev.deepdaddyttv.nullexpansion.shelf.ShelfLink;
 import dev.deepdaddyttv.nullexpansion.shelf.ShelfNullItem;
 import dev.deepdaddyttv.nullexpansion.shelf.ShelfVault;
+import dev.deepdaddyttv.nullexpansion.shelf.ShelfVaults;
+import dev.deepdaddyttv.nullexpansion.upgrade.Ender;
+import dev.deepdaddyttv.nullexpansion.upgrade.NullUpgrade;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.level.Level;
-import net.neoforged.neoforge.transfer.ResourceHandler;
 import net.neoforged.neoforge.transfer.item.ItemResource;
+import net.neoforged.neoforge.transfer.ResourceHandler;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.function.Consumer;
+import java.util.List;
 
 /** Stores enchanted books. From Diamond up it takes them apart into enchantments and makes new books from those. */
 public class DeskNullItem extends ShelfNullItem {
+    private static final List<NullUpgrade> UPGRADES = List.of(NullUpgrade.ENDER);
+
     public DeskNullItem(DeepNullTier tier, Properties properties) {
         super(tier, properties);
     }
@@ -90,6 +97,30 @@ public class DeskNullItem extends ShelfNullItem {
         });
     }
 
+    @Override
+    public List<NullUpgrade> upgradeSlots() {
+        return UPGRADES;
+    }
+
+    /**
+     * From Diamond up the contents are enchantments, below that books. When only one of two linked DeskNulls was
+     * upgraded to Diamond, the one with the Ender Upgrade shows its own contents until both match again.
+     */
+    @Override
+    protected void checkEnder(MinecraftServer server, ItemStack stack) {
+        Ender.Installed installed = stack.get(ModComponents.ENDER_INSTALLED.get());
+        Ender.Target target = installed == null ? null : installed.card().get(ModComponents.ENDER_TARGET.get());
+        ShelfVault linked = target == null ? null : ShelfVaults.byId(server, target.contents());
+        if (linked == null) {
+            return;
+        }
+        java.util.UUID wanted = linked.takenApart() == makesBooks(tier()) ? linked.id() : installed.own();
+        ShelfLink link = stack.get(ModComponents.SHELF_LINK.get());
+        if (link == null || !link.id().equals(wanted)) {
+            useContents(server, stack, wanted);
+        }
+    }
+
     /** After the upgrade to Diamond, the whole books from the tiers below are taken apart. */
     @Override
     public void opened(ShelfVault vault) {
@@ -125,7 +156,7 @@ public class DeskNullItem extends ShelfNullItem {
     }
 
     @Override
-    protected void open(ServerPlayer player, NullPlace place) {
+    public void open(ServerPlayer player, NullPlace place) {
         DeskMenu.open(player, place);
     }
 

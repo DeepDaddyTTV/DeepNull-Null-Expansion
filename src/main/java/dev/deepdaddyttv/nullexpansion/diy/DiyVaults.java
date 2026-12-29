@@ -48,6 +48,18 @@ public final class DiyVaults extends SavedData {
         return get(server).vaults.get(id);
     }
 
+    /** The vault of a DIYNull, or of the tool it has turned into. Null for anything else. */
+    public static @Nullable DiyVault carriedBy(MinecraftServer server, ItemStack stack) {
+        ToolForm form = stack.get(ModComponents.TOOL_FORM.get());
+        DiyVault vault = form == null ? peek(server, stack) : byId(server, form.vault());
+        return form == null || vault != null && vault.isOut(form.token()) ? vault : null;
+    }
+
+    static @Nullable DiyVault peek(MinecraftServer server, ItemStack stack) {
+        DiyLink link = stack.get(ModComponents.DIY_LINK.get());
+        return link == null ? null : byId(server, link.id());
+    }
+
     /** Marks a change for saving and refreshes what the item's tooltip shows. True when the item changed. */
     public static boolean save(MinecraftServer server, ItemStack stack, DiyVault vault) {
         get(server).setDirty();

@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "bsb",
+    "hch",
+    "bsb"
+  ],
+  "key": {
+    "b": "minecraft:blaze_rod",
+    "s": "minecraft:brewing_stand",
+    "h": "minecraft:hopper",
+    "c": "deepnullreforged:upgrade_core"
+  },
+  "result": {
+    "id": "nullexpansion:drink_auto_brew_upgrade",
+    "count": 1
+  }
+}

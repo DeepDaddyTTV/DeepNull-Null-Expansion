@@ -12,8 +12,8 @@ import dev.deepdaddyttv.nullexpansion.draft.DraftMenu;
 import dev.deepdaddyttv.nullexpansion.draft.DraftNullItem;
 import dev.deepdaddyttv.nullexpansion.draft.DraftPlacing;
 import dev.deepdaddyttv.nullexpansion.network.ModPayloads;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.StringUtil;
@@ -60,7 +60,7 @@ public class DraftNullScreen extends DraftScreen {
     private int ticks;
 
     private DraftNullScreen(DraftMenu menu, Inventory inventory, Component title) {
-        super(menu, inventory, title, menu.inventoryY() + 4 * menu.layout().pitch() + (menu.layout().isLegacy() ? 5 : 7));
+        super(menu, inventory, title, menu.inventoryY() + 4 * menu.layout().pitch() + (menu.layout().isLegacy() ? 8 : 11));
         this.inventoryLabelX = 9 - (legacyLayout ? 2 : 0);
         this.inventoryLabelY = menu.inventoryY() - (legacyLayout ? 11 : 10);
         menu.showSlots(true);
@@ -79,7 +79,7 @@ public class DraftNullScreen extends DraftScreen {
     protected void init() {
         super.init();
         buildList = scrollList(at(8, 37, 104, BUILD_ROWS * BUILD_HEIGHT + 1), 114, BUILD_ROWS, () -> shown().size());
-        neededList = scrollList(at(238, 37, 78, neededRows() * NEEDED_HEIGHT + (menu.canSwap() ? 1 : 4)), 318, neededRows(), () -> needed.size());
+        neededList = scrollList(at(238 + shift(), 37, 78, neededRows() * NEEDED_HEIGHT + (menu.canSwap() ? 1 : 4)), 318 + shift(), neededRows(), () -> needed.size());
         addSearch(at(8, 20, SEARCH_WIDTH, 15));
         nameBox = null;
         renamed = -1;
@@ -93,7 +93,7 @@ public class DraftNullScreen extends DraftScreen {
 
     @Override
     protected Box preview() {
-        return at(128, 20, 104, 90);
+        return at(128, 20, 104 + shift(), 90);
     }
 
     private Box build(int row) {
@@ -101,7 +101,7 @@ public class DraftNullScreen extends DraftScreen {
     }
 
     private Box needed(int row) {
-        return at(239, 38 + row * NEEDED_HEIGHT, 76, NEEDED_HEIGHT - 1);
+        return at(239 + shift(), 38 + row * NEEDED_HEIGHT, 76, NEEDED_HEIGHT - 1);
     }
 
     private Box rename() {
@@ -113,18 +113,18 @@ public class DraftNullScreen extends DraftScreen {
     }
 
     private Box place() {
-        return at(128, 114, 104, 17);
+        return at(128, 114, 104 + shift(), 17);
     }
 
     private Box swap() {
-        return at(238, 114, 88, 17);
+        return at(238 + shift(), 114, 88, 17);
     }
 
     /** Import, Paste code and Copy code. The last one ends level with the inventory. */
     private Box code(int index) {
         int step = legacyLayout || menu.layout().pitch() > 18 ? 21 : 19;
         int last = menu.inventoryY() + 3 * menu.layout().pitch() + 3;
-        return at(menu.sideX(), last - (2 - index) * step, DraftMenu.WIDTH - 8 - menu.sideX(), 17);
+        return at(menu.sideX(), last - (2 - index) * step, menu.width() - 8 - menu.sideX(), 17);
     }
 
     // ---- content ----
@@ -240,17 +240,17 @@ public class DraftNullScreen extends DraftScreen {
             if (renamed != index) {
                 fitted(graphics, Component.literal(build.name()), row.x() + 28, row.y() + 2, 72, false, listTextColor());
             }
-            fitted(graphics, Component.literal(build.sizeText()), row.x() + 28, row.y() + 12, 72, false, index == menu.selectedIndex() ? listTextColor() : listHintColor());
+            fitted(graphics, Component.literal(build.sizeText()), row.x() + 28, row.y() + 12, 72, false, listTextColor());
         }
         if (shown.isEmpty()) {
             Box area = buildList.area();
             graphics.textWithWordWrap(font, Component.translatable(menu.builds().isEmpty() ? "nullexpansion.draft.empty" : "nullexpansion.draft.no_matches"),
-                    area.x() + 5, area.y() + 5, area.width() - 10, listHintColor(), false);
+                    area.x() + 5, area.y() + 5, area.width() - 10, listTextColor(), false);
         }
     }
 
     private void drawNeeded(GuiGraphicsExtractor graphics) {
-        graphics.text(font, Component.translatable("nullexpansion.draft.needed"), leftPos + 238, topPos + 23, theme.titleColor(), false);
+        graphics.text(font, Component.translatable("nullexpansion.draft.needed"), leftPos + 238 + shift(), topPos + 23, theme.titleColor(), false);
         listWell(graphics, neededList.area());
         for (int i = 0; i < neededRows() && neededList.first() + i < needed.size(); i++) {
             Needed item = needed.get(neededList.first() + i);
@@ -324,9 +324,8 @@ public class DraftNullScreen extends DraftScreen {
     // ---- input ----
 
     @Override
-    protected void themeClicked() {
-        nextTheme();
-        press(DraftMenu.BUTTON_REOPEN);
+    protected void reopen() {
+        send(DraftMenu.BUTTON_REOPEN);
     }
 
     @Override

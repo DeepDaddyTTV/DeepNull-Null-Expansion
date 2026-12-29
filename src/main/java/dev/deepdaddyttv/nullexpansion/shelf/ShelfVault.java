@@ -2,11 +2,13 @@ package dev.deepdaddyttv.nullexpansion.shelf;
 
 import com.mojang.datafixers.util.Either;
 import com.mojang.serialization.Codec;
-import com.mojang.serialization.Dynamic;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import com.mojang.serialization.Dynamic;
 import dev.deepdaddyttv.nullexpansion.desk.Desk;
 import dev.deepdaddyttv.nullexpansion.disc.DiscSettings;
+import dev.deepdaddyttv.nullexpansion.drink.Brew;
 import dev.deepdaddyttv.nullexpansion.drink.DrinkRule;
+import dev.deepdaddyttv.nullexpansion.upgrade.Upgrades;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.transfer.item.ItemResource;
@@ -24,14 +26,14 @@ public final class ShelfVault {
     /** Spaces in each filter list. */
     public static final int FILTER_SLOTS = 9;
 
-    /** The Filter Upgrade and its two lists. The lists stay when the upgrade is taken out. */
-    private record Filter(ItemStack upgrade, List<ItemStack> allowed, List<ItemStack> blocked) {
+    /** The lists of the Filter and Fuzzy Upgrades. They stay when the upgrade is taken out. */
+    private record Filter(List<ItemStack> allowed, List<ItemStack> blocked, List<ItemStack> destroyed) {
         private static final Codec<Filter> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-                LenientItems.CODEC.optionalFieldOf("upgrade", ItemStack.EMPTY).forGetter(Filter::upgrade),
                 LenientItems.CODEC.listOf().optionalFieldOf("allowed", List.of()).forGetter(Filter::allowed),
-                LenientItems.CODEC.listOf().optionalFieldOf("blocked", List.of()).forGetter(Filter::blocked)
+                LenientItems.CODEC.listOf().optionalFieldOf("blocked", List.of()).forGetter(Filter::blocked),
+                LenientItems.CODEC.listOf().optionalFieldOf("destroyed", List.of()).forGetter(Filter::destroyed)
         ).apply(instance, Filter::new));
-        private static final Filter NONE = new Filter(ItemStack.EMPTY, List.of(), List.of());
+        private static final Filter NONE = new Filter(List.of(), List.of(), List.of());
     }
 
     private record RuleEntry(ItemStack potion, DrinkRule rule) {
@@ -53,10 +55,12 @@ public final class ShelfVault {
             Codec.INT.optionalFieldOf("selected", 0).forGetter(vault -> vault.shelf.entries().indexOf(vault.selected())),
             RuleEntry.LIST_CODEC.optionalFieldOf("drink_rules", Map.of()).forGetter(vault -> vault.drinkRules),
             Desk.codec(LenientItems.CODEC).optionalFieldOf("desk").forGetter(vault -> vault.takenApart ? Optional.of(vault.desk) : Optional.empty()),
-            Filter.CODEC.optionalFieldOf("filter", Filter.NONE).forGetter(vault -> new Filter(vault.filterUpgrade, vault.allowed, vault.blocked)),
+            Filter.CODEC.optionalFieldOf("filter", Filter.NONE).forGetter(vault -> new Filter(vault.allowed, vault.blocked, vault.destroyed)),
+            Upgrades.CODEC.optionalFieldOf("upgrades").forGetter(vault -> Optional.of(vault.upgrades)),
+            Brew.CODEC.optionalFieldOf("brew").forGetter(vault -> Optional.of(vault.brew)),
             DiscSettings.CODEC.optionalFieldOf("discs", DiscSettings.DEFAULT).forGetter(ShelfVault::discs)
-    ).apply(instance, (id, shelf, selected, rules, desk, filter, discs) -> {
-        ShelfVault vault = new ShelfVault(id, shelf.orElseGet(Shelf::new), selected, rules, desk, filter);
+    ).apply(instance, (id, shelf, selected, rules, desk, filter, upgrades, brew, discs) -> {
+        ShelfVault vault = new ShelfVault(id, shelf.orElseGet(Shelf::new), selected, rules, desk, filter, upgrades.orElseGet(Upgrades::new), brew.orElseGet(Brew::new));
         vault.discs = discs;
         return vault;
     }));
@@ -67,16 +71,18 @@ public final class ShelfVault {
     private final Map<ItemResource, DrinkRule> drinkRules;
     private final Desk desk;
     private boolean takenApart;
-    private ItemStack filterUpgrade;
+    private final Upgrades upgrades;
+    private final Brew brew;
     private final List<ItemStack> allowed;
     private final List<ItemStack> blocked;
+    private final List<ItemStack> destroyed;
     private DiscSettings discs = DiscSettings.DEFAULT;
 
     public ShelfVault(UUID id) {
-        this(id, new Shelf(), 0, Map.of(), Optional.empty(), Filter.NONE);
+        this(id, new Shelf(), 0, Map.of(), Optional.empty(), Filter.NONE, new Upgrades(), new Brew());
     }
 
-    private ShelfVault(UUID id, Shelf shelf, int selected, Map<ItemResource, DrinkRule> drinkRules, Optional<Desk> desk, Filter filter) {
+    private ShelfVault(UUID id, Shelf shelf, int selected, Map<ItemResource, DrinkRule> drinkRules, Optional<Desk> desk, Filter filter, Upgrades upgrades, Brew brew) {
         this.id = id;
         this.shelf = shelf;
         Shelf.Entry entry = shelf.slot(selected);
@@ -84,9 +90,11 @@ public final class ShelfVault {
         this.drinkRules = new LinkedHashMap<>(drinkRules);
         this.takenApart = desk.isPresent();
         this.desk = desk.orElseGet(() -> new Desk(0, ItemStack.EMPTY));
-        this.filterUpgrade = filter.upgrade;
+        this.upgrades = upgrades;
+        this.brew = brew;
         this.allowed = padded(filter.allowed);
         this.blocked = padded(filter.blocked);
+        this.destroyed = padded(filter.destroyed);
     }
 
     private static List<ItemStack> padded(List<ItemStack> saved) {
@@ -175,15 +183,18 @@ public final class ShelfVault {
         discs = settings;
     }
 
+    // ---- upgrades ----
+
+    public Upgrades upgrades() {
+        return upgrades;
+    }
+
+    /** What the Auto-Brew Upgrade is doing. */
+    public Brew brew() {
+        return brew;
+    }
+
     // ---- filter ----
-
-    public ItemStack filterUpgrade() {
-        return filterUpgrade;
-    }
-
-    public void setFilterUpgrade(ItemStack stack) {
-        filterUpgrade = stack;
-    }
 
     /** What the Filter Upgrade lets in on top of the usual. Changes to the list are saved. */
     public List<ItemStack> allowed() {
@@ -192,5 +203,10 @@ public final class ShelfVault {
 
     public List<ItemStack> blocked() {
         return blocked;
+    }
+
+    /** The items whose worn copies the Fuzzy Upgrade destroys. */
+    public List<ItemStack> destroyed() {
+        return destroyed;
     }
 }

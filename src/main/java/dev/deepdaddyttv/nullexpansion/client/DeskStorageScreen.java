@@ -9,9 +9,9 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
+import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Comparator;
@@ -99,8 +99,8 @@ public class DeskStorageScreen extends DeskScreen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+    protected void drawTooltips(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+        super.drawTooltips(graphics, mouseX, mouseY);
         drawEntryTooltip(graphics, mouseX, mouseY);
     }
 

@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "beb",
+    "ncn",
+    "beb"
+  ],
+  "key": {
+    "b": "minecraft:netherite_block",
+    "e": "minecraft:end_crystal",
+    "n": "minecraft:nether_star",
+    "c": "deepnullreforged:upgrade_core"
+  },
+  "result": {
+    "id": "nullexpansion:dex_duplicator_upgrade",
+    "count": 1
+  }
+}

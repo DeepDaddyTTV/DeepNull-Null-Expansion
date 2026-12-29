@@ -8,29 +8,40 @@ import dev.deepdaddyttv.nullexpansion.item.FrameColors;
 import dev.deepdaddyttv.nullexpansion.menu.NullPlace;
 import dev.deepdaddyttv.nullexpansion.network.ModPayloads;
 import dev.deepdaddyttv.nullexpansion.registry.ModComponents;
+import dev.deepdaddyttv.nullexpansion.upgrade.NullEnergy;
+import dev.deepdaddyttv.nullexpansion.upgrade.NullUpgrade;
+import dev.deepdaddyttv.nullexpansion.upgrade.UpgradableNull;
+import dev.deepdaddyttv.nullexpansion.upgrade.Upgrades;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
-import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResult;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
-import java.util.List;
 import java.util.function.Consumer;
+import java.util.List;
+import java.util.UUID;
 
 /** Holds tools and turns into them. */
-public class DiyNullItem extends Item implements DockableNull, StyleableNull {
+public class DiyNullItem extends Item implements DockableNull, StyleableNull, UpgradableNull {
+    private static final List<NullUpgrade> UPGRADES = List.of(NullUpgrade.MEND, NullUpgrade.ENERGY);
+    private static final int CHARGE_INTERVAL = 10;
+
     private final DeepNullTier tier;
 
     public DiyNullItem(DeepNullTier tier, Properties properties) {
@@ -61,6 +72,94 @@ public class DiyNullItem extends Item implements DockableNull, StyleableNull {
             case DIAMOND -> 15;
             case EMERALD, CREATIVE -> DiyVault.MAX_SLOTS;
         };
+    }
+
+    // ---- upgrades ----
+
+    @Override
+    public List<NullUpgrade> upgradeSlots() {
+        return UPGRADES;
+    }
+
+    @Override
+    public @Nullable Upgrades upgrades(MinecraftServer server, ItemStack stack, boolean create) {
+        DiyVault vault = create ? DiyVaults.open(server, stack) : DiyVaults.peek(server, stack);
+        return vault == null ? null : vault.upgrades();
+    }
+
+    @Override
+    public void open(ServerPlayer player, NullPlace place) {
+        DiyMenu.open(player, place);
+    }
+
+    @Override
+    public void upgradesChanged(MinecraftServer server, ItemStack stack) {
+        DiyVaults.get(server).setDirty();
+    }
+
+    @Override
+    public UUID contentsId(MinecraftServer server, ItemStack stack) {
+        return DiyVaults.open(server, stack).id();
+    }
+
+    /** It takes no Ender Upgrade: the tool in the hand is the real one, so a second DIYNull could copy it. */
+    @Override
+    public void useContents(MinecraftServer server, ItemStack stack, UUID id) {
+    }
+
+    @Override
+    public InteractionResult useItemOnDocked(Player user, InteractionHand hand, ItemStack held, DeepNullDockBlockEntity dock) {
+        return installDocked(user, held, dock);
+    }
+
+    @Override
+    public void inventoryTick(ItemStack stack, ServerLevel level, Entity holder, @Nullable EquipmentSlot slot) {
+        if (level.getGameTime() % CHARGE_INTERVAL == 0) {
+            charge(level.getServer(), DiyVaults.peek(level.getServer(), stack));
+        }
+    }
+
+    @Override
+    public void dockedTick(ServerLevel level, BlockPos pos, DeepNullDockBlockEntity dock, ItemStack docked) {
+        if (level.getGameTime() % CHARGE_INTERVAL == 0) {
+            charge(level.getServer(), DiyVaults.peek(level.getServer(), docked));
+        }
+    }
+
+    /** The Energy Upgrade: charges the tools inside. */
+    private void charge(MinecraftServer server, @Nullable DiyVault vault) {
+        if (vault == null || vault.upgrades().energy() <= 0 || energyCapacity(vault.upgrades()) <= 0) {
+            return;
+        }
+        for (int slot = 0; slot < DiyVault.MAX_SLOTS; slot++) {
+            ItemStack tool = vault.tool(slot);
+            ItemStack charged = NullEnergy.charge(this, vault.upgrades(), tool, CHARGE_INTERVAL);
+            if (charged != tool) {
+                vault.setTool(slot, charged);
+                DiyVaults.get(server).setDirty();
+            }
+        }
+    }
+
+    /** Charges the tool that a DIYNull has turned into, and the ones left inside. Called for the tool in the main hand. */
+    static void chargeForm(ServerPlayer player) {
+        ItemStack held = player.getMainHandItem();
+        ToolForm form = held.get(ModComponents.TOOL_FORM.get());
+        if (form == null || player.level().getGameTime() % CHARGE_INTERVAL != 0 || player.isUsingItem()
+                || !(form.diyNull().create().getItem() instanceof DiyNullItem item)) {
+            return;
+        }
+        MinecraftServer server = player.level().getServer();
+        DiyVault vault = DiyVaults.byId(server, form.vault());
+        if (vault == null || !vault.isOut(form.token())) {
+            return;
+        }
+        item.charge(server, vault);
+        ItemStack charged = NullEnergy.charge(item, vault.upgrades(), held, CHARGE_INTERVAL);
+        if (charged != held) {
+            held.applyComponents(charged.getComponentsPatch());
+            DiyVaults.get(server).setDirty();
+        }
     }
 
     /** Right-click turns it into the selected tool; crouching opens its screen. */

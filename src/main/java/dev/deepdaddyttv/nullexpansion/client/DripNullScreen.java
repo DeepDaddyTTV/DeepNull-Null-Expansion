@@ -1,24 +1,23 @@
 package dev.deepdaddyttv.nullexpansion.client;
 
-import dev.deepdaddyttv.deepnullreforged.client.theme.ThemeSwitch;
 import dev.deepdaddyttv.deepnullreforged.client.theme.ThemedParts;
 import dev.deepdaddyttv.nullexpansion.drip.DripLink;
 import dev.deepdaddyttv.nullexpansion.drip.DripMenu;
 import dev.deepdaddyttv.nullexpansion.drip.Loadout;
 import dev.deepdaddyttv.nullexpansion.network.ModPayloads;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.RemotePlayer;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.TriState;
 import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.Pose;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.client.event.RenderNameTagEvent;
@@ -33,6 +32,7 @@ public class DripNullScreen extends NullScreen<DripMenu> {
     private static final int WORN_COLOR = 0xFF3FBF6A;
     private static final int TAB_HEIGHT = 18;
     private static final int TAB_GAP = 2;
+    private static final int SIDE_TAB_WIDTH = 18;
     private static final EquipmentSlot[] DOLL_SLOTS = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET, EquipmentSlot.OFFHAND};
 
     private @Nullable EditBox nameBox;
@@ -51,9 +51,7 @@ public class DripNullScreen extends NullScreen<DripMenu> {
 
     @Override
     protected void init() {
-        // Leave room for the tabs above the panel.
         super.init();
-        topPos = Math.max(topPos, Math.min(TAB_HEIGHT + 4, height - imageHeight - 2));
         namedLoadout = -1;
         if (loadoutView()) {
             Box box = nameField();
@@ -68,10 +66,40 @@ public class DripNullScreen extends NullScreen<DripMenu> {
 
     // ---- positions ----
 
+    /** The loadout tabs go down the panel's left side when there is no room above it. */
+    private boolean tabsBeside() {
+        return loadoutView() && imageHeight + TAB_HEIGHT + 3 > height;
+    }
+
+    @Override
+    protected int leftOfPanel() {
+        return tabsBeside() ? SIDE_TAB_WIDTH + TAB_GAP : 0;
+    }
+
+    @Override
+    protected int abovePanel() {
+        return tabsBeside() ? 0 : TAB_HEIGHT + 3;
+    }
+
     private Box tab(int index) {
         int count = menu.loadouts();
+        if (tabsBeside()) {
+            int step = Math.min(TAB_HEIGHT + TAB_GAP, imageHeight / count);
+            return new Box(panelX() - SIDE_TAB_WIDTH - TAB_GAP, topPos + (imageHeight - count * step) / 2 + index * step, SIDE_TAB_WIDTH, step - TAB_GAP);
+        }
         int tabWidth = Math.min(32, (imageWidth - (count - 1) * TAB_GAP) / count);
         return new Box(leftPos + index * (tabWidth + TAB_GAP), topPos - TAB_HEIGHT - 2, tabWidth, TAB_HEIGHT);
+    }
+
+    @Override
+    protected void addOutside(List<Box> boxes) {
+        if (loadoutView()) {
+            for (int i = 0; i < menu.loadouts(); i++) {
+                boxes.add(tab(i));
+            }
+        } else {
+            boxes.add(back());
+        }
     }
 
     private Box back() {
@@ -159,7 +187,7 @@ public class DripNullScreen extends NullScreen<DripMenu> {
         for (Loadout.Part part : Loadout.Part.values()) {
             Box box = part(part);
             boolean on = menu.covers(part);
-            checkbox(graphics, box, partName(part), on, on);
+            checkbox(graphics, box, partName(part), on, true);
         }
         button(graphics, wear(), wearLabel(), mouseX, mouseY, true);
     }
@@ -218,7 +246,6 @@ public class DripNullScreen extends NullScreen<DripMenu> {
         return switch (menu.view()) {
             case LOADOUT -> title;
             case RETURNED -> Component.translatable("nullexpansion.drip.returned");
-            case UPGRADE -> Component.translatable("nullexpansion.drip.upgrades");
         };
     }
 
@@ -246,19 +273,17 @@ public class DripNullScreen extends NullScreen<DripMenu> {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+    protected void drawTooltips(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
         List<Component> tooltip = tooltipAt(mouseX, mouseY);
         if (!tooltip.isEmpty()) {
-            graphics.setTooltipForNextFrame(font, tooltip.stream().flatMap(line -> font.split(line, 200).stream()).toList(), mouseX, mouseY);
+            showTooltip(graphics, tooltip, mouseX, mouseY);
         }
     }
 
     private List<Component> tooltipAt(int mouseX, int mouseY) {
         RailTab rail = railAt(mouseX, mouseY);
         if (rail != null) {
-            return switch (rail) {
-                case INFO -> List.of(
+            return rail == RailTab.RETURNED ? List.of(Component.translatable("nullexpansion.drip.returned.count", menu.returnedStacks())) : List.of(
                         Component.translatable("nullexpansion.drip.info.wear"),
                         CommonComponents.SPACE,
                         Component.translatable("nullexpansion.drip.info.worn"),
@@ -266,11 +291,6 @@ public class DripNullScreen extends NullScreen<DripMenu> {
                         Component.translatable("nullexpansion.drip.info.returned"),
                         CommonComponents.SPACE,
                         Component.translatable("nullexpansion.drip.info.hand"));
-                case UPGRADE -> List.of(Component.translatable("nullexpansion.drip.upgrades"));
-                case RETURNED -> List.of(Component.translatable("nullexpansion.drip.returned.count", menu.returnedStacks()));
-                case THEME -> List.of(ThemeSwitch.tooltip(theme));
-                case SIDES -> List.of();
-            };
         }
         if (!loadoutView()) {
             return List.of();
@@ -308,7 +328,7 @@ public class DripNullScreen extends NullScreen<DripMenu> {
     // ---- input ----
 
     @Override
-    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+    protected boolean click(MouseButtonEvent event, boolean doubleClick) {
         if (nameBox != null && nameBox.isFocused() && !nameField().contains(event.x(), event.y())) {
             finishName();
         }
@@ -323,7 +343,7 @@ public class DripNullScreen extends NullScreen<DripMenu> {
                 return true;
             }
         }
-        return super.mouseClicked(event, doubleClick);
+        return super.click(event, doubleClick);
     }
 
     /** The menu button under the mouse, or -1. */
@@ -334,9 +354,6 @@ public class DripNullScreen extends NullScreen<DripMenu> {
         }
         if (rail(RailTab.RETURNED).contains(x, y)) {
             return viewButton(DripMenu.View.RETURNED);
-        }
-        if (rail(RailTab.UPGRADE).contains(x, y)) {
-            return viewButton(DripMenu.View.UPGRADE);
         }
         if (!loadoutView()) {
             if (back().contains(x, y)) {
@@ -364,10 +381,9 @@ public class DripNullScreen extends NullScreen<DripMenu> {
 
     @Override
     protected boolean hasClickedOutside(double mouseX, double mouseY, int left, int top) {
-        if (railAt(mouseX, mouseY) != null) {
-            return false;
-        }
-        return super.hasClickedOutside(mouseX, mouseY, left, top) && mouseY < top - TAB_HEIGHT - 2 | mouseY >= top | mouseX < left | mouseX >= left + imageWidth;
+        List<Box> boxes = new ArrayList<>();
+        addOutside(boxes);
+        return super.hasClickedOutside(mouseX, mouseY, left, top) && boxes.stream().noneMatch(box -> box.contains(mouseX, mouseY));
     }
 
     private void finishName() {

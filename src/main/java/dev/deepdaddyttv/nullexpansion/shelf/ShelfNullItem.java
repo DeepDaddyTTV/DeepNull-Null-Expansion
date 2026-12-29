@@ -6,25 +6,35 @@ import dev.deepdaddyttv.deepnullreforged.block.entity.DeepNullDockBlockEntity;
 import dev.deepdaddyttv.deepnullreforged.inventory.DeepNullTier;
 import dev.deepdaddyttv.nullexpansion.menu.NullPlace;
 import dev.deepdaddyttv.nullexpansion.registry.ModComponents;
+import dev.deepdaddyttv.nullexpansion.upgrade.NullUpgrade;
+import dev.deepdaddyttv.nullexpansion.upgrade.UpgradableNull;
+import dev.deepdaddyttv.nullexpansion.upgrade.Upgrades;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.InteractionHand;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
-import net.neoforged.neoforge.transfer.ResourceHandler;
 import net.neoforged.neoforge.transfer.item.ItemResource;
+import net.neoforged.neoforge.transfer.ResourceHandler;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.function.Consumer;
+import java.util.List;
+import java.util.UUID;
 
 /** A Null that holds a long list of items of one sort, each kind once with a count. */
-public abstract class ShelfNullItem extends Item implements DockableNull, StyleableNull {
+public abstract class ShelfNullItem extends Item implements DockableNull, StyleableNull, UpgradableNull {
     private final DeepNullTier tier;
 
     protected ShelfNullItem(DeepNullTier tier, Properties properties) {
@@ -44,10 +54,15 @@ public abstract class ShelfNullItem extends Item implements DockableNull, Stylea
     /** Whether this item belongs in the Null. Room is a separate question. */
     public abstract boolean accepts(ShelfVault vault, ItemResource item);
 
+    /** Whether this item is destroyed instead of stored when it comes in through a dock. */
+    public boolean destroys(ShelfVault vault, ItemResource item) {
+        return false;
+    }
+
     /** How many more of this item fit, whether or not it belongs here. */
     public abstract int room(ShelfVault vault, ItemResource item);
 
-    protected abstract void open(ServerPlayer player, NullPlace place);
+    public abstract void open(ServerPlayer player, NullPlace place);
 
     /** What a kind is called in messages and in this Null's tooltip. */
     protected Component nameOf(ItemResource item) {
@@ -79,6 +94,59 @@ public abstract class ShelfNullItem extends Item implements DockableNull, Stylea
         vault.shelf().add(item, stored);
         stack.shrink(stored);
         return true;
+    }
+
+    // ---- upgrades ----
+
+    /** None unless the Null says so. */
+    @Override
+    public List<NullUpgrade> upgradeSlots() {
+        return List.of();
+    }
+
+    @Override
+    public @Nullable Upgrades upgrades(MinecraftServer server, ItemStack stack, boolean create) {
+        ShelfVault vault = create ? ShelfVaults.open(server, stack) : ShelfVaults.peek(server, stack);
+        return vault == null ? null : vault.upgrades();
+    }
+
+    @Override
+    public void upgradesChanged(MinecraftServer server, ItemStack stack) {
+        ShelfVault vault = ShelfVaults.peek(server, stack);
+        if (vault != null) {
+            ShelfVaults.save(server, stack, vault);
+        }
+    }
+
+    @Override
+    public UUID contentsId(MinecraftServer server, ItemStack stack) {
+        return ShelfVaults.open(server, stack).id();
+    }
+
+    @Override
+    public void useContents(MinecraftServer server, ItemStack stack, UUID id) {
+        ShelfVault vault = ShelfVaults.byId(server, id);
+        if (vault != null) {
+            ShelfVaults.save(server, stack, vault);
+        }
+    }
+
+    @Override
+    public InteractionResult useItemOnDocked(Player user, InteractionHand hand, ItemStack held, DeepNullDockBlockEntity dock) {
+        return installDocked(user, held, dock);
+    }
+
+    /** Called before the contents are looked up, for Nulls that can't always show the ones an Ender Upgrade is linked to. */
+    protected void checkEnder(MinecraftServer server, ItemStack stack) {
+    }
+
+    /** Refreshes what the item says when another Null with an Ender Upgrade changed the contents. */
+    @Override
+    public void inventoryTick(ItemStack stack, ServerLevel level, Entity holder, @Nullable EquipmentSlot slot) {
+        ShelfVault vault = level.getGameTime() % 10 == 0 ? ShelfVaults.peek(level.getServer(), stack) : null;
+        if (vault != null) {
+            ShelfVaults.refresh(stack, vault);
+        }
     }
 
     protected void openHeld(ServerPlayer player, InteractionHand hand) {

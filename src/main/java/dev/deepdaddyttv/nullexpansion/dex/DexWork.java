@@ -1,43 +1,42 @@
 package dev.deepdaddyttv.nullexpansion.dex;
 
-import com.mojang.authlib.GameProfile;
 import dev.deepdaddyttv.deepnullreforged.inventory.DeepNullTier;
+import dev.deepdaddyttv.nullexpansion.menu.NullPlace;
+import dev.deepdaddyttv.nullexpansion.NullExpansionConfig;
 import dev.deepdaddyttv.nullexpansion.registry.ModItems;
+import dev.deepdaddyttv.nullexpansion.upgrade.NullUpgrade;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.ItemTags;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.AgeableMob;
-import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.animal.Bucketable;
 import net.minecraft.world.entity.animal.cow.MushroomCow;
 import net.minecraft.world.entity.animal.sheep.Sheep;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.npc.villager.AbstractVillager;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.entity.OwnableEntity;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.IShearable;
 import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.event.entity.living.BabyEntitySpawnEvent;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.FluidType;
 import net.neoforged.neoforge.fluids.FluidUtil;
 import org.jetbrains.annotations.Nullable;
 
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.function.Supplier;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
-import java.util.function.Supplier;
 
 /** What the upgrades do for a carried or docked DexNull. Work that lacks food or room simply waits for the next run. */
 public final class DexWork {
@@ -46,10 +45,22 @@ public final class DexWork {
     private static final int BIRTHS = 8;
     private static final int BUCKETS = 8;
     private static final int SHEARED = 16;
-    private static final GameProfile FARMER = new GameProfile(
-            UUID.nameUUIDFromBytes("nullexpansion:dexnull".getBytes(StandardCharsets.UTF_8)), "[DexNull]");
+
+    /** The upgrades that do something by themselves. */
+    private static final List<NullUpgrade> WORKING = List.of(NullUpgrade.NET, NullUpgrade.BREEDING, NullUpgrade.MILK, NullUpgrade.SHEAR,
+            NullUpgrade.FARM, NullUpgrade.DUPLICATOR);
 
     private DexWork() {
+    }
+
+    /** Ticks between two runs. Farm and Duplicator do a second's worth at once. */
+    static int interval(NullUpgrade upgrade) {
+        return switch (upgrade) {
+            case BREEDING -> 1200;
+            case MILK -> 200;
+            case SHEAR -> 600;
+            default -> 20;
+        };
     }
 
     /**
@@ -58,25 +69,29 @@ public final class DexWork {
      * @param player the player carrying the DexNull, or null when it is docked
      * @return true when anything in the vault changed
      */
-    static boolean tick(ServerLevel level, Vec3 center, DexVault vault, DeepNullTier tier, @Nullable ServerPlayer player, Supplier<NearbyNulls> nearby) {
+    static boolean tick(ServerLevel level, Vec3 center, DexVault vault, DexNullItem item, @Nullable ServerPlayer player, Supplier<NearbyNulls> nearby) {
         boolean changed = false;
         NearbyNulls nulls = null;
-        for (DexUpgrade upgrade : DexUpgrade.values()) {
+        for (NullUpgrade upgrade : WORKING) {
             if (!vault.has(upgrade) || !vault.isDue(upgrade, level.getGameTime())) {
                 continue;
             }
             nulls = nulls == null ? nearby.get() : nulls;
-            changed |= run(upgrade, level, center, vault, tier, player, nulls);
+            changed |= run(upgrade, level, center, vault, item, player, nulls);
         }
         return changed;
     }
 
-    static boolean run(DexUpgrade upgrade, ServerLevel level, Vec3 center, DexVault vault, DeepNullTier tier, @Nullable ServerPlayer player, NearbyNulls nulls) {
+    static boolean run(NullUpgrade upgrade, ServerLevel level, Vec3 center, DexVault vault, DexNullItem item, @Nullable ServerPlayer player, NearbyNulls nulls) {
+        DeepNullTier tier = item.tier();
         return switch (upgrade) {
             case NET -> net(level, center, vault, tier, player, nulls);
             case BREEDING -> breed(level, vault, tier, nulls);
             case MILK -> milk(level, vault, nulls);
             case SHEAR -> shear(level, vault, nulls);
+            case FARM -> farm(level, vault, item, nulls);
+            case DUPLICATOR -> duplicate(level, vault, item, nulls);
+            default -> false;
         };
     }
 
@@ -197,8 +212,7 @@ public final class DexWork {
         if (fluid == null) {
             fluid = FluidStack.EMPTY;
             if (Mobs.create(level, stored, Mobs.OUT_OF_SIGHT) instanceof Animal animal && !(animal instanceof Bucketable)) {
-                ServerPlayer farmer = new FakePlayer(level, FARMER);
-                farmer.setPos(Mobs.OUT_OF_SIGHT);
+                ServerPlayer farmer = MobLoot.farmer(level);
                 farmer.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.BUCKET));
                 farmer.interactOn(animal, InteractionHand.MAIN_HAND, Vec3.ZERO);
                 fluid = FluidUtil.getFluidContained(farmer.getMainHandItem()).filter(found -> found.getAmount() >= FluidType.BUCKET_VOLUME)
@@ -234,5 +248,133 @@ public final class DexWork {
             }
         }
         return false;
+    }
+
+    // ---- Farm and Duplicator ----
+
+    /** Turns mobs into their drops, one of each kind in turn. While any drops have no place to go, it waits. */
+    private static boolean farm(ServerLevel level, DexVault vault, DexNullItem item, NearbyNulls nulls) {
+        if (!nulls.isDocked()) {
+            return false;
+        }
+        boolean changed = deliver(vault, nulls);
+        int left = item.supports(NullUpgrade.FARM) ? NullExpansionConfig.DEX_FARM_SPEED.of(item.tier()) : 0;
+        boolean found = true;
+        while (left > 0 && found) {
+            found = false;
+            for (StoredMob stored : List.copyOf(vault.mobs())) {
+                if (left <= 0 || !vault.waitingDrops().isEmpty()) {
+                    return changed;
+                }
+                if (stored.farmAbove() <= 0 || stored.count() <= stored.farmAbove() || !canPay(vault, item, nulls, false)) {
+                    continue;
+                }
+                List<ItemStack> drops = MobLoot.farm(level, stored, item.supports(NullUpgrade.BEHEADING) && vault.has(NullUpgrade.BEHEADING));
+                if (drops == null) {
+                    continue;
+                }
+                pay(vault, nulls, false);
+                vault.removeOne(stored);
+                vault.waitingDrops().addAll(drops);
+                deliver(vault, nulls);
+                changed = found = true;
+                left--;
+            }
+        }
+        return changed;
+    }
+
+    /** Sends off what farmed mobs dropped. True when anything found a place. */
+    private static boolean deliver(DexVault vault, NearbyNulls nulls) {
+        boolean changed = false;
+        for (int index = vault.waitingDrops().size() - 1; index >= 0; index--) {
+            ItemStack drop = vault.waitingDrops().get(index);
+            ItemStack left = nulls.deliver(drop);
+            if (left.getCount() != drop.getCount()) {
+                changed = true;
+                if (left.isEmpty()) {
+                    vault.waitingDrops().remove(index);
+                } else {
+                    vault.waitingDrops().set(index, left);
+                }
+            }
+        }
+        return changed;
+    }
+
+    private static boolean duplicate(ServerLevel level, DexVault vault, DexNullItem item, NearbyNulls nulls) {
+        int left = nulls.isDocked() && item.supports(NullUpgrade.DUPLICATOR) ? NullExpansionConfig.DEX_DUPLICATOR_SPEED.of(item.tier()) : 0;
+        boolean changed = false;
+        boolean found = true;
+        while (left > 0 && found) {
+            found = false;
+            for (StoredMob stored : List.copyOf(vault.mobs())) {
+                if (left <= 0) {
+                    return changed;
+                }
+                CompoundTag copy = stored.copyUpTo() > 0 && canCopy(stored) && canPay(vault, item, nulls, true) ? MobLoot.copyOf(level, stored) : null;
+                if (copy == null || vault.countOf(stored.typeId(), copy) >= stored.copyUpTo() || vault.room(item.tier(), stored.typeId(), copy) < 1) {
+                    continue;
+                }
+                pay(vault, nulls, true);
+                vault.add(stored.typeId(), copy, 1);
+                changed = found = true;
+                left--;
+            }
+        }
+        return changed;
+    }
+
+    static boolean canCopy(StoredMob stored) {
+        return stored.type() != null && MobLoot.isHostile(stored.type());
+    }
+
+    /** Energy when there is an Energy Upgrade, XP otherwise, unless the config says which. */
+    static boolean usesEnergy(DexVault vault) {
+        return switch (NullExpansionConfig.DEX_COST_KIND.get()) {
+            case AUTO -> vault.has(NullUpgrade.ENERGY);
+            case ENERGY -> true;
+            case XP -> false;
+        };
+    }
+
+    private static int cost(DexVault vault, boolean copying) {
+        return (usesEnergy(vault) ? copying ? NullExpansionConfig.DEX_DUPLICATOR_ENERGY : NullExpansionConfig.DEX_FARM_ENERGY
+                : copying ? NullExpansionConfig.DEX_DUPLICATOR_XP : NullExpansionConfig.DEX_FARM_XP).get();
+    }
+
+    static boolean canPay(DexVault vault, DexNullItem item, NearbyNulls nulls, boolean copying) {
+        int cost = cost(vault, copying);
+        return usesEnergy(vault) ? Math.min(vault.upgrades().energy(), item.energyCapacity(vault.upgrades())) >= cost : nulls.storedXp() >= cost;
+    }
+
+    private static void pay(DexVault vault, NearbyNulls nulls, boolean copying) {
+        int cost = cost(vault, copying);
+        if (usesEnergy(vault)) {
+            vault.upgrades().setEnergy(vault.upgrades().energy() - cost);
+            vault.changed();
+        } else {
+            nulls.spendXp(cost);
+        }
+    }
+
+    /** What Farm and Duplicator do with the selected mob, for the screen. */
+    static DexMenu.Work work(DexVault vault, DexNullItem item, NullPlace place) {
+        StoredMob mob = vault.selected();
+        boolean farms = mob != null && vault.has(NullUpgrade.FARM) && mob.farmAbove() > 0 && mob.count() > mob.farmAbove() && !Boolean.FALSE.equals(mob.hasDrops());
+        boolean copies = mob != null && vault.has(NullUpgrade.DUPLICATOR) && mob.copyUpTo() > 0 && mob.count() < mob.copyUpTo() && canCopy(mob);
+        if (!farms && !copies) {
+            return DexMenu.Work.NONE;
+        }
+        if (!(place instanceof NullPlace.Docked docked)) {
+            return DexMenu.Work.UNDOCKED;
+        }
+        if (farms && !vault.waitingDrops().isEmpty()) {
+            return DexMenu.Work.NO_ROOM;
+        }
+        if (!canPay(vault, item, NearbyNulls.around(docked.dock()), copies)) {
+            return usesEnergy(vault) ? DexMenu.Work.NO_ENERGY : DexMenu.Work.NO_XP;
+        }
+        return copies ? DexMenu.Work.COPYING : DexMenu.Work.FARMING;
     }
 }

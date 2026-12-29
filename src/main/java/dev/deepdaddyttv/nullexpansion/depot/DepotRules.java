@@ -2,19 +2,19 @@ package dev.deepdaddyttv.nullexpansion.depot;
 
 import dev.deepdaddyttv.deepnullreforged.api.DockableNull;
 import dev.deepdaddyttv.deepnullreforged.item.DeepNullItem;
-import dev.deepdaddyttv.deepnullreforged.registry.ModItems;
 import dev.deepdaddyttv.nullexpansion.NullExpansionConfig;
 import dev.deepdaddyttv.nullexpansion.shelf.ShelfVault;
+import dev.deepdaddyttv.nullexpansion.upgrade.NullUpgrade;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
-import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.BundleContents;
 import net.minecraft.world.item.component.ItemContainerContents;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.ItemStack;
 
 import java.util.List;
 
@@ -27,7 +27,7 @@ public final class DepotRules {
         if (stack.isEmpty() || holdsItems(stack) || listed(NullExpansionConfig.DEPOT_BLOCK.get(), stack)) {
             return false;
         }
-        boolean filtered = isFilterUpgrade(vault.filterUpgrade());
+        boolean filtered = vault.upgrades().has(NullUpgrade.FILTER);
         if (filtered && named(vault.blocked(), stack)) {
             return false;
         }
@@ -35,8 +35,19 @@ public final class DepotRules {
                 || listed(NullExpansionConfig.DEPOT_ACCEPT.get(), stack) || filtered && named(vault.allowed(), stack);
     }
 
-    static boolean isFilterUpgrade(ItemStack stack) {
-        return stack.is(ModItems.FILTER_UPGRADE.get());
+    /**
+     * Whether the Fuzzy Upgrade destroys this item instead of storing it: it is on the list, worn, and there is one in
+     * here already. Anything enchanted, named or trimmed is stored as usual.
+     */
+    static boolean destroys(ShelfVault vault, ItemStack stack) {
+        if (!vault.upgrades().has(NullUpgrade.FUZZY) || !stack.isDamaged() || !named(vault.destroyed(), stack)) {
+            return false;
+        }
+        // Back to what a new one has. Removing these would itself count as a change.
+        ItemStack plain = stack.copy();
+        plain.set(DataComponents.DAMAGE, 0);
+        plain.set(DataComponents.REPAIR_COST, 0);
+        return plain.getComponentsPatch().isEmpty() && vault.shelf().first(item -> item.is(stack.getItem())) != null;
     }
 
     /** Nulls, shulker boxes and filled containers never go in, whatever the lists say: storage inside storage grows without end. */

@@ -1,7 +1,6 @@
 package dev.deepdaddyttv.nullexpansion.dex;
 
 import dev.deepdaddyttv.nullexpansion.NullExpansion;
-import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
@@ -10,27 +9,28 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.AgeableMob;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.DefaultAttributes;
+import net.minecraft.world.entity.animal.equine.AbstractChestedHorse;
+import net.minecraft.world.entity.animal.fox.Fox;
+import net.minecraft.world.entity.animal.sheep.Sheep;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.OwnableEntity;
-import net.minecraft.world.entity.TamableAnimal;
-import net.minecraft.world.entity.ai.attributes.AttributeInstance;
-import net.minecraft.world.entity.ai.attributes.AttributeModifier;
-import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
-import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.ai.attributes.DefaultAttributes;
-import net.minecraft.world.entity.animal.equine.AbstractChestedHorse;
-import net.minecraft.world.entity.animal.fox.Fox;
-import net.minecraft.world.entity.animal.sheep.Sheep;
 import net.minecraft.world.entity.monster.Slime;
 import net.minecraft.world.entity.npc.villager.Villager;
+import net.minecraft.world.entity.OwnableEntity;
+import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.storage.TagValueOutput;
@@ -165,14 +165,15 @@ public final class Mobs {
             view = describe(level, stored);
             stored.setView(view);
         }
-        return view.withCount(stored.count());
+        return view.with(stored.count(), new MobView.Limits(stored.farmAbove(), stored.copyUpTo(),
+                level instanceof ServerLevel serverLevel && MobLoot.hasDrops(serverLevel, stored), DexWork.canCopy(stored)));
     }
 
     private static MobView describe(Level level, StoredMob stored) {
         Mob mob = create(level, stored, OUT_OF_SIGHT);
         if (mob == null) {
             return new MobView(stored.id(), stored.typeId(), stored.count(), Component.literal(stored.typeId().toString()),
-                    List.of(new MobView.Row(label("missing"), Component.literal(stored.typeId().getNamespace()))), new CompoundTag());
+                    List.of(new MobView.Row(label("missing"), Component.literal(stored.typeId().getNamespace()))), new CompoundTag(), MobView.Limits.NONE);
         }
         List<MobView.Row> rows = new ArrayList<>();
         if (mob.hasCustomName()) {
@@ -220,7 +221,7 @@ public final class Mobs {
         if (look.sizeInBytes() > MAX_LOOK_BYTES) {
             look = new CompoundTag();
         }
-        return new MobView(stored.id(), stored.typeId(), stored.count(), name, List.copyOf(rows.subList(0, Math.min(rows.size(), MAX_ROWS - 1))), look);
+        return new MobView(stored.id(), stored.typeId(), stored.count(), name, List.copyOf(rows.subList(0, Math.min(rows.size(), MAX_ROWS - 1))), look, MobView.Limits.NONE);
     }
 
     private static Component label(String key) {

@@ -1,0 +1,25 @@
+{
+  "type": "deepnullreforged:null_workbench",
+  "ingredients": [
+    {
+      "ingredient": "minecraft:gunpowder",
+      "count": 3
+    },
+    {
+      "ingredient": "minecraft:arrow",
+      "count": 2
+    },
+    {
+      "ingredient": "minecraft:dispenser",
+      "count": 1
+    },
+    {
+      "ingredient": "deepnullreforged:upgrade_core",
+      "count": 1
+    }
+  ],
+  "result": {
+    "id": "nullexpansion:drink_auto_throw_upgrade",
+    "count": 1
+  }
+}

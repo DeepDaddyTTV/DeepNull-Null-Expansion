@@ -7,27 +7,40 @@ import dev.deepdaddyttv.deepnullreforged.inventory.DeepNullTier;
 import dev.deepdaddyttv.nullexpansion.item.FrameColors;
 import dev.deepdaddyttv.nullexpansion.menu.NullPlace;
 import dev.deepdaddyttv.nullexpansion.registry.ModComponents;
+import dev.deepdaddyttv.nullexpansion.upgrade.NullEnergy;
+import dev.deepdaddyttv.nullexpansion.upgrade.NullUpgrade;
+import dev.deepdaddyttv.nullexpansion.upgrade.UpgradableNull;
+import dev.deepdaddyttv.nullexpansion.upgrade.Upgrades;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResult;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.level.Level;
-
 import org.jetbrains.annotations.Nullable;
 
 import java.util.function.Consumer;
+import java.util.List;
+import java.util.UUID;
 
 /** Holds sets of gear. Hold use to put the selected one on or take it off; sneak and use to open it. */
-public class DripNullItem extends Item implements DockableNull, StyleableNull {
+public class DripNullItem extends Item implements DockableNull, StyleableNull, UpgradableNull {
+    private static final List<NullUpgrade> UPGRADES = List.of(NullUpgrade.MEND, NullUpgrade.ENERGY, NullUpgrade.ENDER);
+    /** Ticks between two rounds of charging, and between two looks at contents that another DripNull may have changed. */
+    private static final int INTERVAL = 10;
+
     private final DeepNullTier tier;
 
     public DripNullItem(DeepNullTier tier, Properties properties) {
@@ -79,6 +92,80 @@ public class DripNullItem extends Item implements DockableNull, StyleableNull {
     @Override
     public void openDocked(ServerPlayer player, DeepNullDockBlockEntity dock, @Nullable BlockPos controllerPos) {
         DripMenu.open(player, new NullPlace.Docked(dock, controllerPos), DripMenu.View.LOADOUT);
+    }
+
+    @Override
+    public InteractionResult useItemOnDocked(Player user, InteractionHand hand, ItemStack held, DeepNullDockBlockEntity dock) {
+        return installDocked(user, held, dock);
+    }
+
+    // ---- upgrades ----
+
+    @Override
+    public List<NullUpgrade> upgradeSlots() {
+        return UPGRADES;
+    }
+
+    @Override
+    public @Nullable Upgrades upgrades(MinecraftServer server, ItemStack stack, boolean create) {
+        DripVault vault = create ? DripVaults.open(server, stack) : DripVaults.peek(server, stack);
+        return vault == null ? null : vault.upgrades();
+    }
+
+    @Override
+    public void open(ServerPlayer player, NullPlace place) {
+        DripMenu.open(player, place, DripMenu.View.LOADOUT);
+    }
+
+    @Override
+    public void upgradesChanged(MinecraftServer server, ItemStack stack) {
+        DripVault vault = DripVaults.peek(server, stack);
+        if (vault != null) {
+            DripVaults.save(server, stack, vault);
+        }
+    }
+
+    @Override
+    public UUID contentsId(MinecraftServer server, ItemStack stack) {
+        return DripVaults.open(server, stack).id();
+    }
+
+    @Override
+    public void useContents(MinecraftServer server, ItemStack stack, UUID id) {
+        DripVault vault = DripVaults.byId(server, id);
+        if (vault != null) {
+            vault.prepare(loadouts());
+            DripVaults.save(server, stack, vault);
+        }
+    }
+
+    @Override
+    public void inventoryTick(ItemStack stack, ServerLevel level, Entity holder, @Nullable EquipmentSlot slot) {
+        if (level.getGameTime() % INTERVAL == 0) {
+            charge(level.getServer(), stack);
+        }
+    }
+
+    @Override
+    public void dockedTick(ServerLevel level, BlockPos pos, DeepNullDockBlockEntity dock, ItemStack docked) {
+        if (level.getGameTime() % INTERVAL == 0) {
+            charge(level.getServer(), docked);
+        }
+    }
+
+    /** The Energy Upgrade: charges the gear in the loadouts. */
+    private void charge(MinecraftServer server, ItemStack stack) {
+        DripVault vault = DripVaults.peek(server, stack);
+        if (vault == null) {
+            return;
+        }
+        if (vault.size() < loadouts()) {
+            return;
+        }
+        if (energyCapacity(vault.upgrades()) > 0 && vault.upgrades().energy() > 0) {
+            vault.updateStored(stored -> NullEnergy.charge(this, vault.upgrades(), stored, INTERVAL));
+        }
+        DripVaults.save(server, stack, vault);
     }
 
     @Override

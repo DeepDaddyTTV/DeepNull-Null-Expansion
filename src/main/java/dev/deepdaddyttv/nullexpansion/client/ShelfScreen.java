@@ -4,8 +4,8 @@ import dev.deepdaddyttv.deepnullreforged.client.DeepNullCountFormatter;
 import dev.deepdaddyttv.nullexpansion.network.ModPayloads;
 import dev.deepdaddyttv.nullexpansion.shelf.ShelfMenu;
 import dev.deepdaddyttv.nullexpansion.shelf.ShelfView;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
@@ -16,6 +16,7 @@ import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
 
@@ -58,8 +59,6 @@ abstract class ShelfScreen<T extends ShelfMenu> extends NullScreen<T> {
     protected void init() {
         super.init();
         if (!listView()) {
-            // Leave room for the Back button above the panel.
-            topPos = Math.max(topPos, Math.min(BACK_HEIGHT + 4, height - imageHeight - 2));
             return;
         }
         Box box = searchField();
@@ -76,6 +75,11 @@ abstract class ShelfScreen<T extends ShelfMenu> extends NullScreen<T> {
         });
     }
 
+    @Override
+    protected int abovePanel() {
+        return listView() ? 0 : BACK_HEIGHT + 3;
+    }
+
     protected void refresh(boolean toTop) {
         shownRevision = -1;
         if (toTop) {
@@ -85,11 +89,21 @@ abstract class ShelfScreen<T extends ShelfMenu> extends NullScreen<T> {
 
     // ---- the list ----
 
+    /** Everything the list can show. */
+    protected Collection<ShelfView> views() {
+        return menu.views();
+    }
+
+    /** The kind whose details are shown, or null. */
+    protected @Nullable ShelfView selectedView() {
+        return menu.selected();
+    }
+
     protected List<ShelfView> shown() {
         if (shownRevision != menu.revision()) {
             shownRevision = menu.revision();
             String wanted = search.strip().toLowerCase(Locale.ROOT);
-            List<ShelfView> found = new ArrayList<>(menu.views());
+            List<ShelfView> found = new ArrayList<>(views());
             if (!wanted.isEmpty()) {
                 // The tooltip too, so that enchantments and effects can be searched.
                 found.removeIf(view -> getTooltipFromItem(minecraft, view.item()).stream()
@@ -169,13 +183,6 @@ abstract class ShelfScreen<T extends ShelfMenu> extends NullScreen<T> {
     protected void drawMark(GuiGraphicsExtractor graphics, ShelfView view, Box cell) {
     }
 
-    /** A small square in the corner of a kind. */
-    protected void cornerMark(GuiGraphicsExtractor graphics, Box cell) {
-        int inset = legacyLayout ? 1 : 0;
-        graphics.fill(cell.x() + inset, cell.y() + inset, cell.x() + inset + 5, cell.y() + inset + 5, 0xFF000000);
-        graphics.fill(cell.x() + inset + 1, cell.y() + inset + 1, cell.x() + inset + 4, cell.y() + inset + 4, theme.isDark() ? symbolColor() : 0xFFFFFFFF);
-    }
-
     /** Draws the search box, the grid and its scroll bar. */
     protected void drawList(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean showSelected) {
         List<ShelfView> views = shown();
@@ -206,7 +213,7 @@ abstract class ShelfScreen<T extends ShelfMenu> extends NullScreen<T> {
                 continue;
             }
             ShelfView view = views.get(index);
-            if (showSelected && view == menu.selected()) {
+            if (showSelected && view == selectedView()) {
                 graphics.outline(cell.x() - inset, cell.y() - inset, cell.width() + 2 * inset, cell.height() + 2 * inset, 0xFFFFFFFF);
             }
             drawMark(graphics, view, cell);
@@ -222,6 +229,8 @@ abstract class ShelfScreen<T extends ShelfMenu> extends NullScreen<T> {
             List<Component> lines = new ArrayList<>(getTooltipFromItem(minecraft, view.item()));
             if (view.count() > 1) {
                 lines.add(1, Component.translatable("nullexpansion.dex.stored", DeepNullCountFormatter.formatExact(view.count())).withColor(0xAAAAAA));
+            } else if (view.count() == 0) {
+                lines.add(1, Component.translatable("nullexpansion.drink.brew.faded").withColor(0xAAAAAA));
             }
             graphics.setTooltipForNextFrame(font, lines, view.item().getTooltipImage(), view.item(), mouseX, mouseY);
         }
@@ -243,7 +252,7 @@ abstract class ShelfScreen<T extends ShelfMenu> extends NullScreen<T> {
     protected abstract boolean clickPart(double x, double y);
 
     @Override
-    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+    protected boolean click(MouseButtonEvent event, boolean doubleClick) {
         if (searchBox != null && searchBox.isFocused() && !searchField().contains(event.x(), event.y())) {
             setFocused(null);
         }
@@ -262,7 +271,7 @@ abstract class ShelfScreen<T extends ShelfMenu> extends NullScreen<T> {
             clickEntry(entryAt(event.x(), event.y()), event.button(), event.hasShiftDown());
             return true;
         }
-        return super.mouseClicked(event, doubleClick);
+        return super.click(event, doubleClick);
     }
 
     @Override
@@ -291,11 +300,6 @@ abstract class ShelfScreen<T extends ShelfMenu> extends NullScreen<T> {
             return true;
         }
         return super.mouseScrolled(x, y, scrollX, scrollY);
-    }
-
-    @Override
-    protected boolean hasClickedOutside(double mouseX, double mouseY, int left, int top) {
-        return railAt(mouseX, mouseY) == null && super.hasClickedOutside(mouseX, mouseY, left, top);
     }
 
     @Override

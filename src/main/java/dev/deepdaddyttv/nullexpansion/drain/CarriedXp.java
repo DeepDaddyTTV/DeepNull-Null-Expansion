@@ -8,7 +8,10 @@ import net.neoforged.neoforge.event.entity.player.PlayerXpEvent;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.UUID;
 
 /** The XP in the DrainNulls a player carries, spent before the player's own. */
 public final class CarriedXp {
@@ -20,8 +23,10 @@ public final class CarriedXp {
 
     private static List<ItemStack> carried(Player player) {
         List<ItemStack> found = new ArrayList<>();
+        // Two DrainNulls with one Ender Upgrade share their XP, so only the first of them counts.
+        Set<UUID> seen = new HashSet<>();
         for (ItemStack stack : player.getInventory()) {
-            if (stack.getItem() instanceof DrainNullItem) {
+            if (stack.getItem() instanceof DrainNullItem && Drain.of(stack).pool().map(seen::add).orElse(true)) {
                 found.add(stack);
             }
         }

@@ -1,10 +1,9 @@
 package dev.deepdaddyttv.nullexpansion.client;
 
 import dev.deepdaddyttv.deepnullreforged.client.DeepNullCountFormatter;
-import dev.deepdaddyttv.deepnullreforged.client.theme.ThemeSwitch;
 import dev.deepdaddyttv.deepnullreforged.inventory.FilterList;
-import dev.deepdaddyttv.deepnullreforged.registry.ModItems;
 import dev.deepdaddyttv.nullexpansion.depot.DepotMenu;
+import dev.deepdaddyttv.nullexpansion.menu.NullMenu;
 import dev.deepdaddyttv.nullexpansion.shelf.ShelfMenu;
 import dev.deepdaddyttv.nullexpansion.shelf.ShelfView;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -15,10 +14,9 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.common.Tags;
 import org.jetbrains.annotations.Nullable;
 
@@ -79,9 +77,8 @@ public class DepotNullScreen extends ShelfScreen<DepotMenu> {
     private static Sort sort = Sort.TYPE;
 
     public DepotNullScreen(DepotMenu menu, Inventory inventory, Component title) {
-        super(menu, inventory, title, width(menu), menu.inventoryY() + 4 * menu.layout().pitch() + (menu.layout().isLegacy() ? 5 : 7),
-                COLUMNS, DepotMenu.ROWS, menu.tier().supportsFilterUpgrade() ? new RailTab[]{RailTab.INFO, RailTab.UPGRADE, RailTab.THEME}
-                        : new RailTab[]{RailTab.INFO, RailTab.THEME});
+        super(menu, inventory, title, width(menu), menu.inventoryY() + 4 * menu.layout().pitch() + (menu.layout().isLegacy() ? 8 : 11),
+                COLUMNS, DepotMenu.ROWS, RailTab.INFO, RailTab.UPGRADE, RailTab.THEME);
         this.inventoryLabelX = menu.layout().storageX() - (legacyLayout ? 2 : 0);
         this.inventoryLabelY = menu.inventoryY() - (legacyLayout ? 11 : 10);
     }
@@ -131,13 +128,20 @@ public class DepotNullScreen extends ShelfScreen<DepotMenu> {
         return new Box(leftPos, topPos - BACK_HEIGHT - 2, 40, BACK_HEIGHT);
     }
 
-    private Box filterButton() {
-        int x = menu.layout().storageX() + pitch + 4;
-        return new Box(leftPos + x, topPos + (legacyLayout ? 19 : 17), 100, 18);
+    @Override
+    protected int leftOfPanel() {
+        return listView() ? 18 : 0;
     }
 
-    private boolean showsFilterButton() {
-        return menu.view() == DepotMenu.View.UPGRADE && menu.hasFilter();
+    @Override
+    protected void addOutside(List<Box> boxes) {
+        if (listView()) {
+            for (Category tab : Category.values()) {
+                boxes.add(tab(tab));
+            }
+        } else {
+            boxes.add(back());
+        }
     }
 
     @Override
@@ -158,9 +162,6 @@ public class DepotNullScreen extends ShelfScreen<DepotMenu> {
             button(graphics, sortButton(), sort.label(), mouseX, mouseY, true);
         } else {
             button(graphics, back(), Component.translatable("dn.back.desc"), mouseX, mouseY, true);
-            if (showsFilterButton()) {
-                button(graphics, filterButton(), Component.translatable("dn.configure_filter.desc"), mouseX, mouseY, true);
-            }
         }
         menu.slots.forEach(slot -> drawSlot(graphics, slot.x, slot.y));
         super.extractContents(graphics, mouseX, mouseY, partialTick);
@@ -184,11 +185,7 @@ public class DepotNullScreen extends ShelfScreen<DepotMenu> {
 
     @Override
     protected Component shownTitle() {
-        return switch (menu.view()) {
-            case ITEMS -> title;
-            case UPGRADE -> Component.translatable("nullexpansion.dex.upgrades");
-            case FILTER -> Component.translatable("nullexpansion.depot.filter");
-        };
+        return listView() ? title : Component.translatable("nullexpansion.depot.lists");
     }
 
     @Override
@@ -202,18 +199,20 @@ public class DepotNullScreen extends ShelfScreen<DepotMenu> {
             return;
         }
         graphics.text(font, shownTitle(), titleLabelX, titleLabelY, theme.titleColor(), false);
-        if (menu.view() == DepotMenu.View.FILTER) {
-            graphics.text(font, FilterList.ALLOWED.displayName(), inventoryLabelX, menu.listY(0) - 11, theme.textColor(), false);
-            graphics.text(font, FilterList.BLOCKED.displayName(), inventoryLabelX, menu.listY(1) - 11, theme.textColor(), false);
+        for (int row = 0; row < menu.lists().size(); row++) {
+            graphics.text(font, listName(menu.lists().get(row)), inventoryLabelX, menu.listY(row) - 11, theme.textColor(), false);
         }
     }
 
+    private static Component listName(int list) {
+        return list == 0 ? FilterList.ALLOWED.displayName() : list == 1 ? FilterList.BLOCKED.displayName() : Component.translatable("nullexpansion.depot.destroyed");
+    }
+
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+    protected void drawTooltips(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
         List<Component> tooltip = tooltipAt(mouseX, mouseY);
         if (!tooltip.isEmpty()) {
-            graphics.setTooltipForNextFrame(font, tooltip.stream().flatMap(line -> font.split(line, 200).stream()).toList(), mouseX, mouseY);
+            showTooltip(graphics, tooltip, mouseX, mouseY);
         } else {
             drawEntryTooltip(graphics, mouseX, mouseY);
         }
@@ -229,19 +228,17 @@ public class DepotNullScreen extends ShelfScreen<DepotMenu> {
                     CommonComponents.SPACE,
                     Component.translatable("nullexpansion.shelf.info.dock"));
         }
-        if (rail != null) {
-            return List.of(rail == RailTab.THEME ? ThemeSwitch.tooltip(theme) : Component.translatable("nullexpansion.dex.upgrades"));
-        }
         Category tab = tabAt(mouseX, mouseY);
         if (tab != null) {
             return List.of(tab.label());
         }
         if (hoveredSlot != null && !hoveredSlot.hasItem() && menu.getCarried().isEmpty()) {
-            if (hoveredSlot instanceof DepotMenu.FilterSlot) {
-                return List.of(Component.translatable("dn.filter_slot.add"));
-            }
-            if (menu.view() == DepotMenu.View.UPGRADE && hoveredSlot.index == 0) {
-                return List.of(new ItemStack(ModItems.FILTER_UPGRADE.get()).getHoverName());
+            if (hoveredSlot instanceof DepotMenu.ListSlot slot) {
+                return List.of(Component.translatable("dn.filter_slot.add"), Component.translatable(switch (slot.list()) {
+                    case 0 -> "nullexpansion.depot.allowed.tooltip";
+                    case 1 -> "nullexpansion.depot.blocked.tooltip";
+                    default -> "nullexpansion.depot.destroyed.tooltip";
+                }).withColor(0xAAAAAA));
             }
         }
         return List.of();
@@ -250,22 +247,10 @@ public class DepotNullScreen extends ShelfScreen<DepotMenu> {
     @Override
     protected List<Component> getTooltipFromContainerItem(ItemStack stack) {
         List<Component> lines = super.getTooltipFromContainerItem(stack);
-        if (hoveredSlot instanceof DepotMenu.FilterSlot) {
+        if (hoveredSlot instanceof DepotMenu.ListSlot) {
             return List.of(stack.getHoverName(), Component.translatable("dn.filter_slot.remove").withColor(0xAAAAAA));
         }
         return lines;
-    }
-
-    /** The empty upgrade slot shows, faded, the upgrade that goes in it. */
-    @Override
-    protected void extractSlots(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
-        super.extractSlots(graphics, mouseX, mouseY);
-        if (menu.view() == DepotMenu.View.UPGRADE && !menu.getSlot(0).hasItem()) {
-            Slot slot = menu.getSlot(0);
-            graphics.fakeItem(new ItemStack(ModItems.FILTER_UPGRADE.get()), slot.x, slot.y);
-            graphics.nextStratum();
-            graphics.fill(slot.x, slot.y, slot.x + 16, slot.y + 16, theme.panelFillColor() & 0xFFFFFF | 0xB0000000);
-        }
     }
 
     // ---- input ----
@@ -287,12 +272,12 @@ public class DepotNullScreen extends ShelfScreen<DepotMenu> {
             nextTheme();
             return open(menu.view());
         }
-        if (rail == RailTab.UPGRADE) {
-            return open(listView() ? DepotMenu.View.UPGRADE : DepotMenu.View.ITEMS);
-        }
         if (!listView()) {
-            return back().contains(x, y) ? open(menu.view() == DepotMenu.View.FILTER ? DepotMenu.View.UPGRADE : DepotMenu.View.ITEMS)
-                    : showsFilterButton() && filterButton().contains(x, y) && open(DepotMenu.View.FILTER);
+            if (back().contains(x, y)) {
+                act(NullMenu.Action.OPEN_UPGRADES, 0);
+                return true;
+            }
+            return false;
         }
         Category tab = tabAt(x, y);
         if (tab != null) {

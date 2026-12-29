@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "bgb",
+    "kck",
+    "bgb"
+  ],
+  "key": {
+    "b": "minecraft:glass_bottle",
+    "g": "minecraft:glistering_melon_slice",
+    "k": "minecraft:clock",
+    "c": "deepnullreforged:upgrade_core"
+  },
+  "result": {
+    "id": "nullexpansion:drink_auto_drink_upgrade",
+    "count": 1
+  }
+}

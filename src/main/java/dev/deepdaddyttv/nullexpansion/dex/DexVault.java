@@ -3,6 +3,9 @@ package dev.deepdaddyttv.nullexpansion.dex;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.deepdaddyttv.deepnullreforged.inventory.DeepNullTier;
+import dev.deepdaddyttv.nullexpansion.shelf.LenientItems;
+import dev.deepdaddyttv.nullexpansion.upgrade.NullUpgrade;
+import dev.deepdaddyttv.nullexpansion.upgrade.Upgrades;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.Identifier;
@@ -11,7 +14,10 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 /** Everything one DexNull holds. It is saved with the world; the item only carries the ID. */
@@ -21,33 +27,34 @@ public final class DexVault {
             StoredMob.CODEC.listOf().optionalFieldOf("mobs", List.of()).forGetter(vault -> vault.mobs),
             Codec.INT.optionalFieldOf("selected", -1).forGetter(vault -> vault.selected),
             Codec.INT.optionalFieldOf("next_entry", 0).forGetter(vault -> vault.nextEntry),
-            ItemStack.OPTIONAL_CODEC.listOf().optionalFieldOf("upgrades", List.of()).forGetter(vault -> vault.upgrades),
-            NetMode.CODEC.optionalFieldOf("net_mode", NetMode.STORED).forGetter(vault -> vault.netMode)
+            Upgrades.CODEC.optionalFieldOf("cards").forGetter(vault -> Optional.of(vault.upgrades)),
+            NetMode.CODEC.optionalFieldOf("net_mode", NetMode.STORED).forGetter(vault -> vault.netMode),
+            LenientItems.CODEC.listOf().optionalFieldOf("waiting_drops", List.of()).forGetter(vault -> vault.waitingDrops)
     ).apply(instance, DexVault::new));
 
     private final UUID id;
     private final List<StoredMob> mobs;
     private int selected;
     private int nextEntry;
-    private final List<ItemStack> upgrades;
+    private final Upgrades upgrades;
     private NetMode netMode;
 
-    private final long[] lastRun = new long[DexUpgrade.values().length];
+    /** What farmed mobs dropped and no Null or container had room for yet. */
+    private final List<ItemStack> waitingDrops;
+    private final Map<NullUpgrade, Long> lastRun = new EnumMap<>(NullUpgrade.class);
     private int revision;
 
     public DexVault(UUID id) {
-        this(id, List.of(), -1, 0, List.of(), NetMode.STORED);
+        this(id, List.of(), -1, 0, Optional.empty(), NetMode.STORED, List.of());
     }
 
-    private DexVault(UUID id, List<StoredMob> mobs, int selected, int nextEntry, List<ItemStack> upgrades, NetMode netMode) {
+    private DexVault(UUID id, List<StoredMob> mobs, int selected, int nextEntry, Optional<Upgrades> upgrades, NetMode netMode, List<ItemStack> waitingDrops) {
         this.id = id;
         this.mobs = new ArrayList<>(mobs);
         this.selected = selected;
         this.nextEntry = nextEntry;
-        this.upgrades = new ArrayList<>(upgrades);
-        while (this.upgrades.size() < DexUpgrade.values().length) {
-            this.upgrades.add(ItemStack.EMPTY);
-        }
+        this.upgrades = upgrades.orElseGet(Upgrades::new);
+        this.waitingDrops = new ArrayList<>(waitingDrops);
         this.netMode = netMode;
     }
 
@@ -109,6 +116,10 @@ public final class DexVault {
         return mobs.size() < tier.slotCount() ? tier.perSlotCapacity() : 0;
     }
 
+    int countOf(Identifier type, CompoundTag data) {
+        return mobs.stream().filter(mob -> mob.isKind(type, data)).mapToInt(StoredMob::count).sum();
+    }
+
     /** Adds mobs of a kind that {@link #room} has room for. */
     public StoredMob add(Identifier type, CompoundTag data, int count) {
         revision++;
@@ -141,17 +152,26 @@ public final class DexVault {
 
     // ---- upgrades ----
 
-    public ItemStack upgrade(DexUpgrade upgrade) {
-        return upgrades.get(upgrade.ordinal());
+    public Upgrades upgrades() {
+        return upgrades;
     }
 
-    public void setUpgrade(DexUpgrade upgrade, ItemStack stack) {
-        upgrades.set(upgrade.ordinal(), stack);
+    public void setUpgrade(NullUpgrade upgrade, ItemStack stack) {
+        upgrades.set(upgrade, stack);
         revision++;
     }
 
-    public boolean has(DexUpgrade upgrade) {
-        return upgrade.matches(upgrade(upgrade));
+    public boolean has(NullUpgrade upgrade) {
+        return upgrades.has(upgrade);
+    }
+
+    List<ItemStack> waitingDrops() {
+        return waitingDrops;
+    }
+
+    /** For changes made to a mob's settings, which an open screen shows. */
+    void changed() {
+        revision++;
     }
 
     public NetMode netMode() {
@@ -164,22 +184,22 @@ public final class DexVault {
     }
 
     /** True once per interval, also when copies of the item share this vault. */
-    boolean isDue(DexUpgrade upgrade, long gameTime) {
-        long last = lastRun[upgrade.ordinal()];
+    boolean isDue(NullUpgrade upgrade, long gameTime) {
+        long last = lastRun.getOrDefault(upgrade, 0L);
         if (last == 0L || last > gameTime) {
             // Just loaded or just installed: wait a full interval first.
-            lastRun[upgrade.ordinal()] = Math.max(1L, gameTime);
+            lastRun.put(upgrade, Math.max(1L, gameTime));
             return false;
         }
-        if (gameTime - last < upgrade.interval()) {
+        if (gameTime - last < DexWork.interval(upgrade)) {
             return false;
         }
-        lastRun[upgrade.ordinal()] = gameTime;
+        lastRun.put(upgrade, gameTime);
         return true;
     }
 
     /** For tests: makes an upgrade due now instead of after its interval. */
-    public void makeDue(DexUpgrade upgrade, long gameTime) {
-        lastRun[upgrade.ordinal()] = Math.min(-1L, gameTime - upgrade.interval());
+    public void makeDue(NullUpgrade upgrade, long gameTime) {
+        lastRun.put(upgrade, Math.min(-1L, gameTime - DexWork.interval(upgrade)));
     }
 }

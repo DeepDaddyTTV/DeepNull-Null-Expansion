@@ -3,15 +3,23 @@ package dev.deepdaddyttv.nullexpansion.dex;
 import dev.deepdaddyttv.deepnullreforged.block.entity.DeepNullDockBlockEntity;
 import dev.deepdaddyttv.deepnullreforged.inventory.DeepNullInventory;
 import dev.deepdaddyttv.deepnullreforged.item.DeepNullItem;
+import dev.deepdaddyttv.nullexpansion.depot.DepotNullItem;
+import dev.deepdaddyttv.nullexpansion.drain.DrainNullItem;
+import dev.deepdaddyttv.nullexpansion.shelf.ShelfHandler;
+import net.minecraft.core.Direction;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.transfer.item.ItemResource;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.transaction.Transaction;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
-import java.util.List;
 import java.util.function.Predicate;
+import java.util.List;
 
 /**
  * The DeepNulls and DampNulls another Null works with: the ones its player carries, or for a docked Null the ones in
@@ -21,6 +29,9 @@ public final class NearbyNulls {
     private final @Nullable Player player;
     private final List<DeepNullInventory> itemNulls = new ArrayList<>();
     private final List<DeepNullInventory> fluidNulls = new ArrayList<>();
+    /** The dock of a docked Null, and the ones it works with. */
+    private @Nullable DeepNullDockBlockEntity dock;
+    private List<DeepNullDockBlockEntity> docks = List.of();
 
     private NearbyNulls(@Nullable Player player) {
         this.player = player;
@@ -38,9 +49,11 @@ public final class NearbyNulls {
         return nearby;
     }
 
-    static NearbyNulls around(DeepNullDockBlockEntity dock) {
+    public static NearbyNulls around(DeepNullDockBlockEntity dock) {
         NearbyNulls nearby = new NearbyNulls(null);
-        for (DeepNullDockBlockEntity other : dock.connectedDocks()) {
+        nearby.dock = dock;
+        nearby.docks = dock.connectedDocks();
+        for (DeepNullDockBlockEntity other : nearby.docks) {
             DeepNullInventory inventory = other.createInventory();
             if (inventory != null) {
                 nearby.add(inventory);
@@ -54,11 +67,11 @@ public final class NearbyNulls {
     }
 
     /** Takes items out of DeepNulls, leaving what each slot keeps. Takes nothing when there aren't enough. */
-    boolean take(Predicate<ItemStack> wanted, int count) {
+    public boolean take(Predicate<ItemStack> wanted, int count) {
         return count(wanted, count) >= count && remove(wanted, count);
     }
 
-    private int count(Predicate<ItemStack> wanted, int enough) {
+    public int count(Predicate<ItemStack> wanted, int enough) {
         int found = 0;
         for (DeepNullInventory inventory : itemNulls) {
             for (int slot = 0; slot < inventory.getSlots() && found < enough; slot++) {
@@ -145,12 +158,67 @@ public final class NearbyNulls {
         return left;
     }
 
+    // ---- in a dock ----
+
+    boolean isDocked() {
+        return dock != null;
+    }
+
+    /** Puts a stack in the DeepNulls and DepotNulls around the dock, then out of its Push sides. Returns what is left. */
+    ItemStack deliver(ItemStack stack) {
+        ItemStack left = insert(stack, false);
+        for (DeepNullDockBlockEntity other : docks) {
+            if (!left.isEmpty() && other.getStoredDeepNull().getItem() instanceof DepotNullItem) {
+                left = insertInto(ShelfHandler.of(other, null), left);
+            }
+        }
+        for (Direction side : Direction.values()) {
+            if (!left.isEmpty() && dock != null && dock.isAutoExportEnabled() && dock.getSideMode(side).pushes()) {
+                left = insertInto(dock.getLevel().getCapability(Capabilities.Item.BLOCK, dock.getBlockPos().relative(side), side.getOpposite()), left);
+            }
+        }
+        return left;
+    }
+
+    private static ItemStack insertInto(@Nullable ResourceHandler<ItemResource> target, ItemStack stack) {
+        if (target == null) {
+            return stack;
+        }
+        try (Transaction transaction = Transaction.openRoot()) {
+            int stored = target.insert(ItemResource.of(stack), stack.getCount(), transaction);
+            transaction.commit();
+            return stack.copyWithCount(stack.getCount() - stored);
+        }
+    }
+
+    /** The XP in the DrainNulls around the dock. */
+    long storedXp() {
+        return DrainNullItem.pointsIn(docks);
+    }
+
+    void spendXp(int points) {
+        DrainNullItem.spendFrom(docks, points);
+    }
+
     boolean hasDeepNull() {
         return !itemNulls.isEmpty();
     }
 
     boolean hasDampNull() {
         return !fluidNulls.isEmpty();
+    }
+
+    /** Takes this much of a fluid out of one DampNull, or nothing. */
+    public boolean drain(FluidStack fluid, boolean simulate) {
+        for (DeepNullInventory inventory : fluidNulls) {
+            if (inventory.drainFluid(fluid, true).getAmount() == fluid.getAmount()) {
+                if (!simulate) {
+                    inventory.drainFluid(fluid, false);
+                }
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Pours a fluid into one DampNull, first one that holds it. False, pouring nothing, when it doesn't all fit. */

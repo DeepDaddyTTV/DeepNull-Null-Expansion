@@ -1,6 +1,5 @@
 package dev.deepdaddyttv.nullexpansion.network;
 
-import dev.deepdaddyttv.nullexpansion.NullExpansion;
 import dev.deepdaddyttv.nullexpansion.client.ClientBuilds;
 import dev.deepdaddyttv.nullexpansion.client.DiscSounds;
 import dev.deepdaddyttv.nullexpansion.client.DiyNullClient;
@@ -13,23 +12,26 @@ import dev.deepdaddyttv.nullexpansion.draft.BuildParts;
 import dev.deepdaddyttv.nullexpansion.draft.BuildRef;
 import dev.deepdaddyttv.nullexpansion.draft.DraftMenu;
 import dev.deepdaddyttv.nullexpansion.draft.DraftNullItem;
+import dev.deepdaddyttv.nullexpansion.drink.DrinkMenu;
 import dev.deepdaddyttv.nullexpansion.drip.DripMenu;
 import dev.deepdaddyttv.nullexpansion.drip.DripNullItem;
 import dev.deepdaddyttv.nullexpansion.drip.Loadout;
+import dev.deepdaddyttv.nullexpansion.menu.NullMenu;
+import dev.deepdaddyttv.nullexpansion.NullExpansion;
 import dev.deepdaddyttv.nullexpansion.shelf.ShelfMenu;
 import dev.deepdaddyttv.nullexpansion.shelf.ShelfNullItem;
 import dev.deepdaddyttv.nullexpansion.shelf.ShelfView;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
-import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
@@ -60,6 +62,37 @@ public final class ModPayloads {
                 } else {
                     DripNullItem.cycle(player, payload.forward());
                 }
+            }
+        });
+        registrar.playToServer(UseNull.TYPE, UseNull.STREAM_CODEC, (payload, context) -> {
+            if (context.player() instanceof ServerPlayer player && player.containerMenu instanceof NullMenu menu && menu.containerId == payload.containerId()) {
+                menu.act(player, payload.action(), payload.value());
+            }
+        });
+        registrar.playToClient(NullInfo.TYPE, NullInfo.STREAM_CODEC, (payload, context) -> {
+            if (context.player().containerMenu instanceof NullMenu menu && menu.containerId == payload.containerId()) {
+                menu.receiveInfo(payload.info());
+            }
+        });
+        registrar.playToServer(SetMobAmount.TYPE, SetMobAmount.STREAM_CODEC, (payload, context) -> {
+            if (context.player().containerMenu instanceof DexMenu menu && menu.containerId == payload.containerId() && menu.stillValid(context.player())) {
+                menu.setAmount(payload.mob(), payload.copies(), payload.amount());
+            }
+        });
+        registrar.playToServer(AskBrew.TYPE, AskBrew.STREAM_CODEC, (payload, context) -> {
+            if (context.player() instanceof ServerPlayer player && player.containerMenu instanceof DrinkMenu menu && menu.containerId == payload.containerId()
+                    && menu.stillValid(player)) {
+                menu.askBrew(player, payload.potion(), payload.amount(), payload.confirmed());
+            }
+        });
+        registrar.playToClient(BrewNeeds.TYPE, BrewNeeds.STREAM_CODEC, (payload, context) -> {
+            if (context.player().containerMenu instanceof DrinkMenu menu && menu.containerId == payload.containerId()) {
+                menu.receiveNeeds(payload);
+            }
+        });
+        registrar.playToClient(BrewState.TYPE, BrewState.STREAM_CODEC, (payload, context) -> {
+            if (context.player().containerMenu instanceof DrinkMenu menu && menu.containerId == payload.containerId()) {
+                menu.receiveBrew(payload);
             }
         });
         registrar.playToServer(RenameLoadout.TYPE, RenameLoadout.STREAM_CODEC, (payload, context) -> {
@@ -401,5 +434,123 @@ public final class ModPayloads {
         public Type<DraftNotice> type() {
             return TYPE;
         }
+    }
+
+    /** A side tab, a dock popup or the Back button of any Null's screen. */
+    public record UseNull(int containerId, NullMenu.Action action, int value) implements CustomPacketPayload {
+        public static final Type<UseNull> TYPE = new Type<>(NullExpansion.id("use_null"));
+        public static final StreamCodec<ByteBuf, UseNull> STREAM_CODEC = StreamCodec.composite(
+                ByteBufCodecs.VAR_INT, UseNull::containerId,
+                ByteBufCodecs.idMapper(id -> NullMenu.Action.values()[Math.floorMod(id, NullMenu.Action.values().length)], NullMenu.Action::ordinal), UseNull::action,
+                ByteBufCodecs.VAR_INT, UseNull::value,
+                UseNull::new);
+
+        @Override
+        public Type<UseNull> type() {
+            return TYPE;
+        }
+    }
+
+    /** Where the Null of the open screen is, its upgrades and its energy. */
+    public record NullInfo(int containerId, NullMenu.Info info) implements CustomPacketPayload {
+        public static final Type<NullInfo> TYPE = new Type<>(NullExpansion.id("null_info"));
+        public static final StreamCodec<ByteBuf, NullInfo> STREAM_CODEC = StreamCodec.composite(
+                ByteBufCodecs.VAR_INT, NullInfo::containerId,
+                NullMenu.Info.STREAM_CODEC, NullInfo::info,
+                NullInfo::new);
+
+        @Override
+        public Type<NullInfo> type() {
+            return TYPE;
+        }
+    }
+
+    /** How many of a stored mob the Farm Upgrade leaves, or the Duplicator Upgrade makes. 0 turns it off. */
+    public record SetMobAmount(int containerId, int mob, boolean copies, int amount) implements CustomPacketPayload {
+        public static final Type<SetMobAmount> TYPE = new Type<>(NullExpansion.id("set_mob_amount"));
+        public static final StreamCodec<ByteBuf, SetMobAmount> STREAM_CODEC = StreamCodec.composite(
+                ByteBufCodecs.VAR_INT, SetMobAmount::containerId,
+                ByteBufCodecs.VAR_INT, SetMobAmount::mob,
+                ByteBufCodecs.BOOL, SetMobAmount::copies,
+                ByteBufCodecs.VAR_INT, SetMobAmount::amount,
+                SetMobAmount::new);
+
+        @Override
+        public Type<SetMobAmount> type() {
+            return TYPE;
+        }
+    }
+
+    /** Asks what a potion takes to brew, or once confirmed starts it. Amount 0 stops the brewing. */
+    public record AskBrew(int containerId, ItemStack potion, int amount, boolean confirmed) implements CustomPacketPayload {
+        public static final Type<AskBrew> TYPE = new Type<>(NullExpansion.id("ask_brew"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, AskBrew> STREAM_CODEC = StreamCodec.composite(
+                ByteBufCodecs.VAR_INT, AskBrew::containerId,
+                ItemStack.STREAM_CODEC, AskBrew::potion,
+                ByteBufCodecs.VAR_INT, AskBrew::amount,
+                ByteBufCodecs.BOOL, AskBrew::confirmed,
+                AskBrew::new);
+
+        @Override
+        public Type<AskBrew> type() {
+            return TYPE;
+        }
+    }
+
+    /**
+     * What three bottles of a potion take, and how much of it is around.
+     *
+     * @param docked whether there is a dock to brew in
+     */
+    public record BrewNeeds(int containerId, ItemStack potion, boolean docked, List<Need> needs) implements CustomPacketPayload {
+        /** @param water counted in millibuckets */
+        public record Need(ItemStack item, boolean water, int have, int count) {
+            private static final StreamCodec<RegistryFriendlyByteBuf, Need> STREAM_CODEC = StreamCodec.composite(
+                    ItemStack.STREAM_CODEC, Need::item,
+                    ByteBufCodecs.BOOL, Need::water,
+                    ByteBufCodecs.VAR_INT, Need::have,
+                    ByteBufCodecs.VAR_INT, Need::count,
+                    Need::new);
+
+            public boolean enough() {
+                return have >= count;
+            }
+        }
+
+        public static final Type<BrewNeeds> TYPE = new Type<>(NullExpansion.id("brew_needs"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, BrewNeeds> STREAM_CODEC = StreamCodec.composite(
+                ByteBufCodecs.VAR_INT, BrewNeeds::containerId,
+                ItemStack.STREAM_CODEC, BrewNeeds::potion,
+                ByteBufCodecs.BOOL, BrewNeeds::docked,
+                Need.STREAM_CODEC.apply(ByteBufCodecs.list()), BrewNeeds::needs,
+                BrewNeeds::new);
+
+        @Override
+        public Type<BrewNeeds> type() {
+            return TYPE;
+        }
+    }
+
+    /** What the DrinkNull of the open screen brews. No potion while it brews nothing. */
+    public record BrewState(int containerId, ItemStack potion, int amount, int percent, BrewStatus status) implements CustomPacketPayload {
+        public static final Type<BrewState> TYPE = new Type<>(NullExpansion.id("brew_state"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, BrewState> STREAM_CODEC = StreamCodec.composite(
+                ByteBufCodecs.VAR_INT, BrewState::containerId,
+                ItemStack.OPTIONAL_STREAM_CODEC, BrewState::potion,
+                ByteBufCodecs.VAR_INT, BrewState::amount,
+                ByteBufCodecs.VAR_INT, BrewState::percent,
+                BrewStatus.STREAM_CODEC, BrewState::status,
+                BrewState::new);
+
+        @Override
+        public Type<BrewState> type() {
+            return TYPE;
+        }
+    }
+
+    public enum BrewStatus {
+        BREWING, WAITING, DONE, UNDOCKED;
+
+        private static final StreamCodec<ByteBuf, BrewStatus> STREAM_CODEC = ByteBufCodecs.idMapper(id -> values()[Math.floorMod(id, values().length)], BrewStatus::ordinal);
     }
 }

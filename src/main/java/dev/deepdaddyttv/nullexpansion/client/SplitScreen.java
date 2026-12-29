@@ -13,7 +13,7 @@ import java.util.List;
 /** A wide screen with the list on the left and the selected kind on the right. */
 abstract class SplitScreen<T extends SplitMenu> extends ShelfScreen<T> {
     protected SplitScreen(T menu, Inventory inventory, Component title, RailTab... railTabs) {
-        super(menu, inventory, title, menu.width(), menu.inventoryY() + 4 * menu.layout().pitch() + (menu.layout().isLegacy() ? 5 : 7),
+        super(menu, inventory, title, menu.width(), menu.inventoryY() + 4 * menu.layout().pitch() + (menu.layout().isLegacy() ? 8 : 11),
                 SplitMenu.COLUMNS, SplitMenu.ROWS, railTabs);
         this.inventoryLabelX = menu.inventoryX() - (legacyLayout ? 2 : 0);
         this.inventoryLabelY = menu.inventoryY() - (legacyLayout ? 11 : 10);
@@ -51,7 +51,7 @@ abstract class SplitScreen<T extends SplitMenu> extends ShelfScreen<T> {
     protected void heading(GuiGraphicsExtractor graphics, Component name, Box box) {
         fitted(graphics, name, box.x(), box.y(), box.width(), false);
         int line = box.y() + 11;
-        graphics.fill(box.x(), line, box.x() + box.width(), line + 1, theme.isReimagined() ? theme.accentColor() : theme.isLegacy() ? legacyOutline() : theme.lineColor());
+        graphics.fill(box.x(), line, box.x() + box.width(), line + 1, dividerColor());
     }
 
     protected void row(GuiGraphicsExtractor graphics, Component label, Component value, int y) {
@@ -68,7 +68,7 @@ abstract class SplitScreen<T extends SplitMenu> extends ShelfScreen<T> {
     public void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         drawFrame(graphics, true);
         drawList(graphics, mouseX, mouseY, true);
-        drawDetails(graphics, menu.selected(), mouseX, mouseY);
+        drawDetails(graphics, selectedView(), mouseX, mouseY);
         menu.slots.forEach(slot -> drawSlot(graphics, slot.x, slot.y));
         super.extractContents(graphics, mouseX, mouseY, partialTick);
     }
@@ -85,11 +85,10 @@ abstract class SplitScreen<T extends SplitMenu> extends ShelfScreen<T> {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+    protected void drawTooltips(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
         List<Component> tooltip = tooltipAt(mouseX, mouseY);
         if (!tooltip.isEmpty()) {
-            graphics.setTooltipForNextFrame(font, tooltip.stream().flatMap(line -> font.split(line, 200).stream()).toList(), mouseX, mouseY);
+            showTooltip(graphics, tooltip, mouseX, mouseY);
         } else {
             drawEntryTooltip(graphics, mouseX, mouseY);
         }

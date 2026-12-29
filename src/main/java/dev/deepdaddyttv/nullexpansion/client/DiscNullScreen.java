@@ -1,6 +1,5 @@
 package dev.deepdaddyttv.nullexpansion.client;
 
-import dev.deepdaddyttv.deepnullreforged.client.theme.ThemeSwitch;
 import dev.deepdaddyttv.nullexpansion.disc.DiscMenu;
 import dev.deepdaddyttv.nullexpansion.disc.Discs;
 import dev.deepdaddyttv.nullexpansion.shelf.ShelfView;
@@ -91,7 +90,7 @@ public class DiscNullScreen extends SplitScreen<DiscMenu> {
             int textWidth = detailX() + detailWidth() - textX;
             int y = picture.y() + (picture.height() - (artist.isEmpty() ? 8 : 20)) / 2;
             fitted(graphics, Component.literal(Discs.title(selected.item())), textX, y, textWidth, false);
-            fitted(graphics, Component.literal(artist), textX, y + 12, textWidth, false, hintColor());
+            fitted(graphics, Component.literal(artist), textX, y + 12, textWidth, false);
         } else {
             graphics.textWithWordWrap(font, Component.translatable(menu.views().isEmpty() ? "nullexpansion.disc.empty" : "nullexpansion.disc.none_selected"),
                     detailX(), picture.y() + 2, detailWidth(), theme.textColor(), false);
@@ -108,8 +107,8 @@ public class DiscNullScreen extends SplitScreen<DiscMenu> {
         skipArrow(graphics, false, any, mouseX, mouseY);
         skipArrow(graphics, true, any, mouseX, mouseY);
         button(graphics, playButton(), Component.translatable(plays(selected) ? "nullexpansion.disc.stop" : "nullexpansion.disc.play"), mouseX, mouseY, selected != null);
-        checkbox(graphics, shuffleBox(), Component.translatable("nullexpansion.disc.shuffle"), menu.settings().shuffle(), menu.settings().shuffle());
-        checkbox(graphics, repeatBox(), Component.translatable("nullexpansion.disc.repeat"), menu.settings().repeat(), menu.settings().repeat());
+        checkbox(graphics, shuffleBox(), Component.translatable("nullexpansion.disc.shuffle"), menu.settings().shuffle(), true);
+        checkbox(graphics, repeatBox(), Component.translatable("nullexpansion.disc.repeat"), menu.settings().repeat(), true);
         button(graphics, heardButton(), Component.translatable("nullexpansion.disc.heard",
                 Component.translatable(everyoneHears() ? "nullexpansion.disc.heard.everyone" : "nullexpansion.disc.heard.me")), mouseX, mouseY, !menu.docked());
     }
@@ -147,9 +146,6 @@ public class DiscNullScreen extends SplitScreen<DiscMenu> {
                     Component.translatable("nullexpansion.disc.info.dock"),
                     CommonComponents.SPACE,
                     Component.translatable("nullexpansion.shelf.info.dock"));
-        }
-        if (rail != null) {
-            return List.of(ThemeSwitch.tooltip(theme));
         }
         String key = skipButton(false).contains(mouseX, mouseY) ? "nullexpansion.disc.previous"
                 : skipButton(true).contains(mouseX, mouseY) ? "nullexpansion.disc.next"

@@ -42,7 +42,7 @@ ICONS = {
     "DepotNull": "media/nulls/depot-iron.png", "DrinkNull": "media/nulls/drink-creative.png", "DeskNull": "media/nulls/desk-diamond.png",
     "DrainNull": "media/nulls/drain-emerald.png", "DiscNull": "media/nulls/disc-redstone.png",
     "DraftNull": "media/nulls/draft-diamond.png", "Blueprint": "blueprint_filled",
-    "Mend-Upgrade": "drip_mend_upgrade", "Net-Upgrade": "dex_net_upgrade", "Breeding-Upgrade": "dex_breeding_upgrade",
+    "Mend-Upgrade": "mend_upgrade", "Net-Upgrade": "dex_net_upgrade", "Breeding-Upgrade": "dex_breeding_upgrade",
     "Milk-Upgrade": "dex_milk_upgrade", "Shear-Upgrade": "dex_shear_upgrade", "Bait": "bait",
     "Colors-and-Trims": "media/nulls/drip-creative.png", "Getting-Started": "media/nulls/diy-redstone.png",
 }

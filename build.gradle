@@ -8,6 +8,10 @@ group = mod_group_id
 
 repositories {
     mavenCentral()
+    maven {
+        url = 'https://maven.blamejared.com'
+        content { includeGroup 'mezz.jei' }
+    }
 }
 
 base {
@@ -40,6 +44,12 @@ dependencies {
     implementation "net.neoforged:neoforge:${neo_version}"
     // Built from source by scripts/get-deepnull.sh until this DeepNull version is released.
     implementation files(deepNullJar)
+    // JEI is optional for players. Add -Pwith_jei to run the game with it.
+    compileOnly "mezz.jei:jei-${minecraft_version}-common-api:${jei_version}"
+    compileOnly "mezz.jei:jei-${minecraft_version}-neoforge-api:${jei_version}"
+    if (providers.gradleProperty('with_jei').present) {
+        runtimeOnly "mezz.jei:jei-${minecraft_version}-neoforge:${jei_version}"
+    }
 }
 
 tasks.withType(JavaCompile).configureEach {

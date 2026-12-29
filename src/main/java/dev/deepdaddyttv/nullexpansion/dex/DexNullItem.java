@@ -6,34 +6,43 @@ import dev.deepdaddyttv.deepnullreforged.block.entity.DeepNullDockBlockEntity;
 import dev.deepdaddyttv.deepnullreforged.inventory.DeepNullTier;
 import dev.deepdaddyttv.nullexpansion.item.FrameColors;
 import dev.deepdaddyttv.nullexpansion.menu.NullPlace;
+import dev.deepdaddyttv.nullexpansion.NullExpansionConfig;
 import dev.deepdaddyttv.nullexpansion.registry.ModComponents;
+import dev.deepdaddyttv.nullexpansion.upgrade.NullUpgrade;
+import dev.deepdaddyttv.nullexpansion.upgrade.UpgradableNull;
+import dev.deepdaddyttv.nullexpansion.upgrade.Upgrades;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
-import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResult;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.item.component.TooltipDisplay;
+import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.item.component.TooltipDisplay;
-import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.function.Consumer;
+import java.util.List;
+import java.util.UUID;
 
 /** Catches mobs and lets them out again. */
-public class DexNullItem extends Item implements DockableNull, StyleableNull {
+public class DexNullItem extends Item implements DockableNull, StyleableNull, UpgradableNull {
+    private static final List<NullUpgrade> UPGRADES = List.of(NullUpgrade.NET, NullUpgrade.BREEDING, NullUpgrade.MILK, NullUpgrade.SHEAR, NullUpgrade.ENDER,
+            NullUpgrade.FARM, NullUpgrade.DUPLICATOR, NullUpgrade.DANGER, NullUpgrade.BEHEADING, NullUpgrade.ENERGY);
+
     private final DeepNullTier tier;
 
     public DexNullItem(DeepNullTier tier, Properties properties) {
@@ -114,7 +123,7 @@ public class DexNullItem extends Item implements DockableNull, StyleableNull {
 
     private static void open(ServerPlayer player, InteractionHand hand) {
         int slot = hand == InteractionHand.MAIN_HAND ? player.getInventory().getSelectedSlot() : Inventory.SLOT_OFFHAND;
-        DexMenu.open(player, new NullPlace.Held(player, slot), DexMenu.View.MOBS);
+        DexMenu.open(player, new NullPlace.Held(player, slot));
     }
 
     private void releaseSelected(ServerPlayer player, ItemStack stack, Vec3 position) {
@@ -157,7 +166,8 @@ public class DexNullItem extends Item implements DockableNull, StyleableNull {
             return;
         }
         DexVault vault = DexVaults.peek(level.getServer(), stack);
-        if (vault != null && DexWork.tick(level, player.position(), vault, tier, player, () -> NearbyNulls.carriedBy(player))) {
+        // Another DexNull with an Ender Upgrade may have changed what this one shows.
+        if (vault != null && (DexWork.tick(level, player.position(), vault, this, player, () -> NearbyNulls.carriedBy(player)) || level.getGameTime() % 10 == 0)) {
             DexVaults.save(level.getServer(), stack, vault);
         }
     }
@@ -166,37 +176,90 @@ public class DexNullItem extends Item implements DockableNull, StyleableNull {
 
     @Override
     public void openDocked(ServerPlayer player, DeepNullDockBlockEntity dock, @Nullable BlockPos controllerPos) {
-        DexMenu.open(player, new NullPlace.Docked(dock, controllerPos), DexMenu.View.MOBS);
+        DexMenu.open(player, new NullPlace.Docked(dock, controllerPos));
     }
 
     @Override
     public void dockedTick(ServerLevel level, BlockPos pos, DeepNullDockBlockEntity dock, ItemStack docked) {
         DexVault vault = DexVaults.peek(level.getServer(), docked);
-        if (vault != null && DexWork.tick(level, pos.getCenter(), vault, tier, null, () -> NearbyNulls.around(dock))
+        if (vault != null && DexWork.tick(level, pos.getCenter(), vault, this, null, () -> NearbyNulls.around(dock))
                 && DexVaults.save(level.getServer(), docked, vault)) {
             dock.markStoredDeepNullChanged();
         }
     }
 
-    /** Crouch right-click with a DexNull upgrade installs it, as with a DeepNull. */
     @Override
     public InteractionResult useItemOnDocked(Player user, InteractionHand hand, ItemStack held, DeepNullDockBlockEntity dock) {
-        DexUpgrade upgrade = user.isShiftKeyDown() ? DexUpgrade.of(held) : null;
-        if (upgrade == null) {
-            return InteractionResult.PASS;
+        return installDocked(user, held, dock);
+    }
+
+    // ---- upgrades ----
+
+    @Override
+    public List<NullUpgrade> upgradeSlots() {
+        return UPGRADES;
+    }
+
+    @Override
+    public @Nullable Upgrades upgrades(MinecraftServer server, ItemStack stack, boolean create) {
+        DexVault vault = create ? DexVaults.open(server, stack) : DexVaults.peek(server, stack);
+        return vault == null ? null : vault.upgrades();
+    }
+
+    @Override
+    public void upgradesChanged(MinecraftServer server, ItemStack stack) {
+        DexVault vault = DexVaults.peek(server, stack);
+        if (vault != null) {
+            DexVaults.save(server, stack, vault);
         }
-        if (user instanceof ServerPlayer player) {
-            MinecraftServer server = player.level().getServer();
-            DexVault vault = DexVaults.open(server, dock.getStoredDeepNull());
-            if (vault.upgrade(upgrade).isEmpty()) {
-                vault.setUpgrade(upgrade, held.copyWithCount(1));
-                DexVaults.save(server, dock.getStoredDeepNull(), vault);
-                dock.markStoredDeepNullChanged();
-                player.sendOverlayMessage(MobTransfer.message("installed", held.getHoverName()));
-                held.consume(1, player);
-            }
+    }
+
+    @Override
+    public UUID contentsId(MinecraftServer server, ItemStack stack) {
+        return DexVaults.open(server, stack).id();
+    }
+
+    @Override
+    public void useContents(MinecraftServer server, ItemStack stack, UUID id) {
+        DexVault vault = DexVaults.byId(server, id);
+        if (vault != null) {
+            DexVaults.save(server, stack, vault);
         }
-        return user.level().isClientSide() ? InteractionResult.SUCCESS : InteractionResult.SUCCESS_SERVER;
+    }
+
+    @Override
+    public void open(ServerPlayer player, NullPlace place) {
+        DexMenu.open(player, place);
+    }
+
+    /** What its Net Upgrade catches. */
+    public static NetMode netMode(MinecraftServer server, ItemStack stack) {
+        DexVault vault = DexVaults.peek(server, stack);
+        return vault == null ? NetMode.values()[0] : vault.netMode();
+    }
+
+    public static void nextNetMode(MinecraftServer server, ItemStack stack) {
+        DexVault vault = DexVaults.open(server, stack);
+        if (vault != null) {
+            vault.setNetMode(vault.netMode().next());
+            DexVaults.save(server, stack, vault);
+        }
+    }
+
+    /** Farm starts at Gold, so its energy does too. */
+    @Override
+    public DeepNullTier lowestTier(NullUpgrade upgrade) {
+        return upgrade == NullUpgrade.ENERGY ? DeepNullTier.GOLD : upgrade.lowest();
+    }
+
+    @Override
+    public int energyCapacity(Upgrades upgrades) {
+        return tier == DeepNullTier.GOLD && upgrades.has(NullUpgrade.ENERGY) ? NullExpansionConfig.DEX_GOLD_ENERGY.get() : UpgradableNull.super.energyCapacity(upgrades);
+    }
+
+    @Override
+    public int energyTransfer(Upgrades upgrades) {
+        return tier == DeepNullTier.GOLD && upgrades.has(NullUpgrade.ENERGY) ? Math.max(1, energyCapacity(upgrades) / 50) : UpgradableNull.super.energyTransfer(upgrades);
     }
 
     // ---- tooltip ----

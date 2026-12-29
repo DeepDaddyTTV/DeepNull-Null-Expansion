@@ -2,36 +2,37 @@ package dev.deepdaddyttv.nullexpansion.draft;
 
 import dev.deepdaddyttv.deepnullreforged.inventory.DeepNullTier;
 import dev.deepdaddyttv.deepnullreforged.menu.NullLayout;
-import dev.deepdaddyttv.nullexpansion.NullExpansionConfig;
 import dev.deepdaddyttv.nullexpansion.menu.NullMenu;
 import dev.deepdaddyttv.nullexpansion.menu.NullPlace;
 import dev.deepdaddyttv.nullexpansion.menu.VaultContainer;
 import dev.deepdaddyttv.nullexpansion.network.ModPayloads;
+import dev.deepdaddyttv.nullexpansion.NullExpansionConfig;
 import dev.deepdaddyttv.nullexpansion.registry.ModComponents;
 import dev.deepdaddyttv.nullexpansion.registry.ModMenus;
-import net.minecraft.core.Vec3i;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.core.Vec3i;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.resources.Identifier;
-import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.Container;
-import net.minecraft.world.SimpleContainer;
-import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.Slot;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.SimpleMenuProvider;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
 import java.io.IOException;
 import java.util.ArrayDeque;
 import java.util.Deque;
+import java.util.function.IntSupplier;
 import java.util.List;
 
 /** A DraftNull's screen: its builds, the In and Out slots for Blueprints, and swapping blocks. */
@@ -45,15 +46,17 @@ public class DraftMenu extends NullMenu {
     public static final int BUTTON_SELECT = 100;
 
     public static final int WIDTH = 334;
+    /** Asks the client how wide its window lets the screen be. */
+    private static volatile IntSupplier clientWidth = () -> WIDTH;
 
     private static final int MAX_UNDO = 50;
     private static final int IN = 0;
     private static final int OUT = 1;
 
-    private final @Nullable NullPlace place;
     private final @Nullable DraftVault vault;
     private final int capacity;
     private final int largest;
+    private final int width;
     private int sentRevision = -1;
     /** What the selected build was before each swap. */
     private final Deque<BuildRef> undo = new ArrayDeque<>();
@@ -74,11 +77,11 @@ public class DraftMenu extends NullMenu {
 
     private DraftMenu(int containerId, Inventory inventory, DeepNullTier tier, int lockedSlot, int capacity, int largest, @Nullable NullPlace place,
                       @Nullable DraftVault vault, NullLayout layout) {
-        super(ModMenus.DRAFT_NULL.get(), containerId, inventory, tier, lockedSlot, layout);
-        this.place = place;
+        super(ModMenus.DRAFT_NULL.get(), containerId, inventory, tier, lockedSlot, place, layout);
         this.vault = vault;
         this.capacity = capacity;
         this.largest = largest;
+        this.width = vault == null ? clientWidth.getAsInt() : WIDTH;
         Container ports = vault == null ? new SimpleContainer(2) : new Ports();
         addSlot(new PortSlot(ports, IN, portX() - 23, portY()));
         addSlot(new PortSlot(ports, OUT, portX() + 24, portY()));
@@ -106,6 +109,14 @@ public class DraftMenu extends NullMenu {
 
     // ---- layout ----
 
+    public static void setClientWidth(IntSupplier width) {
+        clientWidth = width;
+    }
+
+    public int width() {
+        return width;
+    }
+
     public int inventoryY() {
         return 146;
     }
@@ -118,7 +129,7 @@ public class DraftMenu extends NullMenu {
 
     /** The left edge of an item halfway between the ports. */
     public int portX() {
-        return (sideX() + WIDTH - 8) / 2 - 8;
+        return (sideX() + width() - 8) / 2 - 8;
     }
 
     public int portY() {
@@ -126,6 +137,11 @@ public class DraftMenu extends NullMenu {
     }
 
     // ---- state ----
+
+    @Override
+    public boolean usesDockSides() {
+        return false;
+    }
 
     public List<BuildRef> builds() {
         return builds;

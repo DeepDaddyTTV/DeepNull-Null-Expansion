@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "nullexpansion:item/drip_mend_upgrade"
+    "layer0": "nullexpansion:item/dex_farm_upgrade"
   }
 }

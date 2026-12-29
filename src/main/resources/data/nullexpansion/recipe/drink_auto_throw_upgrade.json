@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "gdg",
+    "aca",
+    "gdg"
+  ],
+  "key": {
+    "g": "minecraft:gunpowder",
+    "d": "minecraft:dispenser",
+    "a": "minecraft:arrow",
+    "c": "deepnullreforged:upgrade_core"
+  },
+  "result": {
+    "id": "nullexpansion:drink_auto_throw_upgrade",
+    "count": 1
+  }
+}

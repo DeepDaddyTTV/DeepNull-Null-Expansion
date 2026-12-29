@@ -1,6 +1,5 @@
 package dev.deepdaddyttv.nullexpansion.registry;
 
-import dev.deepdaddyttv.nullexpansion.NullExpansion;
 import dev.deepdaddyttv.nullexpansion.dex.DexLink;
 import dev.deepdaddyttv.nullexpansion.diy.DiyLink;
 import dev.deepdaddyttv.nullexpansion.diy.ToolForm;
@@ -8,9 +7,11 @@ import dev.deepdaddyttv.nullexpansion.draft.BuildRef;
 import dev.deepdaddyttv.nullexpansion.draft.DraftLink;
 import dev.deepdaddyttv.nullexpansion.drain.Drain;
 import dev.deepdaddyttv.nullexpansion.drip.DripLink;
+import dev.deepdaddyttv.nullexpansion.NullExpansion;
 import dev.deepdaddyttv.nullexpansion.shelf.ShelfLink;
-import net.minecraft.core.GlobalPos;
+import dev.deepdaddyttv.nullexpansion.upgrade.Ender;
 import net.minecraft.core.component.DataComponentType;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.core.registries.Registries;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -48,6 +49,13 @@ public final class ModComponents {
     /** On a tool that is a DIYNull. */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<ToolForm>> TOOL_FORM = COMPONENTS.register(
             "tool_form", () -> DataComponentType.<ToolForm>builder().persistent(ToolForm.CODEC).networkSynchronized(ToolForm.STREAM_CODEC).build());
+
+    /** On an Ender Upgrade that was linked at a Null of this mod. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Ender.Target>> ENDER_TARGET = COMPONENTS.register(
+            "ender_target", () -> DataComponentType.<Ender.Target>builder().persistent(Ender.Target.CODEC).networkSynchronized(Ender.Target.STREAM_CODEC).build());
+    /** The Ender Upgrade in a Null of this mod. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Ender.Installed>> ENDER_INSTALLED = COMPONENTS.register(
+            "ender_installed", () -> DataComponentType.<Ender.Installed>builder().persistent(Ender.Installed.CODEC).networkSynchronized(Ender.Installed.STREAM_CODEC).build());
 
     private ModComponents() {
     }

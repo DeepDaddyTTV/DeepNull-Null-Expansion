@@ -15,8 +15,8 @@ import net.neoforged.neoforge.event.RegisterGameTestsEvent;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 import java.util.ArrayList;
-import java.util.List;
 import java.util.function.Consumer;
+import java.util.List;
 
 public final class ModGameTests {
     private static final Identifier EMPTY_STRUCTURE = NullExpansion.id("empty");
@@ -35,6 +35,28 @@ public final class ModGameTests {
         test("shared/every_kind_has_its_own_frame", SharedGameTests::everyKindHasItsOwnFrame);
         test("shared/every_null_can_be_styled", SharedGameTests::everyNullCanBeStyled);
         test("shared/two_players_share_a_docked_null", SharedGameTests::twoPlayersShareADockedNull);
+        test("upgrades/farm_turns_mobs_into_drops", UpgradeGameTests::farmTurnsMobsIntoDrops);
+        test("upgrades/farm_waits_for_room", UpgradeGameTests::farmWaitsForRoom);
+        test("upgrades/farm_pushes_out_of_the_dock", UpgradeGameTests::farmPushesOutOfTheDock);
+        test("upgrades/without_energy_it_costs_xp", UpgradeGameTests::withoutEnergyItCostsXp);
+        test("upgrades/duplicator_copies_hostile_mobs", UpgradeGameTests::duplicatorCopiesHostileMobs);
+        test("upgrades/hostile_mobs_need_danger", UpgradeGameTests::hostileMobsNeedDanger);
+        test("upgrades/beheading_drops_heads", UpgradeGameTests::beheadingDropsHeads);
+        test("upgrades/the_dex_screen_sets_amounts", UpgradeGameTests::theDexScreenSetsAmounts);
+        test("upgrades/cables_charge_a_docked_null", UpgradeGameTests::cablesChargeADockedNull);
+        test("upgrades/deep_energy_needs_emerald", UpgradeGameTests::deepEnergyNeedsEmerald);
+        test("upgrades/energy_charges_what_is_inside", UpgradeGameTests::energyChargesWhatIsInside);
+        test("upgrades/drain_null_mends_gear", UpgradeGameTests::drainNullMendsGear);
+        test("upgrades/ender_shares_contents", UpgradeGameTests::enderSharesContents);
+        test("upgrades/ender_shares_xp", UpgradeGameTests::enderSharesXp);
+        test("upgrades/fuzzy_destroys_worn_junk", UpgradeGameTests::fuzzyDestroysWornJunk);
+        test("upgrades/auto_brew_makes_potions", UpgradeGameTests::autoBrewMakesPotions);
+        test("upgrades/changing_the_potion_keeps_the_bottles", UpgradeGameTests::changingThePotionKeepsTheBottles);
+        test("upgrades/minecrafts_potions_can_be_brewed", UpgradeGameTests::minecraftsPotionsCanBeBrewed);
+        test("upgrades/auto_throw_hits_monsters", UpgradeGameTests::autoThrowHitsMonsters);
+        test("upgrades/the_page_takes_and_gives_upgrades", UpgradeGameTests::thePageTakesAndGivesUpgrades);
+        test("upgrades/low_tiers_have_fewer_slots", UpgradeGameTests::lowTiersHaveFewerSlots);
+        test("upgrades/the_page_closes_with_the_null", UpgradeGameTests::thePageClosesWithTheNull);
         test("drip_null/saving_keeps_gear_on_and_taking_off_stores_it", DripNullGameTests::savingKeepsGearOnAndTakingOffStoresIt);
         test("drip_null/new_loadout_while_another_is_worn_keeps_both", DripNullGameTests::newLoadoutWhileAnotherIsWornKeepsBoth);
         test("drip_null/items_in_the_way_are_returned", DripNullGameTests::itemsInTheWayAreReturned);
@@ -171,6 +193,7 @@ public final class ModGameTests {
         TEST_FUNCTIONS.register(modEventBus);
         DiyNullGameTests.registerItem(modEventBus);
         DexNullGameTests.registerMob(modEventBus);
+        UpgradeGameTests.register(modEventBus);
         modEventBus.addListener(ModGameTests::registerGameTests);
     }
 
@@ -183,7 +206,7 @@ public final class ModGameTests {
         Holder<TestEnvironmentDefinition<?>> environment = event.registerEnvironment(
                 NullExpansion.id("default"), new TestEnvironmentDefinition.AllOf());
         for (Identifier id : TESTS) {
-            boolean room = id.getPath().startsWith("dex_null/") || id.getPath().startsWith("diy_null/");
+            boolean room = id.getPath().startsWith("dex_null/") || id.getPath().startsWith("diy_null/") || id.getPath().startsWith("upgrades/");
             TestData<Holder<TestEnvironmentDefinition<?>>> data = new TestData<>(
                     environment, room ? ROOM_STRUCTURE : EMPTY_STRUCTURE, MAX_TICKS, 0, true, Rotation.NONE, false, 1, 1, false, room ? ROOM_PADDING : 0);
             event.registerTest(id, testData ->

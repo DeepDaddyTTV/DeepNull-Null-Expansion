@@ -12,21 +12,22 @@ import dev.deepdaddyttv.nullexpansion.shelf.ShelfMenu;
 import dev.deepdaddyttv.nullexpansion.shelf.ShelfNullItem;
 import dev.deepdaddyttv.nullexpansion.shelf.ShelfVault;
 import dev.deepdaddyttv.nullexpansion.shelf.ShelfVaults;
+import dev.deepdaddyttv.nullexpansion.upgrade.NullUpgrade;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.projectile.throwableitemprojectile.AbstractThrownPotion;
-import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.alchemy.Potion;
 import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.item.alchemy.Potions;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.transfer.item.ItemResource;
@@ -46,6 +47,10 @@ final class DrinkNullGameTests {
 
     private static ShelfVault vault(GameTestHelper helper, ItemStack stack) {
         return ShelfVaults.open(helper.getLevel().getServer(), stack);
+    }
+
+    private static void install(ShelfVault vault, NullUpgrade upgrade) {
+        vault.upgrades().set(upgrade, new ItemStack(upgrade.item()));
     }
 
     /** A player with a DrinkNull in the main hand that holds this many of a selected potion. */
@@ -139,6 +144,7 @@ final class DrinkNullGameTests {
         ItemResource healing = potion(Items.POTION, Potions.HEALING);
         ServerPlayer player = holding(helper, drink, healing, 5);
         ShelfVault vault = vault(helper, drink);
+        install(vault, NullUpgrade.AUTO_DRINK);
         player.setHealth(6);
         tick(helper, player, drink);
         helper.assertValueEqual(player.getHealth(), 6.0F, "No rule, no drink");
@@ -160,6 +166,7 @@ final class DrinkNullGameTests {
         ItemResource fire = potion(Items.POTION, Potions.FIRE_RESISTANCE);
         ServerPlayer player = holding(helper, drink, fire, 5);
         ShelfVault vault = vault(helper, drink);
+        install(vault, NullUpgrade.AUTO_DRINK);
         vault.setDrinkRule(fire, DrinkRule.BURNING);
         tick(helper, player, drink);
         helper.assertValueEqual(vault.shelf().total(), 5, "Not on fire");
@@ -193,6 +200,7 @@ final class DrinkNullGameTests {
         ItemResource splash = potion(Items.SPLASH_POTION, Potions.HARMING);
         ServerPlayer player = holding(helper, drink, swiftness, 5);
         ShelfVault vault = vault(helper, drink);
+        install(vault, NullUpgrade.AUTO_DRINK);
         vault.shelf().add(splash, 2);
         player.setShiftKeyDown(true);
         drink.getItem().use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
@@ -205,7 +213,9 @@ final class DrinkNullGameTests {
         helper.assertTrue(menu.clickMenuButton(player, DrinkMenu.BUTTON_USE) && player.hasEffect(MobEffects.SPEED), "Drink works");
         helper.assertFalse(menu.clickMenuButton(player, DrinkMenu.BUTTON_USE), "But not twice at once");
         menu.click(vault.shelf().entry(splash).id(), ShelfMenu.Click.SELECT);
-        helper.assertFalse(menu.clickMenuButton(player, DrinkMenu.BUTTON_RULE), "Splash potions have no rule");
+        helper.assertFalse(menu.clickMenuButton(player, DrinkMenu.BUTTON_RULE), "Splash potions need another upgrade");
+        install(vault, NullUpgrade.AUTO_THROW);
+        helper.assertTrue(menu.clickMenuButton(player, DrinkMenu.BUTTON_RULE) && vault.drinkRule(splash) == DrinkRule.AT_MONSTER, "With it they can be thrown at monsters");
         menu.click(vault.shelf().entry(splash).id(), ShelfMenu.Click.QUICK_MOVE);
         helper.assertTrue(player.getInventory().countItem(Items.SPLASH_POTION) == 1 && vault.shelf().count(splash) == 1, "Take gives one");
         helper.assertTrue(vault.shelf().total() == 5, "Nothing was copied");

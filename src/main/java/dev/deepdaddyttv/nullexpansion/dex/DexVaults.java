@@ -48,6 +48,10 @@ public final class DexVaults extends SavedData {
         return link == null ? null : get(server).vaults.get(link.id());
     }
 
+    static @Nullable DexVault byId(MinecraftServer server, UUID id) {
+        return get(server).vaults.get(id);
+    }
+
     /** Marks a change for saving and refreshes what the item's tooltip shows. True when the item changed. */
     public static boolean save(MinecraftServer server, ItemStack stack, DexVault vault) {
         get(server).setDirty();

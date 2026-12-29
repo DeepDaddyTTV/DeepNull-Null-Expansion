@@ -9,12 +9,13 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.stats.Stats;
 import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.LingeringPotionItem;
 import net.minecraft.world.item.PotionItem;
 import net.minecraft.world.item.ProjectileItem;
-import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.phys.Vec3;
 
 /** What a DrinkNull does with one of its potions. */
@@ -52,18 +53,35 @@ public final class Potions {
 
     static void throwOne(ServerPlayer player, ShelfVault vault, Shelf.Entry entry) {
         ItemStack bottle = entry.item().toStack(1);
-        if (!(bottle.getItem() instanceof ProjectileItem item)) {
-            return;
+        if (bottle.getItem() instanceof ProjectileItem item) {
+            ServerLevel level = player.level();
+            Projectile.spawnProjectileFromRotation((in, thrower, stack) -> thrown(item, level, player, stack), level, bottle, player, -20.0F, 0.5F, 1.0F);
+            afterThrow(player, vault, entry, bottle);
         }
-        ServerLevel level = player.level();
-        Projectile.spawnProjectileFromRotation((in, thrower, stack) -> {
-            Projectile thrown = item.asProjectile(in, new Vec3(thrower.getX(), thrower.getEyeY() - 0.1D, thrower.getZ()), stack, thrower.getDirection());
-            thrown.setOwner(thrower);
-            return thrown;
-        }, level, bottle, player, -20.0F, 0.5F, 1.0F);
-        level.playSound(null, player.getX(), player.getY(), player.getZ(),
+    }
+
+    /** Throws one towards a point, as a Witch does. */
+    static void throwAt(ServerPlayer player, ShelfVault vault, Shelf.Entry entry, Vec3 target) {
+        ItemStack bottle = entry.item().toStack(1);
+        if (bottle.getItem() instanceof ProjectileItem item) {
+            Projectile thrown = thrown(item, player.level(), player, bottle);
+            Vec3 way = target.subtract(thrown.position());
+            double flat = way.horizontalDistance();
+            Projectile.spawnProjectileUsingShoot(thrown, player.level(), bottle, way.x, way.y + flat * 0.2D, way.z, 0.75F, 0.5F);
+            afterThrow(player, vault, entry, bottle);
+        }
+    }
+
+    private static Projectile thrown(ProjectileItem item, ServerLevel level, LivingEntity thrower, ItemStack bottle) {
+        Projectile thrown = item.asProjectile(level, new Vec3(thrower.getX(), thrower.getEyeY() - 0.1D, thrower.getZ()), bottle, thrower.getDirection());
+        thrown.setOwner(thrower);
+        return thrown;
+    }
+
+    private static void afterThrow(ServerPlayer player, ShelfVault vault, Shelf.Entry entry, ItemStack bottle) {
+        player.level().playSound(null, player.getX(), player.getY(), player.getZ(),
                 bottle.getItem() instanceof LingeringPotionItem ? SoundEvents.LINGERING_POTION_THROW : SoundEvents.SPLASH_POTION_THROW,
-                SoundSource.PLAYERS, 0.5F, 0.4F / (level.getRandom().nextFloat() * 0.4F + 0.8F));
+                SoundSource.PLAYERS, 0.5F, 0.4F / (player.level().getRandom().nextFloat() * 0.4F + 0.8F));
         player.awardStat(Stats.ITEM_USED.get(bottle.getItem()));
         if (!player.hasInfiniteMaterials()) {
             vault.shelf().remove(entry.item(), 1);
@@ -82,7 +100,7 @@ public final class Potions {
     }
 
     /** Whether the potion would change anything: an instant effect does, one that is already running doesn't. */
-    private static boolean helps(ServerPlayer player, ItemStack potion, DrinkRule rule) {
+    static boolean helps(ServerPlayer player, ItemStack potion, DrinkRule rule) {
         for (MobEffectInstance effect : potion.getOrDefault(DataComponents.POTION_CONTENTS, PotionContents.EMPTY).getAllEffects()) {
             if (effect.getEffect().value().isInstantenous()) {
                 if (rule != DrinkRule.KEEP_ACTIVE) {

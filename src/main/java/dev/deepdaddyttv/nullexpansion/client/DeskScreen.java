@@ -1,6 +1,5 @@
 package dev.deepdaddyttv.nullexpansion.client;
 
-import dev.deepdaddyttv.deepnullreforged.client.theme.ThemeSwitch;
 import dev.deepdaddyttv.nullexpansion.desk.DeskMenu;
 import dev.deepdaddyttv.nullexpansion.shelf.ShelfView;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -15,8 +14,8 @@ abstract class DeskScreen extends ShelfScreen<DeskMenu> {
     protected static final int XP_COLOR = 0xFF80FF20;
 
     protected DeskScreen(DeskMenu menu, Inventory inventory, Component title) {
-        super(menu, inventory, title, menu.width(), menu.inventoryY() + 4 * menu.layout().pitch() + (menu.layout().isLegacy() ? 5 : 7),
-                1, DeskMenu.ROWS, RailTab.INFO, RailTab.THEME);
+        super(menu, inventory, title, menu.width(), menu.inventoryY() + 4 * menu.layout().pitch() + (menu.layout().isLegacy() ? 8 : 11),
+                1, DeskMenu.ROWS, RailTab.INFO, RailTab.UPGRADE, RailTab.THEME);
         this.inventoryLabelX = menu.inventoryX() - (legacyLayout ? 2 : 0);
         this.inventoryLabelY = menu.inventoryY() - (legacyLayout ? 11 : 10);
     }
@@ -108,12 +107,11 @@ abstract class DeskScreen extends ShelfScreen<DeskMenu> {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+    protected void drawTooltips(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
         RailTab rail = railAt(mouseX, mouseY);
-        List<Component> tooltip = rail == RailTab.INFO ? info() : rail != null ? List.of(ThemeSwitch.tooltip(theme)) : tooltipAt(mouseX, mouseY);
+        List<Component> tooltip = rail == RailTab.INFO ? info() : tooltipAt(mouseX, mouseY);
         if (!tooltip.isEmpty()) {
-            graphics.setTooltipForNextFrame(font, tooltip.stream().flatMap(line -> font.split(line, 200).stream()).toList(), mouseX, mouseY);
+            showTooltip(graphics, tooltip, mouseX, mouseY);
         }
     }
 

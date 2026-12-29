@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "dsd",
+    "scs",
+    "dhd"
+  ],
+  "key": {
+    "d": "minecraft:diamond_block",
+    "s": "minecraft:netherite_sword",
+    "h": "minecraft:hopper",
+    "c": "deepnullreforged:upgrade_core"
+  },
+  "result": {
+    "id": "nullexpansion:dex_farm_upgrade",
+    "count": 1
+  }
+}

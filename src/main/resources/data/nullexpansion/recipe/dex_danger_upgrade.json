@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "owo",
+    "ici",
+    "obo"
+  ],
+  "key": {
+    "o": "minecraft:gilded_blackstone",
+    "w": "minecraft:wither_skeleton_skull",
+    "b": "minecraft:blaze_rod",
+    "i": "minecraft:iron_bars",
+    "c": "deepnullreforged:upgrade_core"
+  },
+  "result": {
+    "id": "nullexpansion:dex_danger_upgrade",
+    "count": 1
+  }
+}

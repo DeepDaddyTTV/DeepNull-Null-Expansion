@@ -53,7 +53,7 @@ public sealed interface NullPlace {
             if (controllerPos != null) {
                 return NullControllerBlockEntity.reaches(player, controllerPos, GlobalPos.of(dock.getLevel().dimension(), dock.getBlockPos()));
             }
-            return player.level() == dock.getLevel() && player.distanceToSqr(dock.getBlockPos().getCenter()) <= 64.0D;
+            return player.level() == dock.getLevel() && player.distanceToSqr(dock.getBlockPos().getCenter()) <= 64.0D && dock.allowsPlayer(player);
         }
 
         @Override

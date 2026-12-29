@@ -14,7 +14,11 @@ public enum DrinkRule implements StringRepresentable {
     BURNING("burning", ServerPlayer::isOnFire),
     UNDERWATER("underwater", ServerPlayer::isUnderWater),
     FALLING("falling", player -> player.fallDistance > 3.0D && !player.onGround() && !player.isFallFlying() && !player.getAbilities().flying),
-    KEEP_ACTIVE("keep_active", player -> true);
+    KEEP_ACTIVE("keep_active", player -> true),
+    /** For potions that are thrown: at a monster that is after the player. */
+    AT_MONSTER("at_monster", player -> false),
+    /** For potions that are thrown: at the player's own feet. */
+    AT_FEET("at_feet", LOW_HEALTH.now);
 
     public static final Codec<DrinkRule> CODEC = StringRepresentable.fromEnum(DrinkRule::values);
 
@@ -30,8 +34,17 @@ public enum DrinkRule implements StringRepresentable {
         return now.test(player);
     }
 
-    public DrinkRule next() {
-        return values()[(ordinal() + 1) % values().length];
+    /** The rule after this one, for a potion that is drunk or one that is thrown. */
+    public DrinkRule next(boolean drinkable) {
+        DrinkRule next = this;
+        do {
+            next = values()[(next.ordinal() + 1) % values().length];
+        } while (next != NEVER && drinkable == next.isForThrowing());
+        return next;
+    }
+
+    public boolean isForThrowing() {
+        return this == AT_MONSTER || this == AT_FEET;
     }
 
     public Component label() {

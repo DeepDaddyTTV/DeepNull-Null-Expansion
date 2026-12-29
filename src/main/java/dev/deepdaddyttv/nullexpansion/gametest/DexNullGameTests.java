@@ -10,12 +10,14 @@ import dev.deepdaddyttv.deepnullreforged.item.DeepNullItem;
 import dev.deepdaddyttv.deepnullreforged.registry.ModBlocks;
 import dev.deepdaddyttv.nullexpansion.dex.DexMenu;
 import dev.deepdaddyttv.nullexpansion.dex.DexNullItem;
-import dev.deepdaddyttv.nullexpansion.dex.DexUpgrade;
 import dev.deepdaddyttv.nullexpansion.dex.DexVault;
 import dev.deepdaddyttv.nullexpansion.dex.DexVaults;
 import dev.deepdaddyttv.nullexpansion.dex.StoredMob;
+import dev.deepdaddyttv.nullexpansion.menu.NullMenu;
+import dev.deepdaddyttv.nullexpansion.menu.UpgradeMenu;
 import dev.deepdaddyttv.nullexpansion.registry.ModComponents;
 import dev.deepdaddyttv.nullexpansion.registry.ModItems;
+import dev.deepdaddyttv.nullexpansion.upgrade.NullUpgrade;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -26,28 +28,28 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResult;
-import net.minecraft.world.MenuProvider;
-import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.MobCategory;
-import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.animal.cow.Cow;
 import net.minecraft.world.entity.animal.equine.Donkey;
 import net.minecraft.world.entity.animal.sheep.Sheep;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.DyeColor;
-import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.ItemUtils;
-import net.minecraft.world.item.Items;
+import net.minecraft.world.entity.TamableAnimal;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.RecipeType;
-import net.minecraft.world.level.Level;
+import net.minecraft.world.item.DyeColor;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemUtils;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.MenuProvider;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.IEventBus;
@@ -58,10 +60,10 @@ import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.registries.RegisterEvent;
 import net.neoforged.neoforge.server.loading.ServerModLoader;
 
+import java.util.function.Consumer;
 import java.util.List;
 import java.util.OptionalInt;
 import java.util.UUID;
-import java.util.function.Consumer;
 
 final class DexNullGameTests {
     private static final BlockPos MOB = new BlockPos(3, 1, 3);
@@ -180,23 +182,23 @@ final class DexNullGameTests {
     }
 
     /** A DexNull with one upgrade and some mobs, ready to dock or carry. */
-    private static ItemStack worker(GameTestHelper helper, DexUpgrade upgrade, String mob, int count) {
+    private static ItemStack worker(GameTestHelper helper, NullUpgrade upgrade, String mob, int count) {
         ItemStack stack = new ItemStack(ModItems.DEX_NULLS.get(DeepNullTier.IRON).get());
         DexVault vault = vault(helper, stack);
         if (count > 0) {
             vault.add(id(mob), new CompoundTag(), count);
         }
-        vault.setUpgrade(upgrade, new ItemStack(ModItems.DEX_UPGRADES.get(upgrade).get()));
+        vault.setUpgrade(upgrade, new ItemStack(ModItems.UPGRADES.get(upgrade).get()));
         return stack;
     }
 
     /** Ticks a carried DexNull through one full interval of an upgrade without waiting for it. */
-    private static void run(GameTestHelper helper, ServerPlayer player, ItemStack stack, DexUpgrade upgrade) {
+    private static void run(GameTestHelper helper, ServerPlayer player, ItemStack stack, NullUpgrade upgrade) {
         vault(helper, stack).makeDue(upgrade, helper.getLevel().getGameTime());
         ((DexNullItem) stack.getItem()).inventoryTick(stack, helper.getLevel(), player, null);
     }
 
-    private static void run(GameTestHelper helper, DeepNullDockBlockEntity dock, DexUpgrade upgrade) {
+    private static void run(GameTestHelper helper, DeepNullDockBlockEntity dock, NullUpgrade upgrade) {
         ItemStack stack = dock.getStoredDeepNull();
         vault(helper, stack).makeDue(upgrade, helper.getLevel().getGameTime());
         ((DexNullItem) stack.getItem()).dockedTick(helper.getLevel(), dock.getBlockPos(), dock, stack);
@@ -230,7 +232,7 @@ final class DexNullGameTests {
         ServerPlayer player = player(helper);
         ItemStack stack = hold(player, DeepNullTier.REDSTONE);
         bait(player, 20);
-        for (EntityType<? extends Mob> type : List.of(EntityType.COW, EntityType.CHICKEN, EntityType.ZOMBIE, EntityType.SPIDER)) {
+        for (EntityType<? extends Mob> type : List.of(EntityType.COW, EntityType.CHICKEN, EntityType.PIG, EntityType.RABBIT)) {
             int before = vault(helper, stack).mobs().size();
             for (int i = 0; i < 3; i++) {
                 Mob mob = spawn(helper, type);
@@ -364,15 +366,15 @@ final class DexNullGameTests {
         menu.release(player, 999);
         helper.assertTrue(vault.mobs().size() == 1 && vault.selected().typeId().equals(id("pig")), "The last cow frees its slot");
 
-        menu.clickMenuButton(player, DexMenu.BUTTON_VIEW + DexMenu.View.UPGRADES.ordinal());
-        DexMenu upgrades = (DexMenu) player.containerMenu;
-        player.getInventory().setItem(12, new ItemStack(ModItems.DEX_UPGRADES.get(DexUpgrade.MILK).get()));
+        menu.act(player, NullMenu.Action.OPEN_UPGRADES, 0);
+        UpgradeMenu upgrades = (UpgradeMenu) player.containerMenu;
+        player.getInventory().setItem(12, new ItemStack(ModItems.UPGRADES.get(NullUpgrade.MILK).get()));
         for (int slot = 0; slot < upgrades.slots.size(); slot++) {
             if (upgrades.slots.get(slot).container == player.getInventory() && upgrades.slots.get(slot).getContainerSlot() == 12) {
                 upgrades.quickMoveStack(player, slot);
             }
         }
-        helper.assertTrue(vault.has(DexUpgrade.MILK) && player.getInventory().getItem(12).isEmpty(), "Shift-click installs an upgrade in its own slot");
+        helper.assertTrue(vault.has(NullUpgrade.MILK) && player.getInventory().getItem(12).isEmpty(), "Shift-click installs an upgrade in its own slot");
         helper.succeed();
     }
 
@@ -380,70 +382,70 @@ final class DexNullGameTests {
 
     static void netCatchesWhatItMayWithBait(GameTestHelper helper) {
         ServerPlayer player = player(helper);
-        ItemStack stack = worker(helper, DexUpgrade.NET, "cow", 0);
+        ItemStack stack = worker(helper, NullUpgrade.NET, "cow", 0);
         player.setItemInHand(InteractionHand.MAIN_HAND, stack);
         ItemStack bait = bait(player, 1);
         Mob cow = spawn(helper, EntityType.COW);
         Mob named = spawn(helper, EntityType.COW);
         named.setCustomName(net.minecraft.network.chat.Component.literal("Bessie"));
-        run(helper, player, stack, DexUpgrade.NET);
+        run(helper, player, stack, NullUpgrade.NET);
         helper.assertTrue(cow.isAlive(), "By default only stored kinds are caught");
         vault(helper, stack).add(id("cow"), new CompoundTag(), 1);
-        run(helper, player, stack, DexUpgrade.NET);
+        run(helper, player, stack, NullUpgrade.NET);
         helper.assertTrue(cow.isRemoved() && bait.isEmpty(), "A stored kind is caught for a Bait");
         helper.assertTrue(named.isAlive(), "A named one is left alone");
         Mob other = spawn(helper, EntityType.COW);
-        run(helper, player, stack, DexUpgrade.NET);
+        run(helper, player, stack, NullUpgrade.NET);
         helper.assertTrue(other.isAlive(), "Not without Bait");
         helper.succeed();
     }
 
     static void breedingUsesFoodFromCarriedDeepNulls(GameTestHelper helper) {
         ServerPlayer player = player(helper);
-        ItemStack stack = worker(helper, DexUpgrade.BREEDING, "cow", 2);
+        ItemStack stack = worker(helper, NullUpgrade.BREEDING, "cow", 2);
         player.setItemInHand(InteractionHand.MAIN_HAND, stack);
-        run(helper, player, stack, DexUpgrade.BREEDING);
+        run(helper, player, stack, NullUpgrade.BREEDING);
         helper.assertTrue(count(vault(helper, stack)) == 2, "Nothing without food");
         ItemStack wheat = deepNull(helper, Items.WHEAT, 4);
         player.getInventory().setItem(10, wheat);
-        run(helper, player, stack, DexUpgrade.BREEDING);
+        run(helper, player, stack, NullUpgrade.BREEDING);
         helper.assertTrue(count(vault(helper, stack)) == 3, "One pair has one young, got " + count(vault(helper, stack)));
         helper.assertTrue(stored(inventory(helper, wheat), Items.WHEAT) == 2, "For two wheat");
-        run(helper, player, stack, DexUpgrade.BREEDING);
+        run(helper, player, stack, NullUpgrade.BREEDING);
         helper.assertTrue(count(vault(helper, stack)) == 3 && stored(inventory(helper, wheat), Items.WHEAT) == 2, "The last item of a slot is kept, so two aren't free");
         helper.succeed();
     }
 
     static void breedingUsesTouchingAndControllerDocks(GameTestHelper helper) {
-        var dex = dock(helper, DOCK, worker(helper, DexUpgrade.BREEDING, "pig", 2));
+        var dex = dock(helper, DOCK, worker(helper, NullUpgrade.BREEDING, "pig", 2));
         var far = dock(helper, new BlockPos(5, 1, 5), deepNull(helper, Items.CARROT, 10));
-        run(helper, dex, DexUpgrade.BREEDING);
+        run(helper, dex, NullUpgrade.BREEDING);
         helper.assertTrue(count(vault(helper, dex.getStoredDeepNull())) == 2, "A dock that isn't connected gives nothing");
         BlockPos controllerPos = new BlockPos(1, 1, 5);
         helper.setBlock(controllerPos, ModBlocks.NULL_CONTROLLER.get());
         var controller = (NullControllerBlockEntity) helper.getLevel().getBlockEntity(helper.absolutePos(controllerPos));
         controller.link(dex.getBlockPos());
         controller.link(far.getBlockPos());
-        run(helper, dex, DexUpgrade.BREEDING);
+        run(helper, dex, NullUpgrade.BREEDING);
         helper.assertTrue(count(vault(helper, dex.getStoredDeepNull())) == 3 && stored(far.createInventory(), Items.CARROT) == 8, "The controller connects them");
         var near = dock(helper, DOCK.east(), deepNull(helper, Items.POTATO, 10));
-        run(helper, dex, DexUpgrade.BREEDING);
+        run(helper, dex, NullUpgrade.BREEDING);
         helper.assertTrue(count(vault(helper, dex.getStoredDeepNull())) == 4 && stored(near.createInventory(), Items.POTATO) == 8, "A touching dock works too");
         helper.succeed();
     }
 
     static void milkGoesIntoADampNull(GameTestHelper helper) {
-        var dex = dock(helper, DOCK, worker(helper, DexUpgrade.MILK, "cow", 3));
+        var dex = dock(helper, DOCK, worker(helper, NullUpgrade.MILK, "cow", 3));
         vault(helper, dex.getStoredDeepNull()).add(id("pig"), new CompoundTag(), 3);
         var damp = dock(helper, DOCK.east(), dampNull());
-        run(helper, dex, DexUpgrade.MILK);
+        run(helper, dex, NullUpgrade.MILK);
         helper.assertTrue(milk(damp.createInventory()) == 3000, "Three cows give three buckets, got " + milk(damp.createInventory()));
         ServerPlayer player = player(helper);
-        ItemStack carried = worker(helper, DexUpgrade.MILK, "goat", 1);
+        ItemStack carried = worker(helper, NullUpgrade.MILK, "goat", 1);
         player.setItemInHand(InteractionHand.MAIN_HAND, carried);
         ItemStack carriedDamp = dampNull();
         player.getInventory().setItem(9, carriedDamp);
-        run(helper, player, carried, DexUpgrade.MILK);
+        run(helper, player, carried, NullUpgrade.MILK);
         helper.assertTrue(milk(inventory(helper, carriedDamp)) == 1000, "Carried works too");
         helper.succeed();
     }
@@ -480,14 +482,14 @@ final class DexNullGameTests {
     }
 
     static void otherFluidsGoIntoADampNullToo(GameTestHelper helper) {
-        ItemStack stack = worker(helper, DexUpgrade.MILK, "cow", 1);
+        ItemStack stack = worker(helper, NullUpgrade.MILK, "cow", 1);
         vault(helper, stack).add(FLUID_COW, new CompoundTag(), 3);
         var dex = dock(helper, DOCK, stack);
         var damp = dock(helper, DOCK.east(), dampNull());
-        run(helper, dex, DexUpgrade.MILK);
+        run(helper, dex, NullUpgrade.MILK);
         var tanks = damp.createInventory();
         helper.assertTrue(fluid(tanks, Fluids.LAVA) == 1000 && milk(tanks) == 1000, "One bucket of lava and one of milk");
-        run(helper, dex, DexUpgrade.MILK);
+        run(helper, dex, NullUpgrade.MILK);
         helper.assertTrue(fluid(damp.createInventory(), Fluids.LAVA) == 2000, "Another bucket every run");
         helper.succeed();
     }
@@ -495,22 +497,22 @@ final class DexNullGameTests {
     static void woolGoesIntoADeepNull(GameTestHelper helper) {
         CompoundTag lime = new CompoundTag();
         lime.putByte("Color", (byte) DyeColor.LIME.getId());
-        var dex = dock(helper, DOCK, worker(helper, DexUpgrade.SHEAR, "sheep", 0));
+        var dex = dock(helper, DOCK, worker(helper, NullUpgrade.SHEAR, "sheep", 0));
         vault(helper, dex.getStoredDeepNull()).add(id("sheep"), lime, 4);
         vault(helper, dex.getStoredDeepNull()).add(id("mooshroom"), new CompoundTag(), 4);
         var deep = dock(helper, DOCK.east(), deepNull(helper, Items.AIR, 0));
-        run(helper, dex, DexUpgrade.SHEAR);
+        run(helper, dex, NullUpgrade.SHEAR);
         int wool = stored(deep.createInventory(), Items.LIME_WOOL);
         helper.assertTrue(wool >= 4 && wool <= 12, "Four sheep give one to three wool each, got " + wool);
         helper.assertTrue(count(vault(helper, dex.getStoredDeepNull())) == 8, "The animals stay");
         helper.assertTrue(helper.getEntities(EntityType.ITEM, DOCK, 6.0D).isEmpty(), "Nothing drops");
-        run(helper, dex, DexUpgrade.SHEAR);
+        run(helper, dex, NullUpgrade.SHEAR);
         helper.assertTrue(stored(deep.createInventory(), Items.LIME_WOOL) >= wool + 4, "The wool grows back");
         helper.succeed();
     }
 
     static void upgradesRunOnTheirOwnInADock(GameTestHelper helper) {
-        var dex = dock(helper, DOCK, worker(helper, DexUpgrade.NET, "chicken", 1));
+        var dex = dock(helper, DOCK, worker(helper, NullUpgrade.NET, "chicken", 1));
         var deep = dock(helper, DOCK.east(), deepNull(helper, ModItems.BAIT.get(), 3));
         spawn(helper, EntityType.CHICKEN);
         helper.succeedWhen(() -> {
@@ -522,12 +524,12 @@ final class DexNullGameTests {
     // ---- keeping things ----
 
     static void contentsSurviveSavingAndMissingMods(GameTestHelper helper) {
-        ItemStack stack = worker(helper, DexUpgrade.SHEAR, "sheep", 7);
+        ItemStack stack = worker(helper, NullUpgrade.SHEAR, "sheep", 7);
         DexVault vault = vault(helper, stack);
         vault.add(Identifier.fromNamespaceAndPath("removedmod", "beast"), new CompoundTag(), 2);
         var ops = helper.getLevel().registryAccess().createSerializationContext(JsonOps.INSTANCE);
         DexVault loaded = DexVault.CODEC.parse(ops, DexVault.CODEC.encodeStart(ops, vault).getOrThrow()).getOrThrow();
-        helper.assertTrue(loaded.id().equals(vault.id()) && count(loaded) == 9 && loaded.has(DexUpgrade.SHEAR), "Everything loads again");
+        helper.assertTrue(loaded.id().equals(vault.id()) && count(loaded) == 9 && loaded.has(NullUpgrade.SHEAR), "Everything loads again");
         ServerPlayer player = player(helper);
         player.setItemInHand(InteractionHand.MAIN_HAND, stack);
         floor(helper);

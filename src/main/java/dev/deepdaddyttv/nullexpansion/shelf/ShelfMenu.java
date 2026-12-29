@@ -39,7 +39,6 @@ public abstract class ShelfMenu extends NullMenu {
     /** Keeps a full list of 4,096 kinds well below the size limit of one message. */
     private static final int VIEWS_PER_MESSAGE = 256;
 
-    protected final @Nullable NullPlace place;
     protected final @Nullable ShelfVault vault;
     private record Sent(int count, int note) {
     }
@@ -54,8 +53,7 @@ public abstract class ShelfMenu extends NullMenu {
 
     protected ShelfMenu(MenuType<?> type, int containerId, Inventory inventory, DeepNullTier tier, int lockedSlot, @Nullable NullPlace place,
                         @Nullable ShelfVault vault, NullLayout layout) {
-        super(type, containerId, inventory, tier, lockedSlot, layout);
-        this.place = place;
+        super(type, containerId, inventory, tier, lockedSlot, place, layout);
         this.vault = vault;
     }
 
