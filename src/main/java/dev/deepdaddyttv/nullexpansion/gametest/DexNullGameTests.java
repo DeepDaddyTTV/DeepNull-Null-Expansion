@@ -323,6 +323,26 @@ final class DexNullGameTests {
         helper.succeed();
     }
 
+    /** Every way round next to the room's wall, where a cow only fits closer to the player. */
+    static void releasesNextToAWall(GameTestHelper helper) {
+        ServerPlayer player = player(helper);
+        ItemStack stack = hold(player, DeepNullTier.CREATIVE);
+        floor(helper);
+        vault(helper, stack).add(id("cow"), new CompoundTag(), 1);
+        for (int x = 0; x < 3; x++) {
+            helper.setBlock(new BlockPos(x, 1, 0), Blocks.STONE);
+        }
+        for (int angle = 0; angle < 360; angle += 5) {
+            player.setYRot(angle);
+            stack.getItem().use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
+            List<Cow> cows = helper.getEntities(EntityType.COW, DOCK, 5.0D);
+            helper.assertTrue(cows.size() == 1, "A cow comes out facing " + angle + ", not " + cows.size());
+            helper.assertTrue(helper.getLevel().noCollision(cows.getFirst()), "It isn't inside a block, facing " + angle);
+            cows.getFirst().discard();
+        }
+        helper.succeed();
+    }
+
     static void noRoomKeepsTheMobInside(GameTestHelper helper) {
         ServerPlayer player = player(helper);
         ItemStack stack = hold(player, DeepNullTier.REDSTONE);

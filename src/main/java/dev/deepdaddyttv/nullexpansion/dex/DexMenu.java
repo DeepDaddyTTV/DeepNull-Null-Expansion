@@ -158,7 +158,7 @@ public class DexMenu extends NullMenu {
         if (mob == null || releaser.isSpectator()) {
             return;
         }
-        releaser.displayClientMessage(DexNullItem.release(releaser, place.stack(), vault, tier(), mob, MobTransfer.inFrontOf(releaser)), true);
+        releaser.displayClientMessage(DexNullItem.release(releaser, place.stack(), vault, tier(), mob, MobTransfer.inFrontOf(releaser), true), true);
         place.changed();
     }
 

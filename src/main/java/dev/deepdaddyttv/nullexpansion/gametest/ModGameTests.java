@@ -15,7 +15,7 @@ public final class ModGameTests {
     private static final String EMPTY_STRUCTURE = NullExpansion.MODID + ":empty";
     /** Mob tests need floor space, and distance from the next test's mobs. */
     private static final String ROOM_STRUCTURE = NullExpansion.MODID + ":room";
-    private static final int MAX_TICKS = 200;
+    private static final int MAX_TICKS = 200 + TestChunks.WAIT_TICKS;
     private static final List<TestFunction> TESTS = new ArrayList<>();
 
     static {
@@ -74,6 +74,7 @@ public final class ModGameTests {
         test("dex_null/bosses_pets_and_ridden_mobs_are_refused", DexNullGameTests::bossesPetsAndRiddenMobsAreRefused);
         test("dex_null/a_donkeys_chest_is_never_copied", DexNullGameTests::aDonkeysChestIsNeverCopied);
         test("dex_null/slots_and_capacity_are_limits", DexNullGameTests::slotsAndCapacityAreLimits);
+        test("dex_null/releases_next_to_a_wall", DexNullGameTests::releasesNextToAWall);
         test("dex_null/no_room_keeps_the_mob_inside", DexNullGameTests::noRoomKeepsTheMobInside);
         test("dex_null/menu_selects_releases_and_takes_upgrades", DexNullGameTests::menuSelectsReleasesAndTakesUpgrades);
         test("dex_null/net_catches_what_it_may_with_bait", DexNullGameTests::netCatchesWhatItMayWithBait);
@@ -202,7 +203,7 @@ public final class ModGameTests {
     private static void test(String path, Consumer<GameTestHelper> body) {
         boolean room = path.startsWith("dex_null/") || path.startsWith("diy_null/") || path.startsWith("upgrades/");
         TESTS.add(new TestFunction("nullexpansion", NullExpansion.MODID + "." + path.replace('/', '.'), room ? ROOM_STRUCTURE : EMPTY_STRUCTURE,
-                Rotation.NONE, MAX_TICKS, 0L, true, body));
+                Rotation.NONE, MAX_TICKS, 0L, true, helper -> TestChunks.run(helper, body)));
     }
 
     @GameTestGenerator
