@@ -42,6 +42,8 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.MenuProvider;
+import net.minecraft.world.level.block.entity.SignBlockEntity;
+import net.minecraft.world.level.block.entity.SignTextSlot;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -62,6 +64,9 @@ import javax.imageio.ImageIO;
 final class SharedGameTests {
     private static final BlockPos DOCK = new BlockPos(3, 1, 3);
 
+    /** On a test player that a sign asked for its text. */
+    static final String SIGN_OPENED = "nullexpansion_sign_opened";
+
     private SharedGameTests() {
     }
 
@@ -79,6 +84,11 @@ final class SharedGameTests {
             public OptionalInt openMenu(MenuProvider provider) {
                 containerMenu = provider.createMenu(1, getInventory(), this);
                 return OptionalInt.of(1);
+            }
+
+            @Override
+            public void openTextEdit(SignBlockEntity sign, SignTextSlot slot) {
+                addTag(SIGN_OPENED);
             }
         };
         player.setPos(Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(1, 1, 1))));
