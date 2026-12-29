@@ -19,6 +19,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.SolidBucketItem;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.SignBlock;
 import net.minecraft.world.level.block.sounds.BlockSoundSet;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -224,7 +225,8 @@ public final class DraftPlacing {
             }
         }
         // Lets the block set its owner, and doors and beds add their other half.
-        state.getBlock().setPlacedBy(level, pos, state, user, new ItemStack(state.getBlock()));
+        // Signs would open their text screen for the player.
+        state.getBlock().setPlacedBy(level, pos, state, state.getBlock() instanceof SignBlock ? null : user, new ItemStack(state.getBlock()));
         unsettled.enqueue(pos.asLong());
         return Result.PLACED;
     }
