@@ -44,7 +44,7 @@ It only takes liquid XP in and doesn't give any out. [Configuration](Configurati
 | Upgrade | What it does |
 | --- | --- |
 | [Mend](Mend-Upgrade) | Repairs what you wear and hold with the stored XP |
-| [Ender](Ender-Upgrade) | Shares its XP with another DrainNull |
+| [Ender](Ender-Upgrade) | Shares its XP, Mend Upgrade and settings with another DrainNull |
 
 In a dock, it also pays for a DexNull's [Farm](Farm-Upgrade) and [Duplicator Upgrade](Duplicator-Upgrade).
 
