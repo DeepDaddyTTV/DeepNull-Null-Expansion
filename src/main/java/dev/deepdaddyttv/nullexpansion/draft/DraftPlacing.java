@@ -17,6 +17,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.SolidBucketItem;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -270,7 +271,8 @@ public final class DraftPlacing {
                 BlockState state = level.getBlockState(pos);
                 Block.updateOrDestroy(state, Block.updateFromNeighbourShapes(state, level, pos), level, pos, WITHOUT_NEIGHBOURS);
                 level.updateNeighborsAt(pos, state.getBlock());
-                level.neighborChanged(pos, state.getBlock(), null);
+                // Named as air, because a door ignores changes that come from the same kind of door.
+                level.neighborChanged(pos, Blocks.AIR, null);
             }
         }
         return unsettled.isEmpty();

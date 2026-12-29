@@ -2,6 +2,7 @@ package dev.deepdaddyttv.nullexpansion.client;
 
 import dev.deepdaddyttv.nullexpansion.draft.Build;
 import dev.deepdaddyttv.nullexpansion.draft.BuildBlock;
+import dev.deepdaddyttv.nullexpansion.draft.BuildRules;
 import net.minecraft.client.renderer.block.BlockAndTintGetter;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.CardinalLighting;
@@ -17,7 +18,7 @@ import net.minecraft.world.level.material.Fluids;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * A build as a small world of its own in full daylight, for drawing its blocks next to each other.
+ * A build as it will be placed, as a small world of its own in full daylight, for drawing its blocks next to each other.
  *
  * @param biome gives grass and leaves their colour
  */
@@ -25,7 +26,7 @@ record BuildView(Build build, @Nullable Biome biome) implements BlockAndTintGett
     @Override
     public BlockState getBlockState(BlockPos pos) {
         BuildBlock block = build.palette().get(build.cell(pos.getX(), pos.getY(), pos.getZ()));
-        return block == null || block.state() == null ? Blocks.AIR.defaultBlockState() : block.state();
+        return block == null || block.state() == null ? Blocks.AIR.defaultBlockState() : BuildRules.placed(block.state());
     }
 
     @Override

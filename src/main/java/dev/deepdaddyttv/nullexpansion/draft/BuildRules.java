@@ -14,6 +14,7 @@ import net.minecraft.world.level.block.FlowerPotBlock;
 import net.minecraft.world.level.block.LeverBlock;
 import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.MultifaceBlock;
+import net.minecraft.world.level.block.RedstoneLampBlock;
 import net.minecraft.world.level.block.VineBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BedPart;
@@ -124,7 +125,7 @@ public final class BuildRules {
                 placed = withFirstValue(placed, property);
             }
         }
-        if (state.getBlock() instanceof AbstractFurnaceBlock) {
+        if (state.getBlock() instanceof AbstractFurnaceBlock || state.getBlock() instanceof RedstoneLampBlock) {
             placed = placed.trySetValue(BlockStateProperties.LIT, false);
         }
         // Doors and the like find out by themselves whether they still have power, and close if not.

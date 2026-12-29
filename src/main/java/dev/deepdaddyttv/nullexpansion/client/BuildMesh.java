@@ -173,11 +173,11 @@ final class BuildMesh {
                     continue;
                 }
                 BlockPos pos = build.position(cell);
-                BlockState state = block.state();
-                if (state == null) {
+                if (block.state() == null) {
                     box(solid.vertices, pos, new AABB(BlockPos.ZERO), missing);
                     continue;
                 }
+                BlockState state = view.getBlockState(pos);
                 drawn[0] = false;
                 renderer.tesselateBlock(output, pos.getX(), pos.getY(), pos.getZ(), view, pos, state, models.get(state), state.getSeed(pos));
                 if (!drawn[0] && !isHidden(view, pos)) {

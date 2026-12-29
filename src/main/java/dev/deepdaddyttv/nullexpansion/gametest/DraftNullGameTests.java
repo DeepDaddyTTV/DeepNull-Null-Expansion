@@ -41,6 +41,7 @@ import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -380,6 +381,49 @@ final class DraftNullGameTests {
             helper.assertFalse(helper.getBlockState(new BlockPos(2, 1, 2)).getValue(BlockStateProperties.LIT), "The lamp has no power");
             helper.assertTrue(helper.getBlockState(new BlockPos(3, 1, 2)).getValue(BlockStateProperties.POWER) == 0, "The wire has no power");
             helper.assertFalse(helper.getBlockState(new BlockPos(4, 1, 2)).getValue(BlockStateProperties.OPEN), "The iron door closed");
+        });
+    }
+
+    static void doorsCloseWithoutPower(GameTestHelper helper) {
+        BlockState open = Blocks.IRON_DOOR.defaultBlockState().setValue(BlockStateProperties.OPEN, true);
+        BlockState oak = Blocks.OAK_DOOR.defaultBlockState().setValue(BlockStateProperties.OPEN, true);
+        // No other block tells the first two about a change. They were open from power, one by hand, and one has its power in the build.
+        BlockState[] row = {open.setValue(BlockStateProperties.POWERED, true), null, oak.setValue(BlockStateProperties.POWERED, true), oak,
+                open.setValue(BlockStateProperties.POWERED, true), Blocks.REDSTONE_BLOCK.defaultBlockState()};
+        Build build = copied(helper, new Vec3i(6, 2, 1), corner -> {
+            for (int x = 0; x < row.length; x++) {
+                if (row[x] != null) {
+                    helper.setBlock(corner.offset(x, -1, 0), Blocks.STONE);
+                    helper.getLevel().setBlock(helper.absolutePos(corner.offset(x, 0, 0)), row[x], Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+                    if (row[x].hasProperty(BlockStateProperties.DOUBLE_BLOCK_HALF)) {
+                        helper.getLevel().setBlock(helper.absolutePos(corner.offset(x, 1, 0)), row[x].setValue(BlockStateProperties.DOUBLE_BLOCK_HALF, DoubleBlockHalf.UPPER),
+                                Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+                    }
+                }
+            }
+        });
+        ServerPlayer player = holding(helper, draft(DeepNullTier.IRON));
+        store(helper, player.getMainHandItem(), "Doors", build);
+        player.getInventory().add(new ItemStack(Items.IRON_DOOR, 2));
+        player.getInventory().add(new ItemStack(Items.OAK_DOOR, 2));
+        player.getInventory().add(new ItemStack(Items.REDSTONE_BLOCK));
+        for (int x = 1; x <= 6; x++) {
+            helper.setBlock(new BlockPos(x, 0, 1), Blocks.STONE);
+        }
+        anchor(helper, player, new BlockPos(1, 1, 1));
+        rightClick(helper, player);
+        helper.succeedWhen(() -> {
+            helper.assertFalse(DraftPlacing.isPlacing(player), "Done");
+            for (int y = 1; y <= 2; y++) {
+                int[] at = {1, 3, 4, 5};
+                boolean[] isOpen = {false, false, true, true};
+                boolean[] powered = {false, false, false, true};
+                for (int door = 0; door < 4; door++) {
+                    BlockState state = helper.getBlockState(new BlockPos(at[door], y, 1));
+                    helper.assertTrue(state.getBlock() instanceof DoorBlock && state.getValue(BlockStateProperties.OPEN) == isOpen[door]
+                            && state.getValue(BlockStateProperties.POWERED) == powered[door], "Door " + door + " at height " + y + ": " + state);
+                }
+            }
         });
     }
 

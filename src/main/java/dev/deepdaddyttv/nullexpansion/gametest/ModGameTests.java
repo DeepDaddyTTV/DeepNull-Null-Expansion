@@ -150,6 +150,7 @@ public final class ModGameTests {
         test("draft_null/nothing_is_free", DraftNullGameTests::nothingIsFree);
         test("draft_null/water_plants_bring_no_water", DraftNullGameTests::waterPlantsBringNoWater);
         test("draft_null/nothing_stays_in_use", DraftNullGameTests::nothingStaysInUse);
+        test("draft_null/doors_close_without_power", DraftNullGameTests::doorsCloseWithoutPower);
         test("draft_null/placing_takes_from_inventory_and_deep_nulls", DraftNullGameTests::placingTakesFromInventoryAndDeepNulls);
         test("draft_null/blocks_in_the_way_stay", DraftNullGameTests::blocksInTheWayStay);
         test("draft_null/tiers_limit_the_size", DraftNullGameTests::tiersLimitTheSize);
