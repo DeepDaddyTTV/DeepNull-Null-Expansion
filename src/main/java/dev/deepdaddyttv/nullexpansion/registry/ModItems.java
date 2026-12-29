@@ -1,6 +1,8 @@
 package dev.deepdaddyttv.nullexpansion.registry;
 
 import dev.deepdaddyttv.deepnullreforged.inventory.DeepNullTier;
+import dev.deepdaddyttv.nullexpansion.compat.DeferredItem;
+import dev.deepdaddyttv.nullexpansion.compat.DeferredRegister;
 import dev.deepdaddyttv.nullexpansion.depot.DepotNullItem;
 import dev.deepdaddyttv.nullexpansion.desk.DeskNullItem;
 import dev.deepdaddyttv.nullexpansion.dex.DexNullItem;
@@ -14,12 +16,11 @@ import dev.deepdaddyttv.nullexpansion.drip.DripNullItem;
 import dev.deepdaddyttv.nullexpansion.item.DescribedItem;
 import dev.deepdaddyttv.nullexpansion.NullExpansion;
 import dev.deepdaddyttv.nullexpansion.upgrade.NullUpgrade;
+import net.fabricmc.fabric.api.creativetab.v1.FabricCreativeModeTab;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
-import net.neoforged.neoforge.registries.DeferredItem;
-import net.neoforged.neoforge.registries.DeferredRegister;
 
 import java.util.EnumMap;
 import java.util.Map;
@@ -114,7 +115,7 @@ public final class ModItems {
     public static final DeferredItem<BlueprintItem> BLUEPRINT = ITEMS.registerItem("blueprint", BlueprintItem::new);
 
     static {
-        TABS.register("main", () -> CreativeModeTab.builder()
+        TABS.register("main", () -> FabricCreativeModeTab.builder()
                 .title(Component.translatable("itemGroup.nullexpansion"))
                 .icon(() -> DRIP_NULLS.get(DeepNullTier.DIAMOND).get().getDefaultInstance())
                 .displayItems((parameters, output) -> {

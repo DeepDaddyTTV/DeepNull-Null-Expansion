@@ -18,7 +18,8 @@ public final class DiyVaults extends SavedData {
     public static final SavedDataType<DiyVaults> TYPE = new SavedDataType<>(
             NullExpansion.id("diy_vaults"),
             () -> new DiyVaults(List.of()),
-            DiyVault.CODEC.listOf().fieldOf("vaults").codec().xmap(DiyVaults::new, data -> List.copyOf(data.vaults.values()))
+            DiyVault.CODEC.listOf().fieldOf("vaults").codec().xmap(DiyVaults::new, data -> List.copyOf(data.vaults.values())),
+            null
     );
 
     private final Map<UUID, DiyVault> vaults = new HashMap<>();

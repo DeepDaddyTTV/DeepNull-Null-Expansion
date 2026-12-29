@@ -1,5 +1,6 @@
 package dev.deepdaddyttv.nullexpansion.disc;
 
+import net.fabricmc.fabric.api.entity.FakePlayer;
 import dev.deepdaddyttv.nullexpansion.network.ModPayloads;
 import dev.deepdaddyttv.nullexpansion.registry.ModComponents;
 import dev.deepdaddyttv.nullexpansion.shelf.Shelf;
@@ -16,10 +17,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.JukeboxSong;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.event.server.ServerStoppedEvent;
-import net.neoforged.neoforge.event.tick.ServerTickEvent;
-import net.neoforged.neoforge.network.PacketDistributor;
-import net.neoforged.neoforge.transfer.item.ItemResource;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayDeque;
@@ -72,15 +71,15 @@ public final class DiscPlayback {
 
     private final UUID vaultId;
     private Source source;
-    private ItemResource disc;
+    private ItemVariant disc;
     private Holder<JukeboxSong> song;
     private int elapsed;
     private int seen;
     /** Who is hearing it, and in which world they started to: clients drop all sounds when they change worlds. */
     private final Map<UUID, ServerLevel> listeners = new HashMap<>();
-    private final Deque<ItemResource> history = new ArrayDeque<>();
+    private final Deque<ItemVariant> history = new ArrayDeque<>();
     /** The discs that had their turn in this round of a shuffle. */
-    private final Set<ItemResource> played = new HashSet<>();
+    private final Set<ItemVariant> played = new HashSet<>();
 
     private DiscPlayback(UUID vaultId, Source source) {
         this.vaultId = vaultId;
@@ -291,14 +290,13 @@ public final class DiscPlayback {
     }
 
     private static void send(@Nullable ServerPlayer player, CustomPacketPayload message) {
-        if (player != null && player.connection != null && !player.isFakePlayer()) {
-            PacketDistributor.sendToPlayer(player, message);
+        if (player != null && player.connection != null && !(player instanceof FakePlayer)) {
+            ServerPlayNetworking.send(player, message);
         }
     }
 
     /** Looks after the DiscNulls that no inventory or dock has ticked. */
-    public static void onServerTick(ServerTickEvent.Post event) {
-        MinecraftServer server = event.getServer();
+    public static void onServerTick(MinecraftServer server) {
         int now = server.getTickCount();
         for (DiscPlayback playback : List.copyOf(PLAYING.values())) {
             ServerPlayer holder = playback.source.holder;
@@ -317,7 +315,7 @@ public final class DiscPlayback {
         }
     }
 
-    public static void onServerStopped(ServerStoppedEvent event) {
+    public static void onServerStopped(MinecraftServer server) {
         PLAYING.clear();
     }
 }

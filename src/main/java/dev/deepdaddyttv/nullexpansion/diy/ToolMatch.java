@@ -13,7 +13,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ProjectileItem;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.common.Tags;
+import net.fabricmc.fabric.api.tag.convention.v2.ConventionalItemTags;
 
 /** Which items a DIYNull holds, and which of them suits a block. */
 public final class ToolMatch {
@@ -71,7 +71,7 @@ public final class ToolMatch {
             if (own < 0 && modded && vault.ownMod(slot) && mod.startsWith(BuiltInRegistries.ITEM.getKey(tool.getItem()).getNamespace())) {
                 own = slot;
             }
-            if (wrench < 0 && modded && state.hasBlockEntity() && tool.is(Tags.Items.TOOLS_WRENCH)) {
+            if (wrench < 0 && modded && state.hasBlockEntity() && tool.is(ConventionalItemTags.WRENCH_TOOLS)) {
                 wrench = slot;
             }
             if (!digs(tool)) {
@@ -99,7 +99,7 @@ public final class ToolMatch {
             return true;
         }
         BlockState stone = Blocks.STONE.defaultBlockState();
-        return !tool.is(Tags.Items.TOOLS_WRENCH) && (tool.has(DataComponents.TOOL)
+        return !tool.is(ConventionalItemTags.WRENCH_TOOLS) && (tool.has(DataComponents.TOOL)
                 || tool.getDestroySpeed(stone) <= 1.0F || tool.isCorrectToolForDrops(stone));
     }
 }

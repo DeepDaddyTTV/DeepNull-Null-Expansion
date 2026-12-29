@@ -1,5 +1,6 @@
 package dev.deepdaddyttv.nullexpansion.menu;
 
+import net.fabricmc.fabric.api.entity.FakePlayer;
 import dev.deepdaddyttv.deepnullreforged.block.DockFace;
 import dev.deepdaddyttv.deepnullreforged.block.entity.DeepNullDockBlockEntity;
 import dev.deepdaddyttv.deepnullreforged.controller.ControllerMenu;
@@ -28,7 +29,7 @@ import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.network.PacketDistributor;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Optional;
@@ -178,8 +179,8 @@ public abstract class NullMenu extends AbstractContainerMenu {
         Info now = currentInfo();
         if (!now.equals(info)) {
             info = now;
-            if (player instanceof ServerPlayer serverPlayer && serverPlayer.connection != null && !serverPlayer.isFakePlayer()) {
-                PacketDistributor.sendToPlayer(serverPlayer, new ModPayloads.NullInfo(containerId, now));
+            if (player instanceof ServerPlayer serverPlayer && serverPlayer.connection != null && !(serverPlayer instanceof FakePlayer)) {
+                ServerPlayNetworking.send(serverPlayer, new ModPayloads.NullInfo(containerId, now));
             }
         }
     }

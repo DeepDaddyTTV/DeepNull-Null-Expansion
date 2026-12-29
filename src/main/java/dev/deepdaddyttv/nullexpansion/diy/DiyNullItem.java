@@ -1,5 +1,6 @@
 package dev.deepdaddyttv.nullexpansion.diy;
 
+import net.fabricmc.fabric.api.entity.FakePlayer;
 import dev.deepdaddyttv.deepnullreforged.api.DockableNull;
 import dev.deepdaddyttv.deepnullreforged.api.StyleableNull;
 import dev.deepdaddyttv.deepnullreforged.block.entity.DeepNullDockBlockEntity;
@@ -29,7 +30,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
-import net.neoforged.neoforge.network.PacketDistributor;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -215,8 +216,8 @@ public class DiyNullItem extends Item implements DockableNull, StyleableNull, Up
                 tools.add(vault.tool(slot).copy());
             }
         }
-        if (!player.isFakePlayer()) {
-            PacketDistributor.sendToPlayer(player, new ModPayloads.ToolStrip(tools, selected));
+        if (!(player instanceof FakePlayer)) {
+            ServerPlayNetworking.send(player, new ModPayloads.ToolStrip(tools, selected));
         }
     }
 
@@ -227,8 +228,8 @@ public class DiyNullItem extends Item implements DockableNull, StyleableNull, Up
 
     /** The link's tooltip facts change while it is held; that should not replay the equip animation. */
     @Override
-    public boolean shouldCauseReequipAnimation(ItemStack oldStack, ItemStack newStack, boolean slotChanged) {
-        return slotChanged || !ItemStack.isSameItem(oldStack, newStack);
+    public boolean allowComponentsUpdateAnimation(Player player, InteractionHand hand, ItemStack oldStack, ItemStack newStack) {
+        return !ItemStack.isSameItem(oldStack, newStack);
     }
 
     @Override

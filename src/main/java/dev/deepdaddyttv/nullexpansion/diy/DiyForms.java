@@ -9,6 +9,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.Container;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Inventory;
@@ -19,17 +20,12 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
-import net.neoforged.neoforge.event.furnace.FurnaceFuelBurnTimeEvent;
-import net.neoforged.neoforge.event.tick.PlayerTickEvent;
-import net.neoforged.neoforge.event.tick.ServerTickEvent;
-import net.neoforged.neoforge.server.ServerLifecycleHooks;
-import net.neoforged.neoforge.transfer.item.ItemResource;
-import net.neoforged.neoforge.transfer.ResourceHandler;
-import net.neoforged.neoforge.transfer.transaction.Transaction;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
+import dev.deepdaddyttv.deepnullreforged.compat.server.ServerLifecycleHooks;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
+import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
+import net.fabricmc.fabric.api.transfer.v1.storage.StorageView;
+import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -190,23 +186,21 @@ public final class DiyForms {
         return null;
     }
 
-    public static void onPlayerTick(PlayerTickEvent.Post event) {
-        if (event.getEntity() instanceof ServerPlayer player) {
-            giveBroken(player);
-            returnFrom(player.containerMenu);
-            DiyNullItem.chargeForm(player);
-        }
+    public static void onPlayerTick(ServerPlayer player) {
+        giveBroken(player);
+        returnFrom(player.containerMenu);
+        DiyNullItem.chargeForm(player);
     }
 
     /** Runs after the players' clicks and before any block of the world ticks. */
-    public static void onServerTick(ServerTickEvent.Pre event) {
-        for (ServerPlayer player : event.getServer().getPlayerList().getPlayers()) {
+    public static void onServerTick(MinecraftServer server) {
+        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
             returnFrom(player.containerMenu);
         }
         if (!CLICKED.isEmpty()) {
             List<GlobalPos> clicked = List.copyOf(CLICKED);
             CLICKED.clear();
-            clicked.forEach(pos -> returnFrom(event.getServer(), pos));
+            clicked.forEach(pos -> returnFrom(server, pos));
         }
     }
 
@@ -224,9 +218,9 @@ public final class DiyForms {
         }
     }
 
-    public static void onRightClickBlock(PlayerInteractEvent.RightClickBlock event) {
-        if (event.getLevel() instanceof ServerLevel level && isForm(event.getItemStack())) {
-            CLICKED.add(GlobalPos.of(level.dimension(), event.getPos().immutable()));
+    public static void onRightClickBlock(ServerLevel level, ItemStack held, BlockPos pos) {
+        if (isForm(held)) {
+            CLICKED.add(GlobalPos.of(level.dimension(), pos.immutable()));
         }
     }
 
@@ -245,21 +239,26 @@ public final class DiyForms {
             }
             return;
         }
-        ResourceHandler<ItemResource> items = level.getCapability(Capabilities.Item.BLOCK, pos, null);
-        for (int slot = 0; items != null && slot < items.size(); slot++) {
-            ItemResource stored = items.getResource(slot);
-            if (stored.isEmpty() || !isForm(stored.toStack())) {
-                continue;
+        Storage<ItemVariant> items = ItemStorage.SIDED.find(level, pos, null);
+        if (items == null) {
+            return;
+        }
+        List<ItemVariant> forms = new ArrayList<>();
+        for (StorageView<ItemVariant> view : items.nonEmptyViews()) {
+            if (isForm(view.getResource().toStack())) {
+                forms.add(view.getResource());
             }
-            try (Transaction transaction = Transaction.openRoot()) {
-                if (items.extract(slot, stored, 1, transaction) != 1) {
+        }
+        for (ItemVariant form : forms) {
+            try (Transaction transaction = Transaction.openOuter()) {
+                if (items.extract(form, 1, transaction) != 1) {
                     continue;
                 }
                 transaction.commit();
             }
-            ItemStack diyNull = toNull(server, stored.toStack());
-            try (Transaction transaction = Transaction.openRoot()) {
-                if (items.insert(slot, ItemResource.of(diyNull), 1, transaction) == 1) {
+            ItemStack diyNull = toNull(server, form.toStack());
+            try (Transaction transaction = Transaction.openOuter()) {
+                if (items.insert(ItemVariant.of(diyNull), 1, transaction) == 1) {
                     transaction.commit();
                     continue;
                 }
@@ -268,17 +267,8 @@ public final class DiyForms {
         }
     }
 
-    /** A wooden tool is fuel, but the DIYNull behind it is not. This also covers fuel burners that take it from the hand or a pipe. */
-    public static void onBurnTime(FurnaceFuelBurnTimeEvent event) {
-        if (isForm(event.getItemStack())) {
-            event.setBurnTime(0);
-        }
-    }
-
-    public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player) {
-            giveBroken(player);
-        }
+    public static void onLogout(ServerPlayer player) {
+        giveBroken(player);
     }
 
     private static void giveBroken(ServerPlayer player) {
@@ -296,8 +286,8 @@ public final class DiyForms {
         }
     }
 
-    public static void onItemEntity(EntityJoinLevelEvent event) {
-        if (event.getLevel() instanceof ServerLevel level && event.getEntity() instanceof ItemEntity dropped && isForm(dropped.getItem())) {
+    public static void onItemEntity(Entity entity, ServerLevel level) {
+        if (entity instanceof ItemEntity dropped && isForm(dropped.getItem())) {
             dropped.setItem(toNull(level.getServer(), dropped.getItem()));
         }
     }

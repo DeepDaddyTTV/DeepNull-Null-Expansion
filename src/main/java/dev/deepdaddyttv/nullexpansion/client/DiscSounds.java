@@ -3,20 +3,20 @@ package dev.deepdaddyttv.nullexpansion.client;
 import dev.deepdaddyttv.nullexpansion.network.ModPayloads;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
-import net.minecraft.client.resources.sounds.Sound;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.client.sounds.AudioStream;
 import net.minecraft.client.sounds.SoundBufferLibrary;
+import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 
 import java.io.IOException;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.CompletionException;
 
 /** The music of the DiscNulls this player hears. */
 public final class DiscSounds {
@@ -104,8 +104,8 @@ public final class DiscSounds {
         }
 
         @Override
-        public CompletableFuture<AudioStream> getStream(SoundBufferLibrary soundBuffers, Sound sound, boolean looping) {
-            CompletableFuture<AudioStream> stream = super.getStream(soundBuffers, sound, looping);
+        public CompletableFuture<AudioStream> getAudioStream(SoundBufferLibrary soundBuffers, Identifier sound, boolean looping) {
+            CompletableFuture<AudioStream> stream = super.getAudioStream(soundBuffers, sound, looping);
             int elapsed = message.elapsed();
             return elapsed <= JOIN_AFTER_TICKS ? stream : stream.thenApply(started -> skip(started, elapsed));
         }

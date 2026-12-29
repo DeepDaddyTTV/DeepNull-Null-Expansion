@@ -13,7 +13,9 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.entity.AgeableMob;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.animal.Animal;
+import net.minecraft.world.entity.Shearable;
 import net.minecraft.world.entity.animal.Bucketable;
 import net.minecraft.world.entity.animal.cow.MushroomCow;
 import net.minecraft.world.entity.animal.sheep.Sheep;
@@ -25,12 +27,9 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.common.IShearable;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.entity.living.BabyEntitySpawnEvent;
-import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.FluidType;
-import net.neoforged.neoforge.fluids.FluidUtil;
+import dev.deepdaddyttv.deepnullreforged.compat.fluids.FluidStack;
+import dev.deepdaddyttv.deepnullreforged.compat.fluids.FluidType;
+import dev.deepdaddyttv.deepnullreforged.compat.fluids.FluidUtil;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -175,8 +174,7 @@ public final class DexWork {
         if (!mother.canMate(father)) {
             return false;
         }
-        BabyEntitySpawnEvent event = new BabyEntitySpawnEvent(mother, father, mother.getBreedOffspring(level, father));
-        AgeableMob child = NeoForge.EVENT_BUS.post(event).isCanceled() ? null : event.getChild();
+        AgeableMob child = mother.getBreedOffspring(level, father);
         if (child == null) {
             return false;
         }
@@ -203,7 +201,7 @@ public final class DexWork {
                 continue;
             }
             // Animals that give other fluids usually need time in between, so those get one bucket a run.
-            int wanted = fluid.is(net.neoforged.neoforge.common.Tags.Fluids.MILK) ? Math.min(stored.count(), buckets) : 1;
+            int wanted = fluid.getFluid().defaultFluidState().is(Milk.TAG) ? Math.min(stored.count(), buckets) : 1;
             while (wanted-- > 0 && nulls.pour(fluid)) {
                 buckets--;
             }
@@ -233,7 +231,7 @@ public final class DexWork {
         for (StoredMob stored : vault.mobs()) {
             // Shearing a mooshroom turns it into a cow; that is not wool.
             if (left <= 0 || !isAdult(stored) || !(Mobs.create(level, stored, Mobs.OUT_OF_SIGHT) instanceof Animal animal)
-                    || !(animal instanceof IShearable shearable) || animal instanceof MushroomCow) {
+                    || !(animal instanceof Shearable shearable) || animal instanceof MushroomCow) {
                 continue;
             }
             for (int i = 0; i < stored.count() && left > 0; i++, left--) {
@@ -242,10 +240,10 @@ public final class DexWork {
                     sheep.setSheared(false);
                 }
                 ItemStack shears = new ItemStack(Items.SHEARS);
-                if (!shearable.isShearable(null, shears, level, BlockPos.containing(animal.position()))) {
+                if (!shearable.readyForShearing()) {
                     break;
                 }
-                List<ItemStack> wool = shearable.onSheared(null, shears, level, BlockPos.containing(animal.position())).stream()
+                List<ItemStack> wool = MobLoot.dropped(animal, () -> shearable.shear(level, SoundSource.PLAYERS, shears)).stream()
                         .filter(stack -> stack.is(ItemTags.WOOL)).toList();
                 if (wool.isEmpty() || !wool.stream().allMatch(nulls::store)) {
                     return false;

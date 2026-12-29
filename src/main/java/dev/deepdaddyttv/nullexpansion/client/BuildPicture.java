@@ -3,6 +3,8 @@ package dev.deepdaddyttv.nullexpansion.client;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import dev.deepdaddyttv.nullexpansion.mixin.GuiGraphicsAccessor;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.render.pip.PictureInPictureRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -36,6 +38,10 @@ record BuildPicture(BuildMesh mesh, float turn, float tilt, int x0, int y0, int 
         // A tiny build shouldn't be blown up to giant blocks.
         float scale = Math.min(Math.min((x1 - x0) / width, (y1 - y0) / height), (y1 - y0) / 3.0F);
         return new BuildPicture(mesh, turn, tilt, x0, y0, x1, y1, scale, PictureInPictureRenderState.getBounds(x0, y0, x1, y1, null));
+    }
+
+    void draw(GuiGraphicsExtractor graphics) {
+        ((GuiGraphicsAccessor) graphics).nullexpansion$state().addPicturesInPictureState(this);
     }
 
     @Override

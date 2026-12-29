@@ -26,7 +26,7 @@ import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
-import net.neoforged.neoforge.transfer.item.ItemResource;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.function.Consumer;
@@ -46,19 +46,19 @@ public class DiscNullItem extends ShelfNullItem {
     }
 
     @Override
-    public boolean accepts(ShelfVault vault, ItemResource item) {
+    public boolean accepts(ShelfVault vault, ItemVariant item) {
         return Discs.isDisc(item.toStack(1));
     }
 
     @Override
-    public int room(ShelfVault vault, ItemResource item) {
+    public int room(ShelfVault vault, ItemVariant item) {
         int stored = vault.shelf().count(item);
         return stored == 0 && vault.shelf().kinds() >= MAX_KINDS ? 0 : Math.max(0, NullExpansionConfig.DISC_CAPACITY.of(tier()) - stored);
     }
 
     /** Every disc of the game is called "Music Disc", so the song names it. */
     @Override
-    protected Component nameOf(ItemResource item) {
+    protected Component nameOf(ItemVariant item) {
         return Discs.song(item.toStack(1));
     }
 

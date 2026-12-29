@@ -107,7 +107,6 @@ public interface UpgradableNull {
             } else if (upgrade(server, docked, upgrade).isEmpty()) {
                 setUpgrade(server, docked, upgrade, held.copyWithCount(1));
                 dock.markStoredDeepNullChanged();
-                dock.invalidateCapabilities();
                 player.sendOverlayMessage(Component.translatable("nullexpansion.upgrade.installed", held.getHoverName()));
                 held.consume(1, player);
             }

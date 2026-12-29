@@ -29,7 +29,7 @@ import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
-import net.neoforged.neoforge.network.PacketDistributor;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.UUID;
@@ -216,7 +216,7 @@ public class DraftNullItem extends Item implements DockableNull, StyleableNull {
         }
         byte[] packed = known ? Builds.packed(player.level().getServer(), id) : null;
         if (packed != null) {
-            BuildParts.split(id, packed).forEach(part -> PacketDistributor.sendToPlayer(player, new ModPayloads.BuildData(part)));
+            BuildParts.split(id, packed).forEach(part -> ServerPlayNetworking.send(player, new ModPayloads.BuildData(part)));
         }
     }
 
@@ -228,7 +228,6 @@ public class DraftNullItem extends Item implements DockableNull, StyleableNull {
     }
 
     /** With a preview up, a right-click places it whatever block is behind the crosshair. Docks still take the Null. */
-    @Override
     public InteractionResult onItemUseFirst(ItemStack stack, UseOnContext context) {
         if (context.getPlayer() == null || context.isSecondaryUseActive() || !isPlacing(stack)
                 || context.getLevel().getBlockState(context.getClickedPos()).getBlock() instanceof DeepNullDockBlock) {
@@ -277,8 +276,8 @@ public class DraftNullItem extends Item implements DockableNull, StyleableNull {
 
     /** The preview changes while it is held; that should not replay the equip animation. */
     @Override
-    public boolean shouldCauseReequipAnimation(ItemStack oldStack, ItemStack newStack, boolean slotChanged) {
-        return slotChanged || !ItemStack.isSameItem(oldStack, newStack);
+    public boolean allowComponentsUpdateAnimation(Player player, InteractionHand hand, ItemStack oldStack, ItemStack newStack) {
+        return !ItemStack.isSameItem(oldStack, newStack);
     }
 
     @Override

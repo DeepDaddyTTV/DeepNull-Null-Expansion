@@ -52,7 +52,7 @@ public final class DepotRules {
 
     /** Nulls, shulker boxes and filled containers never go in, whatever the lists say: storage inside storage grows without end. */
     private static boolean holdsItems(ItemStack stack) {
-        return stack.getItem() instanceof DockableNull || stack.getItem() instanceof DeepNullItem || !stack.canFitInsideContainerItems()
+        return stack.getItem() instanceof DockableNull || stack.getItem() instanceof DeepNullItem || !stack.getItem().canFitInsideContainerItems()
                 || stack.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY).nonEmptyItemCopyStream().findAny().isPresent()
                 || !stack.getOrDefault(DataComponents.BUNDLE_CONTENTS, BundleContents.EMPTY).isEmpty();
     }

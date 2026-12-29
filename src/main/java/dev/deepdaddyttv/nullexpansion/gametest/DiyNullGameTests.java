@@ -12,23 +12,22 @@ import dev.deepdaddyttv.nullexpansion.diy.DiyVaults;
 import dev.deepdaddyttv.nullexpansion.diy.ToolMatch;
 import dev.deepdaddyttv.nullexpansion.registry.ModComponents;
 import dev.deepdaddyttv.nullexpansion.registry.ModItems;
+import net.fabricmc.fabric.api.entity.FakePlayer;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.core.Registry;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.InteractionHand;
-import net.minecraft.world.MenuProvider;
-import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.AnvilMenu;
 import net.minecraft.world.inventory.ChestMenu;
@@ -37,11 +36,11 @@ import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.inventory.CraftingMenu;
 import net.minecraft.world.inventory.EnchantmentMenu;
 import net.minecraft.world.inventory.GrindstoneMenu;
-import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity;
@@ -49,17 +48,13 @@ import net.minecraft.world.level.block.entity.DecoratedPotBlockEntity;
 import net.minecraft.world.level.block.entity.FurnaceBlockEntity;
 import net.minecraft.world.level.block.entity.HopperBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.MenuProvider;
 import net.minecraft.world.phys.BlockHitResult;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.common.util.FakePlayer;
-import net.neoforged.neoforge.event.tick.PlayerTickEvent;
-import net.neoforged.neoforge.registries.RegisterEvent;
-import net.neoforged.neoforge.server.loading.ServerModLoader;
+import net.minecraft.world.SimpleContainer;
 
 import java.util.List;
 import java.util.OptionalInt;
 import java.util.UUID;
-import java.util.function.Consumer;
 
 final class DiyNullGameTests {
     private static final BlockPos BLOCK = new BlockPos(2, 1, 1);
@@ -73,18 +68,14 @@ final class DiyNullGameTests {
     private DiyNullGameTests() {
     }
 
-    static void registerItem(IEventBus modEventBus) {
-        modEventBus.addListener((RegisterEvent event) -> {
-            if (ServerModLoader.isGameTestServer()) {
-                event.register(Registries.ITEM, WRENCH, () -> new Item(new Item.Properties()
-                        .setId(ResourceKey.create(Registries.ITEM, WRENCH)).stacksTo(1)));
-                event.register(Registries.ITEM, FAST_WRENCH, () -> new Item(new Item.Properties()
-                        .setId(ResourceKey.create(Registries.ITEM, FAST_WRENCH)).stacksTo(1)) {
-                    @Override
-                    public float getDestroySpeed(ItemStack stack, BlockState state) {
-                        return 1000.0F;
-                    }
-                });
+    static void register() {
+        ResourceKey<Item> wrench = ResourceKey.create(Registries.ITEM, WRENCH);
+        ResourceKey<Item> fastWrench = ResourceKey.create(Registries.ITEM, FAST_WRENCH);
+        Registry.register(BuiltInRegistries.ITEM, wrench, new Item(new Item.Properties().setId(wrench).stacksTo(1)));
+        Registry.register(BuiltInRegistries.ITEM, fastWrench, new Item(new Item.Properties().setId(fastWrench).stacksTo(1)) {
+            @Override
+            public float getDestroySpeed(ItemStack stack, BlockState state) {
+                return 1000.0F;
             }
         });
     }
@@ -93,7 +84,7 @@ final class DiyNullGameTests {
         ServerPlayer player = new FakePlayer(helper.getLevel(), new GameProfile(UUID.randomUUID(), "DiyTest")) {
             /** A fake player normally ignores this; these tests click in the opened menu. */
             @Override
-            public OptionalInt openMenu(MenuProvider provider, Consumer<RegistryFriendlyByteBuf> extraData) {
+            public OptionalInt openMenu(MenuProvider provider) {
                 containerMenu = provider.createMenu(1, getInventory(), this);
                 return OptionalInt.of(1);
             }
@@ -124,7 +115,7 @@ final class DiyNullGameTests {
     }
 
     private static void tick(ServerPlayer player) {
-        DiyForms.onPlayerTick(new PlayerTickEvent.Post(player));
+        DiyForms.onPlayerTick(player);
     }
 
     private static boolean holds(ServerPlayer player, Item item) {
@@ -323,8 +314,8 @@ final class DiyNullGameTests {
         pick(helper, player, Blocks.STONE);
         ItemStack form = player.getMainHandItem();
         var fuels = helper.getLevel().fuelValues();
-        helper.assertTrue(new ItemStack(Items.WOODEN_PICKAXE).getBurnTime(RecipeType.SMELTING, fuels) > 0, "A plain wooden pickaxe is still fuel");
-        helper.assertTrue(form.getBurnTime(RecipeType.SMELTING, fuels) == 0 && form.getBurnTime(null, fuels) == 0, "The DIYNull is not");
+        helper.assertTrue(fuels.burnDuration(new ItemStack(Items.WOODEN_PICKAXE)) > 0, "A plain wooden pickaxe is still fuel");
+        helper.assertTrue(fuels.burnDuration(form) == 0 && !fuels.isFuel(form), "The DIYNull is not");
         helper.assertTrue(!Inventory.isUsableForCrafting(form) && Inventory.isUsableForCrafting(new ItemStack(Items.WOODEN_PICKAXE)), "The recipe book leaves only the DIYNull alone");
         helper.setBlock(BLOCK, Blocks.FURNACE);
         FurnaceBlockEntity furnace = helper.getBlockEntity(BLOCK, FurnaceBlockEntity.class);

@@ -189,8 +189,8 @@ public class DripNullItem extends Item implements DockableNull, StyleableNull, U
 
     /** The link's tooltip facts change while it is held; that should not replay the equip animation. */
     @Override
-    public boolean shouldCauseReequipAnimation(ItemStack oldStack, ItemStack newStack, boolean slotChanged) {
-        return slotChanged || !ItemStack.isSameItem(oldStack, newStack);
+    public boolean allowComponentsUpdateAnimation(Player player, InteractionHand hand, ItemStack oldStack, ItemStack newStack) {
+        return !ItemStack.isSameItem(oldStack, newStack);
     }
 
     @Override

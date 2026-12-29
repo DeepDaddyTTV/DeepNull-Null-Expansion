@@ -2,6 +2,7 @@ package dev.deepdaddyttv.nullexpansion.diy;
 
 import dev.deepdaddyttv.deepnullreforged.inventory.DeepNullTier;
 import dev.deepdaddyttv.deepnullreforged.menu.NullLayout;
+import dev.deepdaddyttv.nullexpansion.menu.MenuOpening;
 import dev.deepdaddyttv.nullexpansion.menu.NullMenu;
 import dev.deepdaddyttv.nullexpansion.menu.NullPlace;
 import dev.deepdaddyttv.nullexpansion.menu.VaultContainer;
@@ -75,7 +76,7 @@ public class DiyMenu extends NullMenu {
         }
         place.changed();
         DeepNullTier tier = ((DiyNullItem) stack.getItem()).tier();
-        player.openMenu(new SimpleMenuProvider((containerId, inventory, ignored) ->
+        MenuOpening.open(player, new SimpleMenuProvider((containerId, inventory, ignored) ->
                 new DiyMenu(containerId, inventory, tier, place.lockedSlot(), place, vault, NullLayout.LEGACY), stack.getHoverName()), buffer -> {
             buffer.writeVarInt(tier.ordinalId());
             buffer.writeVarInt(place.lockedSlot());

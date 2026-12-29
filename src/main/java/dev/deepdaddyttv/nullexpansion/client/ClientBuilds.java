@@ -4,7 +4,7 @@ import dev.deepdaddyttv.nullexpansion.NullExpansion;
 import dev.deepdaddyttv.nullexpansion.draft.Build;
 import dev.deepdaddyttv.nullexpansion.draft.BuildParts;
 import dev.deepdaddyttv.nullexpansion.network.ModPayloads;
-import net.neoforged.neoforge.client.network.ClientPacketDistributor;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import org.jetbrains.annotations.Nullable;
 
 import java.io.IOException;
@@ -37,7 +37,7 @@ public final class ClientBuilds {
         long now = System.currentTimeMillis();
         if (build == null && now - ASKED.getOrDefault(id, 0L) > ASK_AGAIN_MILLIS) {
             ASKED.put(id, now);
-            ClientPacketDistributor.sendToServer(new ModPayloads.AskForBuild(id));
+            ClientPlayNetworking.send(new ModPayloads.AskForBuild(id));
         }
         return build;
     }

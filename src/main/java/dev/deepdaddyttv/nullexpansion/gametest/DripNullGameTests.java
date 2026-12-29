@@ -19,7 +19,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.inventory.ContainerInput;
@@ -31,9 +30,8 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.MenuProvider;
-import net.neoforged.neoforge.common.util.FakePlayer;
+import net.fabricmc.fabric.api.entity.FakePlayer;
 
-import java.util.function.Consumer;
 import java.util.List;
 import java.util.OptionalInt;
 import java.util.UUID;
@@ -49,7 +47,7 @@ final class DripNullGameTests {
         ServerPlayer player = new FakePlayer(helper.getLevel(), new GameProfile(UUID.randomUUID(), "DripTest")) {
             /** A fake player normally ignores this; these tests click in the opened menu. */
             @Override
-            public OptionalInt openMenu(MenuProvider provider, Consumer<RegistryFriendlyByteBuf> extraData) {
+            public OptionalInt openMenu(MenuProvider provider) {
                 containerMenu = provider.createMenu(1, getInventory(), this);
                 return OptionalInt.of(1);
             }
@@ -314,24 +312,23 @@ final class DripNullGameTests {
         DripVault vault = DripVaults.open(player, stack);
         vault.loadout(0).set(0, new ItemStack(Items.IRON_SWORD));
         DripMenu menu = openMenu(player, DripMenu.View.LOADOUT);
-        var event = new net.neoforged.neoforge.event.tick.PlayerTickEvent.Post(player);
         menu.clickMenuButton(player, menu.on(DripMenu.BUTTON_WEAR));
         for (int i = 0; i < DripTimer.TICKS - 1; i++) {
-            DripTimer.onPlayerTick(event);
+            DripTimer.onPlayerTick(player);
         }
         helper.assertTrue(vault.worn() == -1 && DripTimer.secondsLeft(player) == 1, "It waits the full time");
         player.setPos(player.position().add(1, 0, 0));
-        DripTimer.onPlayerTick(event);
+        DripTimer.onPlayerTick(player);
         helper.assertTrue(vault.worn() == -1 && DripTimer.secondsLeft(player) == 0, "Moving cancels it");
         menu.clickMenuButton(player, menu.on(DripMenu.BUTTON_WEAR));
         ServerPlayer other = player(helper);
         menu.clickMenuButton(other, DripMenu.BUTTON_SELECT + 1);
-        DripTimer.onPlayerTick(event);
+        DripTimer.onPlayerTick(player);
         helper.assertTrue(DripTimer.secondsLeft(player) == 0, "So does another player who selects another loadout");
         menu.clickMenuButton(other, DripMenu.BUTTON_SELECT);
         menu.clickMenuButton(player, menu.on(DripMenu.BUTTON_WEAR));
         for (int i = 0; i < DripTimer.TICKS; i++) {
-            DripTimer.onPlayerTick(event);
+            DripTimer.onPlayerTick(player);
         }
         helper.assertTrue(vault.worn() == 0 && has(player, 0, Items.IRON_SWORD), "It is worn after the wait");
         helper.succeed();

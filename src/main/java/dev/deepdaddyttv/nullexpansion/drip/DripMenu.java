@@ -2,6 +2,7 @@ package dev.deepdaddyttv.nullexpansion.drip;
 
 import dev.deepdaddyttv.deepnullreforged.inventory.DeepNullTier;
 import dev.deepdaddyttv.deepnullreforged.menu.NullLayout;
+import dev.deepdaddyttv.nullexpansion.menu.MenuOpening;
 import dev.deepdaddyttv.nullexpansion.menu.NullMenu;
 import dev.deepdaddyttv.nullexpansion.menu.NullPlace;
 import dev.deepdaddyttv.nullexpansion.menu.VaultContainer;
@@ -136,7 +137,7 @@ public class DripMenu extends NullMenu {
             names.add(vault.loadout(i).name());
         }
         // Slot positions only matter on the client, which picks them from its own theme.
-        player.openMenu(new SimpleMenuProvider((containerId, inventory, ignored) ->
+        MenuOpening.open(player, new SimpleMenuProvider((containerId, inventory, ignored) ->
                 new DripMenu(containerId, inventory, view, tier, place.lockedSlot(), place, opened, names, NullLayout.LEGACY), stack.getHoverName()), buffer -> {
             buffer.writeEnum(view);
             buffer.writeVarInt(tier.ordinalId());
@@ -415,7 +416,7 @@ public class DripMenu extends NullMenu {
             if (!covers(Loadout.Part.of(inventorySlot)) || stack.getItem() instanceof DripNullItem || getItem().getItem() instanceof DripNullItem) {
                 return false;
             }
-            return index >= OFFHAND_SLOT || stack.canEquip(ARMOR[index], player);
+            return index >= OFFHAND_SLOT || player.isEquippableInSlot(stack, ARMOR[index]);
         }
 
         @Override

@@ -225,7 +225,7 @@ abstract class DraftScreen extends NullScreen<DraftMenu> {
         // While a build with swapped blocks is on its way, the old one stays.
         mesh = current != null ? current : build == null || mesh == null || mesh.isClosed() || !mesh.size().equals(build.size()) ? null : mesh;
         if (mesh != null) {
-            graphics.submitPictureInPictureRenderState(BuildPicture.fitting(mesh, turn, tilt, box.x() + 4, box.y() + 4, box.x() + box.width() - 4, box.y() + box.height() - 4));
+            BuildPicture.fitting(mesh, turn, tilt, box.x() + 4, box.y() + 4, box.x() + box.width() - 4, box.y() + box.height() - 4).draw(graphics);
         }
     }
 

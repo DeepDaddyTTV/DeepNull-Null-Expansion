@@ -18,7 +18,8 @@ public final class ShelfVaults extends SavedData {
     public static final SavedDataType<ShelfVaults> TYPE = new SavedDataType<>(
             NullExpansion.id("shelf_vaults"),
             () -> new ShelfVaults(List.of()),
-            ShelfVault.CODEC.listOf().fieldOf("vaults").codec().xmap(ShelfVaults::new, data -> List.copyOf(data.vaults.values()))
+            ShelfVault.CODEC.listOf().fieldOf("vaults").codec().xmap(ShelfVaults::new, data -> List.copyOf(data.vaults.values())),
+            null
     );
 
     private final Map<UUID, ShelfVault> vaults = new HashMap<>();

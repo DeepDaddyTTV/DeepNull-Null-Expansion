@@ -6,7 +6,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.fml.ModList;
+import net.fabricmc.loader.api.FabricLoader;
 import org.jetbrains.annotations.Nullable;
 
 import java.lang.invoke.MethodHandle;
@@ -17,7 +17,7 @@ import java.util.UUID;
 /** Reads the builds on Building Gadgets' own templates and copy-paste gadgets, when that mod is there. */
 final class GadgetTemplates {
     private static final String MOD = "buildinggadgets2";
-    private static final @Nullable Reader READER = ModList.get().isLoaded(MOD) ? Reader.find() : null;
+    private static final @Nullable Reader READER = FabricLoader.getInstance().isModLoaded(MOD) ? Reader.find() : null;
 
     /** Building Gadgets has no API for this, so its methods are looked up by name. */
     private record Reader(MethodHandle hasCopy, MethodHandle id, MethodHandle data, MethodHandle copy, MethodHandle name) {

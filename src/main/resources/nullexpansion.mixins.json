@@ -6,7 +6,11 @@
   "mixins": [
     "AbstractContainerMenuMixin",
     "AnvilMenuMixin",
+    "DeepNullDockBlockEntityMixin",
     "EnchantmentMenuMixin",
+    "EntityMixin",
+    "ExperienceOrbMixin",
+    "FuelValuesMixin",
     "GrowingPlantBlockAccessor",
     "InventoryMixin",
     "ItemStackMixin",
@@ -16,7 +20,11 @@
   ],
   "client": [
     "EnchantmentScreenMixin",
-    "MinecraftMixin"
+    "EntityRendererMixin",
+    "GameRendererMixin",
+    "GuiGraphicsAccessor",
+    "MinecraftMixin",
+    "MouseHandlerMixin"
   ],
   "injectors": {
     "defaultRequire": 1

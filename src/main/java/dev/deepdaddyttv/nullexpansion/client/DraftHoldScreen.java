@@ -5,11 +5,12 @@ import dev.deepdaddyttv.deepnullreforged.client.DeepNullCountFormatter;
 import dev.deepdaddyttv.nullexpansion.draft.BuildRef;
 import dev.deepdaddyttv.nullexpansion.draft.DraftLink;
 import dev.deepdaddyttv.nullexpansion.draft.DraftNullItem;
-import net.minecraft.client.Minecraft;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.Vec3i;
 import net.minecraft.network.chat.CommonComponents;
@@ -234,7 +235,7 @@ class DraftHoldScreen extends Screen {
     /** Also catches the key when it was let go of before this screen was open. */
     @Override
     public void tick() {
-        InputConstants.Key key = DraftNullClient.MENU_KEY.getKey();
+        InputConstants.Key key = KeyMappingHelper.getBoundKeyOf(DraftNullClient.MENU_KEY);
         long window = minecraft.getWindow().handle();
         boolean down = key.getType() == InputConstants.Type.MOUSE ? GLFW.glfwGetMouseButton(window, key.getValue()) == GLFW.GLFW_PRESS
                 : key.getType() != InputConstants.Type.KEYSYM || GLFW.glfwGetKey(window, key.getValue()) == GLFW.GLFW_PRESS;

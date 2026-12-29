@@ -34,7 +34,7 @@ public final class Builds extends SavedData {
     }
 
     private static SavedDataType<Builds> type(UUID id) {
-        return new SavedDataType<>(NullExpansion.id("builds/" + id), () -> new Builds(new byte[0]), CODEC);
+        return new SavedDataType<>(NullExpansion.id("builds/" + id), () -> new Builds(new byte[0]), CODEC, null);
     }
 
     /** Saves a build, unless the world has it already. */

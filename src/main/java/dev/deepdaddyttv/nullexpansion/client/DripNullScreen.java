@@ -12,16 +12,15 @@ import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.RemotePlayer;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.TriState;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.client.event.RenderNameTagEvent;
-import net.neoforged.neoforge.client.network.ClientPacketDistributor;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -212,10 +211,8 @@ public class DripNullScreen extends NullScreen<DripMenu> {
     }
 
     /** The figure stands in for the player, so it needs no name above it; the world would show one for any other player nearby. */
-    static void onNameTag(RenderNameTagEvent.CanRender event) {
-        if (Minecraft.getInstance().screen instanceof DripNullScreen screen && event.getEntity() == screen.doll) {
-            event.setCanRender(TriState.FALSE);
-        }
+    public static boolean isFigure(Entity entity) {
+        return Minecraft.getInstance().screen instanceof DripNullScreen screen && entity == screen.doll;
     }
 
     private void drawFigure(GuiGraphicsExtractor graphics, Box box, int mouseX, int mouseY) {
@@ -393,7 +390,7 @@ public class DripNullScreen extends NullScreen<DripMenu> {
         String name = nameBox.getValue().strip();
         if (namedLoadout >= 0 && !name.equals(menu.name(namedLoadout))) {
             menu.rename(namedLoadout, name);
-            ClientPacketDistributor.sendToServer(new ModPayloads.RenameLoadout(menu.containerId, namedLoadout, name));
+            ClientPlayNetworking.send(new ModPayloads.RenameLoadout(menu.containerId, namedLoadout, name));
         }
         nameBox.setFocused(false);
         setFocused(null);

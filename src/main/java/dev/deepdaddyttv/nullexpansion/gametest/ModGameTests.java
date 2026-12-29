@@ -1,18 +1,20 @@
 package dev.deepdaddyttv.nullexpansion.gametest;
 
+import dev.deepdaddyttv.nullexpansion.compat.DeferredRegister;
 import dev.deepdaddyttv.nullexpansion.NullExpansion;
+import net.fabricmc.fabric.api.event.registry.DynamicRegistrySetupCallback;
+import net.fabricmc.fabric.api.event.registry.DynamicRegistryView;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.core.Registry;
 import net.minecraft.gametest.framework.FunctionGameTestInstance;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.gametest.framework.GameTestInstance;
 import net.minecraft.gametest.framework.TestData;
 import net.minecraft.gametest.framework.TestEnvironmentDefinition;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.block.Rotation;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.event.RegisterGameTestsEvent;
-import net.neoforged.neoforge.registries.DeferredRegister;
 
 import java.util.ArrayList;
 import java.util.function.Consumer;
@@ -201,12 +203,12 @@ public final class ModGameTests {
     private ModGameTests() {
     }
 
-    public static void register(IEventBus modEventBus) {
-        TEST_FUNCTIONS.register(modEventBus);
-        DiyNullGameTests.registerItem(modEventBus);
-        DexNullGameTests.registerMob(modEventBus);
-        UpgradeGameTests.register(modEventBus);
-        modEventBus.addListener(ModGameTests::registerGameTests);
+    public static void register() {
+        TEST_FUNCTIONS.register();
+        DiyNullGameTests.register();
+        DexNullGameTests.register();
+        UpgradeGameTests.register();
+        DynamicRegistrySetupCallback.EVENT.register(ModGameTests::registerGameTests);
     }
 
     private static void test(String path, Consumer<GameTestHelper> body) {
@@ -214,15 +216,18 @@ public final class ModGameTests {
         TESTS.add(NullExpansion.id(path));
     }
 
-    private static void registerGameTests(RegisterGameTestsEvent event) {
-        Holder<TestEnvironmentDefinition<?>> environment = event.registerEnvironment(
-                NullExpansion.id("default"), new TestEnvironmentDefinition.AllOf());
+    private static void registerGameTests(DynamicRegistryView registries) {
+        Registry<TestEnvironmentDefinition<?>> environments = registries.getOptional(Registries.TEST_ENVIRONMENT).orElse(null);
+        Registry<GameTestInstance> tests = registries.getOptional(Registries.TEST_INSTANCE).orElse(null);
+        if (environments == null || tests == null) {
+            return;
+        }
+        Holder<TestEnvironmentDefinition<?>> environment = Registry.registerForHolder(environments, NullExpansion.id("default"), new TestEnvironmentDefinition.AllOf());
         for (Identifier id : TESTS) {
             boolean room = id.getPath().startsWith("dex_null/") || id.getPath().startsWith("diy_null/") || id.getPath().startsWith("upgrades/");
             TestData<Holder<TestEnvironmentDefinition<?>>> data = new TestData<>(
                     environment, room ? ROOM_STRUCTURE : EMPTY_STRUCTURE, MAX_TICKS, 0, true, Rotation.NONE, false, 1, 1, false, room ? ROOM_PADDING : 0);
-            event.registerTest(id, testData ->
-                    new FunctionGameTestInstance(ResourceKey.create(Registries.TEST_FUNCTION, id), testData), data);
+            Registry.register(tests, id, new FunctionGameTestInstance(ResourceKey.create(Registries.TEST_FUNCTION, id), data));
         }
     }
 }

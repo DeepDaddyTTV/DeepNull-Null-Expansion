@@ -29,7 +29,6 @@ import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
@@ -41,7 +40,7 @@ import java.util.Locale;
 import java.util.Optional;
 
 /** Draws the build a DraftNull is about to place: see-through, with a box around it, arrows for its axes, and red where something is in the way. */
-final class DraftPreview {
+public final class DraftPreview {
     private static final int FOLLOWING_COLOR = 0xE6FFFFFF;
     private static final int ANCHORED_COLOR = 0xFF78F05A;
     private static final int BLOCKED_FILL = 0x96FF3232;
@@ -61,7 +60,6 @@ final class DraftPreview {
     private static final RenderPipeline ARROWS = RenderPipeline.builder(RenderPipelines.DEBUG_FILLED_SNIPPET)
             .withLocation(NullExpansion.id("pipeline/draft_arrows")).withCull(false)
             .withDepthStencilState(new DepthStencilState(CompareOp.ALWAYS_PASS, false)).build();
-    static final List<RenderPipeline> PIPELINES = List.of(GHOST_DEPTH, GHOST_COLOR, ARROWS);
 
     private static final RenderType LINE_TYPE = RenderType.create("nullexpansion_draft_lines",
             RenderSetup.builder(RenderPipelines.LINES).setLayeringTransform(LayeringTransform.VIEW_OFFSET_Z_LAYERING).createRenderSetup());
@@ -81,18 +79,17 @@ final class DraftPreview {
     private DraftPreview() {
     }
 
-    static void draw(RenderLevelStageEvent.AfterLevel event) {
+    public static void draw(CameraRenderState camera) {
         Minecraft minecraft = Minecraft.getInstance();
         DraftLink link = DraftNullClient.placing();
         BlockPos corner = link == null || minecraft.level == null ? null : DraftNullItem.corner(minecraft.player, link);
         if (corner == null) {
             return;
         }
-        CameraRenderState camera = event.getLevelRenderState().cameraRenderState;
         Vec3 eye = camera.pos;
         Vec3i size = link.size();
         BuildMesh mesh = BuildMesh.get(link.placing().orElseThrow().id(), link.rotation(), link.mirrored());
-        RenderSystem.getModelViewStack().pushMatrix().mul(event.getModelViewMatrix());
+        RenderSystem.getModelViewStack().pushMatrix().mul(camera.viewRotationMatrix);
         try {
             if (mesh != null) {
                 // A little nearer, so that it covers blocks that are already where they should be.

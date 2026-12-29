@@ -23,8 +23,8 @@ import net.minecraft.world.effect.MobEffectUtil;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.client.network.ClientPacketDistributor;
-import net.neoforged.neoforge.transfer.item.ItemResource;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -101,9 +101,9 @@ public class DrinkNullScreen extends SplitScreen<DrinkMenu> {
             return menu.views();
         }
         List<ShelfView> all = new ArrayList<>(menu.views());
-        Set<ItemResource> stored = all.stream().map(view -> ItemResource.of(view.item())).collect(Collectors.toSet());
+        Set<ItemVariant> stored = all.stream().map(view -> ItemVariant.of(view.item())).collect(Collectors.toSet());
         int id = -2;
-        for (ItemResource potion : Brewing.brewable(minecraft.level.potionBrewing())) {
+        for (ItemVariant potion : Brewing.brewable(minecraft.level.potionBrewing())) {
             if (!stored.contains(potion)) {
                 all.add(new ShelfView(id, potion.toStack(1), 0, 0));
             }
@@ -148,7 +148,7 @@ public class DrinkNullScreen extends SplitScreen<DrinkMenu> {
     // ---- Auto-Brew ----
 
     private void ask(boolean confirmed) {
-        ClientPacketDistributor.sendToServer(new ModPayloads.AskBrew(menu.containerId, asked, amount, confirmed));
+        ClientPlayNetworking.send(new ModPayloads.AskBrew(menu.containerId, asked, amount, confirmed));
     }
 
     private void openBrew(ItemStack potion) {
@@ -392,7 +392,7 @@ public class DrinkNullScreen extends SplitScreen<DrinkMenu> {
     }
 
     private boolean canBrew(@Nullable ShelfView selected) {
-        return selected != null && minecraft.level != null && Brewing.brewable(minecraft.level.potionBrewing()).contains(ItemResource.of(selected.item()));
+        return selected != null && minecraft.level != null && Brewing.brewable(minecraft.level.potionBrewing()).contains(ItemVariant.of(selected.item()));
     }
 
     private static PotionContents contents(ItemStack potion) {

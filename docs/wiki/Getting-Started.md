@@ -2,7 +2,7 @@
 
 ## What You Need
 
-- Minecraft 26.1 with NeoForge
+- Minecraft 26.1 with Fabric Loader and Fabric API
 - [DeepNull Reforged](https://deepdaddyttv.github.io/DeepNull-Reforged/) 5.0.0 or newer
 
 DeepNull Reforged 5.0.0 isn't released yet either. Until it is, you can build both mods from source, as the [README](https://github.com/DeepDaddyTTV/DeepNull-Null-Expansion#building) explains.

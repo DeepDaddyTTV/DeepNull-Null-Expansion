@@ -36,19 +36,18 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.JukeboxSong;
-import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+import dev.deepdaddyttv.nullexpansion.compat.PayloadRegistrar;
 
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-/** The mod's messages. Handlers run on the main thread, NeoForge's default. */
+/** The mod's messages. Handlers run on the main thread. */
 public final class ModPayloads {
     private ModPayloads() {
     }
 
-    public static void register(RegisterPayloadHandlersEvent event) {
-        var registrar = event.registrar("1");
+    public static void register(PayloadRegistrar registrar) {
         registrar.playToServer(CycleSelection.TYPE, CycleSelection.STREAM_CODEC, (payload, context) -> {
             if (context.player() instanceof ServerPlayer player && !player.isSpectator()) {
                 if (player.getMainHandItem().getItem() instanceof DraftNullItem) {

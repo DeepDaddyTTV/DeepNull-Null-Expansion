@@ -3,6 +3,7 @@ package dev.deepdaddyttv.nullexpansion.gametest;
 import com.mojang.authlib.GameProfile;
 import com.mojang.serialization.JsonOps;
 import dev.deepdaddyttv.deepnullreforged.block.entity.DeepNullDockBlockEntity;
+import dev.deepdaddyttv.deepnullreforged.compat.fluids.FluidStack;
 import dev.deepdaddyttv.deepnullreforged.controller.NullControllerBlockEntity;
 import dev.deepdaddyttv.deepnullreforged.inventory.DeepNullInventory;
 import dev.deepdaddyttv.deepnullreforged.inventory.DeepNullTier;
@@ -12,19 +13,24 @@ import dev.deepdaddyttv.nullexpansion.dex.DexMenu;
 import dev.deepdaddyttv.nullexpansion.dex.DexNullItem;
 import dev.deepdaddyttv.nullexpansion.dex.DexVault;
 import dev.deepdaddyttv.nullexpansion.dex.DexVaults;
+import dev.deepdaddyttv.nullexpansion.dex.Milk;
 import dev.deepdaddyttv.nullexpansion.dex.StoredMob;
 import dev.deepdaddyttv.nullexpansion.menu.NullMenu;
 import dev.deepdaddyttv.nullexpansion.menu.UpgradeMenu;
 import dev.deepdaddyttv.nullexpansion.registry.ModComponents;
 import dev.deepdaddyttv.nullexpansion.registry.ModItems;
 import dev.deepdaddyttv.nullexpansion.upgrade.NullUpgrade;
+import net.fabricmc.fabric.api.entity.FakePlayer;
+import net.fabricmc.fabric.api.event.player.UseBlockCallback;
+import net.fabricmc.fabric.api.event.player.UseEntityCallback;
+import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.core.Registry;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
@@ -51,19 +57,8 @@ import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.phys.BlockHitResult;
-import net.minecraft.world.phys.Vec3;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.common.NeoForgeMod;
-import net.neoforged.neoforge.common.util.FakePlayer;
-import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
-import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
-import net.neoforged.neoforge.event.level.BlockEvent;
-import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.registries.RegisterEvent;
-import net.neoforged.neoforge.server.loading.ServerModLoader;
 
-import java.util.function.Consumer;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.OptionalInt;
 import java.util.UUID;
@@ -83,7 +78,7 @@ final class DexNullGameTests {
         ServerPlayer player = new FakePlayer(helper.getLevel(), new GameProfile(UUID.randomUUID(), "DexTest")) {
             /** A fake player normally ignores this; these tests click in the opened menu. */
             @Override
-            public OptionalInt openMenu(MenuProvider provider, Consumer<RegistryFriendlyByteBuf> extraData) {
+            public OptionalInt openMenu(MenuProvider provider) {
                 containerMenu = provider.createMenu(1, getInventory(), this);
                 return OptionalInt.of(1);
             }
@@ -126,7 +121,7 @@ final class DexNullGameTests {
     }
 
     private static void click(ServerPlayer player, Mob mob) {
-        player.interactOn(mob, InteractionHand.MAIN_HAND, Vec3.ZERO);
+        SharedGameTests.click(player, mob);
     }
 
     /** Right-clicks the top of a floor block. */
@@ -170,7 +165,7 @@ final class DexNullGameTests {
     }
 
     private static int milk(DeepNullInventory inventory) {
-        return fluid(inventory, NeoForgeMod.MILK.get());
+        return fluid(inventory, Milk.FLUID);
     }
 
     private static int fluid(DeepNullInventory inventory, Fluid fluid) {
@@ -403,7 +398,11 @@ final class DexNullGameTests {
         helper.succeed();
     }
 
-    /** Claims mods stop these two events. */
+    /** Fabric can't take listeners away again, so the claims tests turn these on and off. */
+    private static final List<UseEntityCallback> MOB_CLAIMS = new ArrayList<>();
+    private static final List<BlockPos> LAND_CLAIMS = new ArrayList<>();
+
+    /** Claims mods stop these two clicks. */
     static void claimsKeepTheirMobs(GameTestHelper helper) {
         ServerPlayer player = player(helper);
         ItemStack stack = worker(helper, NullUpgrade.NET, "cow", 1);
@@ -411,33 +410,33 @@ final class DexNullGameTests {
         ItemStack bait = bait(player, 2);
         Mob cow = spawn(helper, EntityType.COW);
         BlockPos claimed = helper.absolutePos(MOB);
-        Consumer<PlayerInteractEvent.EntityInteract> guard = event -> {
-            if (event.getTarget() == cow) {
-                helper.assertTrue(event.getEntity().getUUID().equals(player.getUUID()) && event.getItemStack().is(ModItems.BAIT.get()), "It asks for the player with Bait");
-                event.setCanceled(true);
+        UseEntityCallback guard = (user, level, hand, target, hit) -> {
+            if (target != cow) {
+                return InteractionResult.PASS;
             }
+            helper.assertTrue(user.getUUID().equals(player.getUUID()) && user.getItemInHand(hand).is(ModItems.BAIT.get()), "It asks for the player with Bait");
+            return InteractionResult.FAIL;
         };
-        Consumer<BlockEvent.EntityPlaceEvent> land = event -> event.setCanceled(event.isCanceled() || event.getPos().equals(claimed));
-        NeoForge.EVENT_BUS.addListener(PlayerInteractEvent.EntityInteract.class, guard);
-        NeoForge.EVENT_BUS.addListener(BlockEvent.EntityPlaceEvent.class, land);
+        MOB_CLAIMS.add(guard);
+        LAND_CLAIMS.add(claimed);
         try {
             run(helper, player, stack, NullUpgrade.NET);
             helper.assertTrue(cow.isAlive() && bait.getCount() == 2 && count(vault(helper, stack)) == 1, "A claimed mob stays, and so does the Bait");
             clickFloor(helper, player, MOB);
             helper.assertTrue(count(vault(helper, stack)) == 1 && helper.getLevel().getBlockState(claimed).isAir(), "No mob is let out in a claim");
         } finally {
-            NeoForge.EVENT_BUS.unregister(guard);
-            NeoForge.EVENT_BUS.unregister(land);
+            MOB_CLAIMS.remove(guard);
+            LAND_CLAIMS.remove(claimed);
         }
         // Some only look at mobs, since no block is placed.
-        Consumer<PlayerInteractEvent.EntityInteract> mobsOnly = event -> event.setCanceled(event.isCanceled() || event.getTarget().blockPosition().equals(claimed));
+        UseEntityCallback mobsOnly = (user, level, hand, target, hit) -> target.blockPosition().equals(claimed) ? InteractionResult.FAIL : InteractionResult.PASS;
         cow.setPos(cow.position().add(2.0D, 0.0D, 0.0D));
-        NeoForge.EVENT_BUS.addListener(PlayerInteractEvent.EntityInteract.class, mobsOnly);
+        MOB_CLAIMS.add(mobsOnly);
         try {
             clickFloor(helper, player, MOB);
             helper.assertTrue(count(vault(helper, stack)) == 1, "Not when the claim only protects mobs either");
         } finally {
-            NeoForge.EVENT_BUS.unregister(mobsOnly);
+            MOB_CLAIMS.remove(mobsOnly);
         }
         run(helper, player, stack, NullUpgrade.NET);
         helper.assertTrue(cow.isRemoved() && bait.getCount() == 1 && count(vault(helper, stack)) == 2, "Without the claim it is caught");
@@ -515,19 +514,14 @@ final class DexNullGameTests {
         helper.succeed();
     }
 
-    @SuppressWarnings("unchecked")
-    static void registerMob(IEventBus modEventBus) {
-        modEventBus.addListener((RegisterEvent event) -> {
-            if (ServerModLoader.isGameTestServer()) {
-                event.register(Registries.ENTITY_TYPE, FLUID_COW, () -> EntityType.Builder.<Cow>of(FluidCow::new, MobCategory.CREATURE)
-                        .noLootTable().build(ResourceKey.create(Registries.ENTITY_TYPE, FLUID_COW)));
-            }
-        });
-        modEventBus.addListener((EntityAttributeCreationEvent event) -> {
-            if (ServerModLoader.isGameTestServer()) {
-                event.put((EntityType<Cow>) BuiltInRegistries.ENTITY_TYPE.getValue(FLUID_COW), Cow.createAttributes().build());
-            }
-        });
+    static void register() {
+        ResourceKey<EntityType<?>> key = ResourceKey.create(Registries.ENTITY_TYPE, FLUID_COW);
+        EntityType<Cow> cow = Registry.register(BuiltInRegistries.ENTITY_TYPE, key, EntityType.Builder.<Cow>of(FluidCow::new, MobCategory.CREATURE)
+                .noLootTable().build(key));
+        FabricDefaultAttributeRegistry.register(cow, Cow.createAttributes());
+        UseEntityCallback.EVENT.register((user, level, hand, target, hit) -> MOB_CLAIMS.stream().map(claim -> claim.interact(user, level, hand, target, hit))
+                .filter(result -> result != InteractionResult.PASS).findFirst().orElse(InteractionResult.PASS));
+        UseBlockCallback.EVENT.register((user, level, hand, hit) -> LAND_CLAIMS.contains(hit.getBlockPos()) ? InteractionResult.FAIL : InteractionResult.PASS);
     }
 
     /** Fills a bucket with lava, like the cows of fluid cow mods. */

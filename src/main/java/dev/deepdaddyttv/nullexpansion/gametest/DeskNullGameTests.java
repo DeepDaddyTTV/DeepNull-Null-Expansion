@@ -11,6 +11,10 @@ import dev.deepdaddyttv.nullexpansion.shelf.ShelfMenu;
 import dev.deepdaddyttv.nullexpansion.shelf.ShelfNullItem;
 import dev.deepdaddyttv.nullexpansion.shelf.ShelfVault;
 import dev.deepdaddyttv.nullexpansion.shelf.ShelfVaults;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
+import net.fabricmc.fabric.api.transfer.v1.storage.SlottedStorage;
+import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
@@ -20,17 +24,14 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.inventory.ContainerInput;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.EnchantmentInstance;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
-import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.transfer.item.ItemResource;
-import net.neoforged.neoforge.transfer.transaction.Transaction;
 
 final class DeskNullGameTests {
     private DeskNullGameTests() {
@@ -49,7 +50,7 @@ final class DeskNullGameTests {
     }
 
     private static int count(GameTestHelper helper, ShelfVault vault, ResourceKey<Enchantment> key) {
-        return vault.shelf().count(ItemResource.of(book(helper, key, 1)));
+        return vault.shelf().count(ItemVariant.of(book(helper, key, 1)));
     }
 
     private static ShelfVault vault(GameTestHelper helper, ItemStack stack) {
@@ -68,7 +69,7 @@ final class DeskNullGameTests {
     }
 
     private static void click(GameTestHelper helper, DeskMenu menu, ShelfVault vault, ResourceKey<Enchantment> key, ShelfMenu.Click click) {
-        menu.click(vault.shelf().entry(ItemResource.of(book(helper, key, 1))).id(), click);
+        menu.click(vault.shelf().entry(ItemVariant.of(book(helper, key, 1))).id(), click);
         menu.broadcastChanges();
     }
 
@@ -84,7 +85,7 @@ final class DeskNullGameTests {
         for (int i = 0; i < 3; i++) {
             menu.quickMoveStack(player, i);
         }
-        ItemResource kind = ItemResource.of(book(helper, Enchantments.SHARPNESS, 3));
+        ItemVariant kind = ItemVariant.of(book(helper, Enchantments.SHARPNESS, 3));
         helper.assertTrue(vault.shelf().count(kind) == 2 && vault.shelf().kinds() == 1, "Equal books share a row and stay what they are");
         helper.assertValueEqual(player.getInventory().countItem(Items.BOOK), 3, "Plain books stay out");
         menu.click(vault.shelf().entry(kind).id(), ShelfMenu.Click.QUICK_MOVE);
@@ -244,17 +245,17 @@ final class DeskNullGameTests {
         helper.setBlock(pos, ModBlocks.DEEP_NULL_DOCK.get());
         var dock = (DeepNullDockBlockEntity) helper.getLevel().getBlockEntity(helper.absolutePos(pos));
         dock.setStoredDeepNull(desk(DeepNullTier.DIAMOND));
-        var pipe = helper.getLevel().getCapability(Capabilities.Item.BLOCK, helper.absolutePos(pos), Direction.UP);
-        ItemResource sharp = ItemResource.of(book(helper, Enchantments.SHARPNESS, 2));
-        try (Transaction transaction = Transaction.openRoot()) {
+        var pipe = (SlottedStorage<ItemVariant>) ItemStorage.SIDED.find(helper.getLevel(), helper.absolutePos(pos), Direction.UP);
+        ItemVariant sharp = ItemVariant.of(book(helper, Enchantments.SHARPNESS, 2));
+        try (Transaction transaction = Transaction.openOuter()) {
             pipe.insert(sharp, 1, transaction);
         }
         helper.assertValueEqual(count(helper, vault(helper, dock.getStoredDeepNull()), Enchantments.SHARPNESS), 0, "A cancelled transfer leaves nothing");
-        try (Transaction transaction = Transaction.openRoot()) {
-            helper.assertValueEqual(pipe.insert(sharp, 1, transaction), 1, "Enchanted books go in");
-            helper.assertValueEqual(pipe.insert(ItemResource.of(Items.BOOK), 2000, transaction), 1023, "Plain books up to the limit");
-            helper.assertValueEqual(pipe.insert(sharp, 1, transaction), 0, "No room left for another plain book");
-            helper.assertValueEqual(pipe.extract(ItemResource.of(Items.BOOK), 5, transaction), 0, "Nothing comes out");
+        try (Transaction transaction = Transaction.openOuter()) {
+            helper.assertValueEqual(pipe.insert(sharp, 1, transaction), 1L, "Enchanted books go in");
+            helper.assertValueEqual(pipe.insert(ItemVariant.of(Items.BOOK), 2000, transaction), 1023L, "Plain books up to the limit");
+            helper.assertValueEqual(pipe.insert(sharp, 1, transaction), 0L, "No room left for another plain book");
+            helper.assertValueEqual(pipe.extract(ItemVariant.of(Items.BOOK), 5, transaction), 0L, "Nothing comes out");
             transaction.commit();
         }
         helper.assertValueEqual(count(helper, vault(helper, dock.getStoredDeepNull()), Enchantments.SHARPNESS), 2, "It is stored");

@@ -4,7 +4,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.deepdaddyttv.nullexpansion.shelf.Shelf;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.transfer.item.ItemResource;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -21,7 +21,7 @@ public final class Desk {
     private int plainBooks;
     private ItemStack finished;
     /** Not saved: the choices are gone when the world closes. */
-    private final Map<ItemResource, Integer> chosen = new LinkedHashMap<>();
+    private final Map<ItemVariant, Integer> chosen = new LinkedHashMap<>();
 
     public Desk(int plainBooks, ItemStack finished) {
         this.plainBooks = Math.max(0, plainBooks);
@@ -45,7 +45,7 @@ public final class Desk {
     }
 
     /** The enchantments and levels for the next book, in the order they were picked. */
-    Map<ItemResource, Integer> chosen() {
+    Map<ItemVariant, Integer> chosen() {
         return chosen;
     }
 

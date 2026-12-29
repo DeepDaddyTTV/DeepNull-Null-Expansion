@@ -6,7 +6,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.EntityType;
-import net.neoforged.neoforge.fluids.FluidStack;
+import dev.deepdaddyttv.deepnullreforged.compat.fluids.FluidStack;
 import org.jetbrains.annotations.Nullable;
 
 /** One kind of mob in a DexNull and how many of it are stored. The kind never changes, only the count. */

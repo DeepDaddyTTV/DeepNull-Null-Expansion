@@ -5,7 +5,7 @@ import dev.deepdaddyttv.nullexpansion.NullExpansion;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
-import net.neoforged.neoforge.server.ServerLifecycleHooks;
+import dev.deepdaddyttv.deepnullreforged.compat.server.ServerLifecycleHooks;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.HashMap;
@@ -17,7 +17,8 @@ final class DrainPools extends SavedData {
     private static final SavedDataType<DrainPools> TYPE = new SavedDataType<>(
             NullExpansion.id("drain_pools"),
             () -> new DrainPools(Map.of()),
-            Codec.unboundedMap(UUIDUtil.STRING_CODEC, Codec.LONG).fieldOf("pools").codec().xmap(DrainPools::new, data -> Map.copyOf(data.pools))
+            Codec.unboundedMap(UUIDUtil.STRING_CODEC, Codec.LONG).fieldOf("pools").codec().xmap(DrainPools::new, data -> Map.copyOf(data.pools)),
+            null
     );
 
     private final Map<UUID, Long> pools;

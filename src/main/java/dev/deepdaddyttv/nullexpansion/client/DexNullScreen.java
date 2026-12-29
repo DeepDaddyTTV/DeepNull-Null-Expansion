@@ -6,11 +6,13 @@ import dev.deepdaddyttv.nullexpansion.dex.Mobs;
 import dev.deepdaddyttv.nullexpansion.dex.MobView;
 import dev.deepdaddyttv.nullexpansion.network.ModPayloads;
 import dev.deepdaddyttv.nullexpansion.upgrade.NullUpgrade;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
@@ -20,9 +22,11 @@ import net.minecraft.world.entity.animal.equine.AbstractHorse;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.Pose;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import org.jetbrains.annotations.Nullable;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -314,8 +318,25 @@ public class DexNullScreen extends NullScreen<DexMenu> {
         // Their heads reach above their hitbox.
         float fill = mob instanceof AbstractHorse || mob instanceof Chicken ? 0.58F : 0.78F;
         float size = Math.min(box.height() * fill / mob.getBbHeight(), box.width() * 0.62F / mob.getBbWidth());
-        InventoryScreen.renderEntityInInventoryFollowsAngle(graphics, box.x(), box.y(), box.x() + box.width(), box.y() + box.height(),
-                Math.max(1, Math.round(size)), 0.03F, 1.6F, -0.5F, mob);
+        drawTurned(graphics, box, Math.max(1, Math.round(size)), mob);
+    }
+
+    /** As in the inventory, but always turned the same way instead of to the mouse. */
+    private void drawTurned(GuiGraphicsExtractor graphics, Box box, int size, LivingEntity mob) {
+        EntityRenderState state = minecraft.getEntityRenderDispatcher().getRenderer(mob).createRenderState(mob, 1.0F);
+        state.shadowPieces.clear();
+        state.outlineColor = 0;
+        if (state instanceof LivingEntityRenderState living) {
+            living.bodyRot = 180.0F + 32.0F;
+            living.yRot = 32.0F;
+            living.xRot = living.pose == Pose.FALL_FLYING ? 0.0F : 10.0F;
+            living.boundingBoxWidth /= living.scale;
+            living.boundingBoxHeight /= living.scale;
+            living.scale = 1.0F;
+        }
+        Quaternionf camera = new Quaternionf().rotateX(-10.0F * Mth.DEG_TO_RAD);
+        graphics.entity(state, size, new Vector3f(0.0F, state.boundingBoxHeight / 2.0F + 0.03F, 0.0F),
+                new Quaternionf().rotateZ(Mth.PI).mul(camera), camera, box.x(), box.y(), box.x() + box.width(), box.y() + box.height());
     }
 
     @Override
@@ -394,7 +415,7 @@ public class DexNullScreen extends NullScreen<DexMenu> {
         if (mob != null) {
             clickSound();
             menu.select(mob.id());
-            ClientPacketDistributor.sendToServer(new ModPayloads.PickMob(menu.containerId, mob.id(), false));
+            ClientPlayNetworking.send(new ModPayloads.PickMob(menu.containerId, mob.id(), false));
             return true;
         }
         if (release().contains(x, y) && menu.selected() != null) {
@@ -422,7 +443,7 @@ public class DexNullScreen extends NullScreen<DexMenu> {
                 if (now == 0 || wanted == 0) {
                     clickSound();
                 }
-                ClientPacketDistributor.sendToServer(new ModPayloads.SetMobAmount(menu.containerId, mob.id(), copies, wanted));
+                ClientPlayNetworking.send(new ModPayloads.SetMobAmount(menu.containerId, mob.id(), copies, wanted));
             }
             return true;
         }
@@ -436,7 +457,7 @@ public class DexNullScreen extends NullScreen<DexMenu> {
     }
 
     private void letOut(MobView mob) {
-        ClientPacketDistributor.sendToServer(new ModPayloads.PickMob(menu.containerId, mob.id(), true));
+        ClientPlayNetworking.send(new ModPayloads.PickMob(menu.containerId, mob.id(), true));
     }
 
     @Override

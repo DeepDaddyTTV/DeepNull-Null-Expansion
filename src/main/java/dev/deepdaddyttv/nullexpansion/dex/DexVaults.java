@@ -18,7 +18,8 @@ public final class DexVaults extends SavedData {
     public static final SavedDataType<DexVaults> TYPE = new SavedDataType<>(
             NullExpansion.id("dex_vaults"),
             () -> new DexVaults(List.of()),
-            DexVault.CODEC.listOf().fieldOf("vaults").codec().xmap(DexVaults::new, data -> List.copyOf(data.vaults.values()))
+            DexVault.CODEC.listOf().fieldOf("vaults").codec().xmap(DexVaults::new, data -> List.copyOf(data.vaults.values())),
+            null
     );
 
     private final Map<UUID, DexVault> vaults = new HashMap<>();

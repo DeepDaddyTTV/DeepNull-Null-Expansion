@@ -17,7 +17,7 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
-import net.neoforged.neoforge.client.network.ClientPacketDistributor;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -287,7 +287,7 @@ public class DraftSwapScreen extends DraftScreen {
         }
         if (canSwapNow() && swap().contains(x, y)) {
             clickSound();
-            ClientPacketDistributor.sendToServer(new ModPayloads.SwapBlocks(menu.containerId, menu.subject(), from, BuiltInRegistries.BLOCK.getKey(to)));
+            ClientPlayNetworking.send(new ModPayloads.SwapBlocks(menu.containerId, menu.subject(), from, BuiltInRegistries.BLOCK.getKey(to)));
             return true;
         }
         return false;

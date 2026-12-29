@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "id": "${mod_id}",
+  "version": "${mod_version}",
+  "name": "${mod_name}",
+  "description": "An add-on for DeepNull Reforged with more Nulls.",
+  "authors": [
+    "DeepDaddyTTV"
+  ],
+  "contact": {
+    "homepage": "https://deepdaddyttv.github.io/DeepNull-Null-Expansion/",
+    "issues": "https://github.com/DeepDaddyTTV/DeepNull-Null-Expansion/issues",
+    "sources": "https://github.com/DeepDaddyTTV/DeepNull-Null-Expansion"
+  },
+  "license": "${mod_license}",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "dev.deepdaddyttv.nullexpansion.NullExpansion"
+    ],
+    "client": [
+      "dev.deepdaddyttv.nullexpansion.client.NullExpansionClient"
+    ],
+    "jei_mod_plugin": [
+      "dev.deepdaddyttv.nullexpansion.client.JeiSupport"
+    ]
+  },
+  "mixins": [
+    "nullexpansion.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=${loader_version}",
+    "minecraft": "~${minecraft_version}",
+    "java": ">=${java_version}",
+    "fabric-api": "*",
+    "deepnullreforged": ">=${deepnull_version}"
+  }
+}

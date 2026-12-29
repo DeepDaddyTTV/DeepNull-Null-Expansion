@@ -14,24 +14,19 @@ import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Vec3i;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Rotation;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
-import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
-import net.neoforged.neoforge.client.event.RegisterPictureInPictureRenderersEvent;
-import net.neoforged.neoforge.client.event.RegisterRenderPipelinesEvent;
-import net.neoforged.neoforge.client.event.TextureAtlasStitchedEvent;
-import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
-import net.neoforged.neoforge.client.network.ClientPacketDistributor;
-import net.neoforged.neoforge.client.settings.IKeyConflictContext;
-import net.neoforged.neoforge.common.NeoForge;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
+import net.fabricmc.fabric.api.client.rendering.v1.InvalidateRenderStateCallback;
+import net.fabricmc.fabric.api.client.rendering.v1.PictureInPictureRendererRegistry;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -42,20 +37,8 @@ import java.util.UUID;
 final class DraftNullClient {
     private static final int COUNT_TICKS = 10;
 
-    /** Only listens with a DraftNull in the hand, so it gets along with whatever else uses the same key. */
-    private static final IKeyConflictContext HOLDING = new IKeyConflictContext() {
-        @Override
-        public boolean isActive() {
-            return Minecraft.getInstance().screen == null && held() != null;
-        }
-
-        @Override
-        public boolean conflicts(IKeyConflictContext other) {
-            return this == other;
-        }
-    };
-    private static final KeyMapping.Category CATEGORY = new KeyMapping.Category(NullExpansion.id("general"));
-    static final KeyMapping MENU_KEY = new KeyMapping("key.nullexpansion.draft_menu", HOLDING, InputConstants.Type.KEYSYM, InputConstants.KEY_G, CATEGORY);
+    private static final KeyMapping.Category CATEGORY = KeyMapping.Category.register(NullExpansion.id("general"));
+    static final KeyMapping MENU_KEY = new KeyMapping("key.nullexpansion.draft_menu", InputConstants.Type.KEYSYM, InputConstants.KEY_G, CATEGORY);
 
     // The previewed build the way it is turned, kept until another one is shown
     private static @Nullable UUID turnedId;
@@ -77,22 +60,13 @@ final class DraftNullClient {
     private DraftNullClient() {
     }
 
-    static void register(IEventBus modEventBus) {
-        modEventBus.addListener((RegisterKeyMappingsEvent event) -> {
-            event.registerCategory(CATEGORY);
-            event.register(MENU_KEY);
-        });
-        modEventBus.addListener((RegisterPictureInPictureRenderersEvent event) -> event.register(BuildPicture.class, BuildPicture.Renderer::new));
-        modEventBus.addListener((RegisterRenderPipelinesEvent event) -> DraftPreview.PIPELINES.forEach(event::registerPipeline));
-        modEventBus.addListener((RegisterGuiLayersEvent event) ->
-                event.registerAbove(VanillaGuiLayers.SELECTED_ITEM_NAME, NullExpansion.id("draft_preview"), DraftNullClient::drawTag));
-        modEventBus.addListener((TextureAtlasStitchedEvent event) -> {
-            if (event.getAtlas().location().equals(TextureAtlas.LOCATION_BLOCKS)) {
-                BuildMesh.clear();
-            }
-        });
-        NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> tick());
-        NeoForge.EVENT_BUS.addListener(DraftPreview::draw);
+    static void register() {
+        KeyMappingHelper.registerKeyMapping(MENU_KEY);
+        PictureInPictureRendererRegistry.register(context -> new BuildPicture.Renderer(context.bufferSource()));
+        HudElementRegistry.attachElementAfter(VanillaHudElements.HELD_ITEM_TOOLTIP, NullExpansion.id("draft_preview"), DraftNullClient::drawTag);
+        // Resource packs may have moved the block textures.
+        InvalidateRenderStateCallback.EVENT.register(BuildMesh::clear);
+        ClientTickEvents.END_CLIENT_TICK.register(minecraft -> tick());
     }
 
     static void clear() {
@@ -232,7 +206,7 @@ final class DraftNullClient {
     }
 
     static void act(DraftNullItem.Action action, int amount) {
-        ClientPacketDistributor.sendToServer(new ModPayloads.HandleDraft(action, amount));
+        ClientPlayNetworking.send(new ModPayloads.HandleDraft(action, amount));
     }
 
     // ---- the text above the hotbar ----

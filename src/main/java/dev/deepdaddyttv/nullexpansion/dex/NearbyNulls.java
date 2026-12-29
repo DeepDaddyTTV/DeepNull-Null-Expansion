@@ -11,11 +11,11 @@ import net.minecraft.core.Direction;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.transfer.item.ItemResource;
-import net.neoforged.neoforge.transfer.ResourceHandler;
-import net.neoforged.neoforge.transfer.transaction.Transaction;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
+import dev.deepdaddyttv.deepnullreforged.compat.fluids.FluidStack;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
+import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
+import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -189,18 +189,18 @@ public final class NearbyNulls {
         }
         for (Direction side : Direction.values()) {
             if (!left.isEmpty() && dock != null && dock.isAutoExportEnabled() && dock.getSideMode(side).pushes()) {
-                left = insertInto(dock.getLevel().getCapability(Capabilities.Item.BLOCK, dock.getBlockPos().relative(side), side.getOpposite()), left);
+                left = insertInto(ItemStorage.SIDED.find(dock.getLevel(), dock.getBlockPos().relative(side), side.getOpposite()), left);
             }
         }
         return left;
     }
 
-    private static ItemStack insertInto(@Nullable ResourceHandler<ItemResource> target, ItemStack stack) {
+    private static ItemStack insertInto(@Nullable Storage<ItemVariant> target, ItemStack stack) {
         if (target == null) {
             return stack;
         }
-        try (Transaction transaction = Transaction.openRoot()) {
-            int stored = target.insert(ItemResource.of(stack), stack.getCount(), transaction);
+        try (Transaction transaction = Transaction.openOuter()) {
+            int stored = (int) target.insert(ItemVariant.of(stack), stack.getCount(), transaction);
             transaction.commit();
             return stack.copyWithCount(stack.getCount() - stored);
         }

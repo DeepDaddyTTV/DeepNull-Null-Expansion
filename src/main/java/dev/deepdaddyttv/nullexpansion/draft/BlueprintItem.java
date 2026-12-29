@@ -35,7 +35,6 @@ public class BlueprintItem extends Item {
     }
 
     /** Runs before the block's own right-click, so that chests and doors can be corners as well. */
-    @Override
     public InteractionResult onItemUseFirst(ItemStack stack, UseOnContext context) {
         if (context.getPlayer() == null || context.isSecondaryUseActive() || stack.has(ModComponents.BLUEPRINT.get())) {
             return InteractionResult.PASS;

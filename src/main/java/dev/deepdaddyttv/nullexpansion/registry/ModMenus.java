@@ -13,42 +13,42 @@ import dev.deepdaddyttv.nullexpansion.menu.UpgradeMenu;
 import dev.deepdaddyttv.nullexpansion.NullExpansion;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.inventory.MenuType;
-import net.neoforged.neoforge.common.extensions.IMenuTypeExtension;
-import net.neoforged.neoforge.registries.DeferredHolder;
-import net.neoforged.neoforge.registries.DeferredRegister;
+import dev.deepdaddyttv.nullexpansion.menu.MenuOpening;
+import dev.deepdaddyttv.nullexpansion.compat.DeferredHolder;
+import dev.deepdaddyttv.nullexpansion.compat.DeferredRegister;
 
 public final class ModMenus {
     public static final DeferredRegister<MenuType<?>> MENUS = DeferredRegister.create(Registries.MENU, NullExpansion.MODID);
 
     public static final DeferredHolder<MenuType<?>, MenuType<DripMenu>> DRIP_NULL =
-            MENUS.register("drip_null", () -> IMenuTypeExtension.create(DripMenu::new));
+            MENUS.register("drip_null", () -> MenuOpening.type(DripMenu::new));
 
     public static final DeferredHolder<MenuType<?>, MenuType<DexMenu>> DEX_NULL =
-            MENUS.register("dex_null", () -> IMenuTypeExtension.create(DexMenu::new));
+            MENUS.register("dex_null", () -> MenuOpening.type(DexMenu::new));
 
     public static final DeferredHolder<MenuType<?>, MenuType<DiyMenu>> DIY_NULL =
-            MENUS.register("diy_null", () -> IMenuTypeExtension.create(DiyMenu::new));
+            MENUS.register("diy_null", () -> MenuOpening.type(DiyMenu::new));
 
     public static final DeferredHolder<MenuType<?>, MenuType<DepotMenu>> DEPOT_NULL =
-            MENUS.register("depot_null", () -> IMenuTypeExtension.create(DepotMenu::new));
+            MENUS.register("depot_null", () -> MenuOpening.type(DepotMenu::new));
 
     public static final DeferredHolder<MenuType<?>, MenuType<DrinkMenu>> DRINK_NULL =
-            MENUS.register("drink_null", () -> IMenuTypeExtension.create(DrinkMenu::new));
+            MENUS.register("drink_null", () -> MenuOpening.type(DrinkMenu::new));
 
     public static final DeferredHolder<MenuType<?>, MenuType<DeskMenu>> DESK_NULL =
-            MENUS.register("desk_null", () -> IMenuTypeExtension.create(DeskMenu::new));
+            MENUS.register("desk_null", () -> MenuOpening.type(DeskMenu::new));
 
     public static final DeferredHolder<MenuType<?>, MenuType<DrainMenu>> DRAIN_NULL =
-            MENUS.register("drain_null", () -> IMenuTypeExtension.create(DrainMenu::new));
+            MENUS.register("drain_null", () -> MenuOpening.type(DrainMenu::new));
 
     public static final DeferredHolder<MenuType<?>, MenuType<DiscMenu>> DISC_NULL =
-            MENUS.register("disc_null", () -> IMenuTypeExtension.create(DiscMenu::new));
+            MENUS.register("disc_null", () -> MenuOpening.type(DiscMenu::new));
 
     public static final DeferredHolder<MenuType<?>, MenuType<DraftMenu>> DRAFT_NULL =
-            MENUS.register("draft_null", () -> IMenuTypeExtension.create(DraftMenu::new));
+            MENUS.register("draft_null", () -> MenuOpening.type(DraftMenu::new));
 
     public static final DeferredHolder<MenuType<?>, MenuType<UpgradeMenu>> UPGRADES =
-            MENUS.register("upgrades", () -> IMenuTypeExtension.create(UpgradeMenu::new));
+            MENUS.register("upgrades", () -> MenuOpening.type(UpgradeMenu::new));
 
     private ModMenus() {
     }

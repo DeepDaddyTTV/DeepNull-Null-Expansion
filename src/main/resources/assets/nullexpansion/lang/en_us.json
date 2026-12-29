@@ -454,5 +454,6 @@
   "nullexpansion.drink.brew.status.done": "There are enough",
   "nullexpansion.drink.brew.status.undocked": "Brews in a dock",
   "nullexpansion.depot.allowed.tooltip": "Items here can be stored even if the DepotNull normally wouldn't take them.",
-  "nullexpansion.depot.blocked.tooltip": "Items here are never stored."
+  "nullexpansion.depot.blocked.tooltip": "Items here are never stored.",
+  "fluid.nullexpansion.milk": "Milk"
 }

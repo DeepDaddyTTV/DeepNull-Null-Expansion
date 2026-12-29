@@ -25,8 +25,8 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
-import net.neoforged.neoforge.transfer.item.ItemResource;
-import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
+import net.fabricmc.fabric.api.transfer.v1.storage.SlottedStorage;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.function.Consumer;
@@ -52,21 +52,21 @@ public abstract class ShelfNullItem extends Item implements DockableNull, Stylea
     }
 
     /** Whether this item belongs in the Null. Room is a separate question. */
-    public abstract boolean accepts(ShelfVault vault, ItemResource item);
+    public abstract boolean accepts(ShelfVault vault, ItemVariant item);
 
     /** Whether this item is destroyed instead of stored when it comes in through a dock. */
-    public boolean destroys(ShelfVault vault, ItemResource item) {
+    public boolean destroys(ShelfVault vault, ItemVariant item) {
         return false;
     }
 
     /** How many more of this item fit, whether or not it belongs here. */
-    public abstract int room(ShelfVault vault, ItemResource item);
+    public abstract int room(ShelfVault vault, ItemVariant item);
 
     public abstract void open(ServerPlayer player, NullPlace place);
 
     /** What a kind is called in messages and in this Null's tooltip. */
-    protected Component nameOf(ItemResource item) {
-        return item.getHoverName();
+    protected Component nameOf(ItemVariant item) {
+        return item.toStack().getHoverName();
     }
 
     protected ShelfLink link(ShelfVault vault) {
@@ -80,13 +80,13 @@ public abstract class ShelfNullItem extends Item implements DockableNull, Stylea
     }
 
     /** What pipes at a dock with this Null use. */
-    public @Nullable ResourceHandler<ItemResource> dockHandler(DeepNullDockBlockEntity dock, ServerLevel level, ItemStack docked, ShelfVault vault, @Nullable Direction side) {
+    public @Nullable SlottedStorage<ItemVariant> dockHandler(DeepNullDockBlockEntity dock, ServerLevel level, ItemStack docked, ShelfVault vault, @Nullable Direction side) {
         return new ShelfHandler(dock, level.getServer(), docked, vault, side);
     }
 
     /** Puts as much of a stack in as fits, and takes that off the stack. True when anything went in. */
     public boolean store(ShelfVault vault, ItemStack stack, int amount) {
-        ItemResource item = ItemResource.of(stack);
+        ItemVariant item = ItemVariant.of(stack);
         int stored = stack.isEmpty() || !accepts(vault, item) ? 0 : Math.min(Math.min(amount, stack.getCount()), room(vault, item));
         if (stored <= 0) {
             return false;
@@ -179,8 +179,8 @@ public abstract class ShelfNullItem extends Item implements DockableNull, Stylea
 
     /** The link's tooltip facts change while it is held; that should not replay the equip animation. */
     @Override
-    public boolean shouldCauseReequipAnimation(ItemStack oldStack, ItemStack newStack, boolean slotChanged) {
-        return slotChanged || !ItemStack.isSameItem(oldStack, newStack);
+    public boolean allowComponentsUpdateAnimation(Player player, InteractionHand hand, ItemStack oldStack, ItemStack newStack) {
+        return !ItemStack.isSameItem(oldStack, newStack);
     }
 
     /** The last lines of every tooltip: the ID with Advanced Tooltips, and how to open it. */

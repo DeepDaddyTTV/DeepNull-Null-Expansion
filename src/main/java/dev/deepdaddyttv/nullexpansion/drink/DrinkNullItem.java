@@ -29,7 +29,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemUseAnimation;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
-import net.neoforged.neoforge.transfer.item.ItemResource;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.function.Consumer;
@@ -53,12 +53,12 @@ public class DrinkNullItem extends ShelfNullItem {
     }
 
     @Override
-    public boolean accepts(ShelfVault vault, ItemResource item) {
+    public boolean accepts(ShelfVault vault, ItemVariant item) {
         return Potions.isPotion(item.toStack(1));
     }
 
     @Override
-    public int room(ShelfVault vault, ItemResource item) {
+    public int room(ShelfVault vault, ItemVariant item) {
         int stored = vault.shelf().count(item);
         return stored == 0 && vault.shelf().kinds() >= MAX_KINDS ? 0 : Math.max(0, NullExpansionConfig.DRINK_CAPACITY.of(tier()) - stored);
     }
@@ -142,7 +142,7 @@ public class DrinkNullItem extends ShelfNullItem {
         if (selected == null) {
             return;
         }
-        Component name = selected.item().getHoverName();
+        Component name = selected.item().toStack().getHoverName();
         if (Potions.isDrinkable(selected.item().toStack(1))) {
             Potions.drink(player, vault, selected);
         } else {
@@ -179,7 +179,7 @@ public class DrinkNullItem extends ShelfNullItem {
         if (wanted == null) {
             return;
         }
-        Component name = wanted.item().getHoverName();
+        Component name = wanted.item().toStack().getHoverName();
         player.getCooldowns().addCooldown(stack, Potions.DRINK_TICKS);
         Potions.drink(player, vault, wanted);
         ShelfVaults.save(level.getServer(), stack, vault);

@@ -27,7 +27,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
-import net.neoforged.neoforge.transfer.access.ItemAccess;
+import net.fabricmc.fabric.api.transfer.v1.context.ContainerItemContext;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.function.Consumer;
@@ -91,7 +91,7 @@ public class DrainNullItem extends Item implements DockableNull, StyleableNull, 
             return installDocked(player, held, dock);
         }
         if (player instanceof ServerPlayer) {
-            LiquidXp.empty(ItemAccess.forPlayerInteraction(player, hand), DrainTank.of(dock, null));
+            LiquidXp.empty(ContainerItemContext.forPlayerInteraction(player, hand), DrainTank.of(dock, null));
         }
         return InteractionResult.SUCCESS;
     }
@@ -221,8 +221,8 @@ public class DrainNullItem extends Item implements DockableNull, StyleableNull, 
 
     /** Its XP changes while it is held; that should not replay the equip animation. */
     @Override
-    public boolean shouldCauseReequipAnimation(ItemStack oldStack, ItemStack newStack, boolean slotChanged) {
-        return slotChanged || !ItemStack.isSameItem(oldStack, newStack);
+    public boolean allowComponentsUpdateAnimation(Player player, InteractionHand hand, ItemStack oldStack, ItemStack newStack) {
+        return !ItemStack.isSameItem(oldStack, newStack);
     }
 
     @Override

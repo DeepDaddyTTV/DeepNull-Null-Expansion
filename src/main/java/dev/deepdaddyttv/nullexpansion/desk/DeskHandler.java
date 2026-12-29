@@ -9,10 +9,9 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.neoforged.neoforge.transfer.ResourceHandler;
-import net.neoforged.neoforge.transfer.item.ItemResource;
-import net.neoforged.neoforge.transfer.transaction.SnapshotJournal;
-import net.neoforged.neoforge.transfer.transaction.TransactionContext;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
+import dev.deepdaddyttv.nullexpansion.shelf.SlotStorage;
+import net.fabricmc.fabric.api.transfer.v1.transaction.TransactionContext;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.HashMap;
@@ -23,11 +22,11 @@ import java.util.Map;
  * Nothing comes out this way, since making a book costs XP. An enchanted book also has to leave its plain book behind,
  * so without room for that it is refused.
  */
-final class DeskHandler extends SnapshotJournal<DeskHandler.State> implements ResourceHandler<ItemResource> {
+final class DeskHandler extends SlotStorage<ItemVariant, DeskHandler.State> {
     private static final int ENCHANTED = 0;
     private static final int PLAIN = 1;
 
-    record State(Map<ItemResource, Integer> enchantments, int plainBooks) {
+    record State(Map<ItemVariant, Integer> enchantments, int plainBooks) {
     }
 
     private final DeepNullDockBlockEntity dock;
@@ -51,34 +50,33 @@ final class DeskHandler extends SnapshotJournal<DeskHandler.State> implements Re
     }
 
     @Override
-    public int size() {
+    public int getSlotCount() {
         return valid() ? 2 : 0;
     }
 
     @Override
-    public ItemResource getResource(int index) {
-        return index == PLAIN && getAmountAsLong(index) > 0 ? ItemResource.of(Items.BOOK) : ItemResource.EMPTY;
+    protected ItemVariant resource(int index) {
+        return index == PLAIN && amount(index) > 0 ? ItemVariant.of(Items.BOOK) : ItemVariant.blank();
     }
 
     @Override
-    public long getAmountAsLong(int index) {
+    protected long amount(int index) {
         return index == PLAIN && valid() ? vault.desk().plainBooks() : 0L;
     }
 
     @Override
-    public long getCapacityAsLong(int index, ItemResource resource) {
-        return valid() && (resource.isEmpty() || isValid(index, resource)) ? item.capacity() : 0L;
+    protected long capacity(int index) {
+        return valid() ? item.capacity() : 0L;
+    }
+
+    private boolean isValid(int index, ItemVariant resource) {
+        return valid() && !resource.isBlank() && (index == ENCHANTED ? Books.isEnchantedBook(resource.toStack(1)) : Books.isPlainBook(resource.toStack(1)));
     }
 
     @Override
-    public boolean isValid(int index, ItemResource resource) {
-        return valid() && !resource.isEmpty() && (index == ENCHANTED ? Books.isEnchantedBook(resource.toStack(1)) : Books.isPlainBook(resource.toStack(1)));
-    }
-
-    @Override
-    public int insert(int index, ItemResource resource, int amount, TransactionContext transaction) {
+    protected long insert(int index, ItemVariant resource, long amount, TransactionContext transaction) {
         int room = item.capacity() - vault.desk().plainBooks();
-        int stored = isValid(index, resource) ? Math.min(amount, room) : 0;
+        int stored = isValid(index, resource) ? (int) Math.min(amount, room) : 0;
         if (stored <= 0) {
             return 0;
         }
@@ -88,19 +86,19 @@ final class DeskHandler extends SnapshotJournal<DeskHandler.State> implements Re
     }
 
     @Override
-    public int extract(int index, ItemResource resource, int amount, TransactionContext transaction) {
+    protected long extract(int index, ItemVariant resource, long amount, TransactionContext transaction) {
         return 0;
     }
 
     @Override
     protected State createSnapshot() {
-        Map<ItemResource, Integer> enchantments = new HashMap<>();
+        Map<ItemVariant, Integer> enchantments = new HashMap<>();
         vault.shelf().entries().forEach(entry -> enchantments.put(entry.item(), entry.count()));
         return new State(enchantments, vault.desk().plainBooks());
     }
 
     @Override
-    protected void revertToSnapshot(State before) {
+    protected void readSnapshot(State before) {
         for (Shelf.Entry entry : vault.shelf().entries()) {
             vault.shelf().remove(entry.item(), entry.count() - before.enchantments.getOrDefault(entry.item(), 0));
         }
@@ -108,7 +106,7 @@ final class DeskHandler extends SnapshotJournal<DeskHandler.State> implements Re
     }
 
     @Override
-    protected void onRootCommit(State before) {
+    protected void onFinalCommit() {
         if (ShelfVaults.save(server, docked, vault)) {
             dock.markStoredDeepNullChanged();
         }

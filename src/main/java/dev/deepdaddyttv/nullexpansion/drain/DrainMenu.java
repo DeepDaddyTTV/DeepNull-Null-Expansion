@@ -2,9 +2,11 @@ package dev.deepdaddyttv.nullexpansion.drain;
 
 import dev.deepdaddyttv.deepnullreforged.inventory.DeepNullTier;
 import dev.deepdaddyttv.deepnullreforged.menu.NullLayout;
+import dev.deepdaddyttv.nullexpansion.menu.MenuOpening;
 import dev.deepdaddyttv.nullexpansion.menu.NullMenu;
 import dev.deepdaddyttv.nullexpansion.menu.NullPlace;
 import dev.deepdaddyttv.nullexpansion.registry.ModMenus;
+import net.fabricmc.fabric.api.transfer.v1.context.ContainerItemContext;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
@@ -12,7 +14,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.DataSlot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.SimpleMenuProvider;
-import net.neoforged.neoforge.transfer.access.ItemAccess;
 import org.jetbrains.annotations.Nullable;
 
 
@@ -73,7 +74,7 @@ public class DrainMenu extends NullMenu {
         if (!(stack.getItem() instanceof DrainNullItem item)) {
             return;
         }
-        player.openMenu(new SimpleMenuProvider((containerId, inventory, ignored) ->
+        MenuOpening.open(player, new SimpleMenuProvider((containerId, inventory, ignored) ->
                 new DrainMenu(containerId, inventory, item.tier(), place.lockedSlot(), item.capacity(), place, NullLayout.LEGACY),
                 stack.getHoverName()), buffer -> {
             buffer.writeVarInt(item.tier().ordinalId());
@@ -111,7 +112,7 @@ public class DrainMenu extends NullMenu {
             change(drain.withSpend(!drain.spend()));
         } else if (button == BUTTON_FILL) {
             ItemStack stack = place.stack();
-            return LiquidXp.empty(ItemAccess.forPlayerCursor(user, this).oneByOne(), new DrainTank(stack, () -> place.stack() == stack, place::changed)) > 0;
+            return LiquidXp.empty(ContainerItemContext.ofPlayerCursor(user, this), new DrainTank(stack, () -> place.stack() == stack, place::changed)) > 0;
         } else if (button == BUTTON_REOPEN) {
             open(user, place);
         } else {

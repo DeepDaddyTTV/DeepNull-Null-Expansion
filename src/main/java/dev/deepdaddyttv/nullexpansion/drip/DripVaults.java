@@ -19,7 +19,8 @@ public final class DripVaults extends SavedData {
     public static final SavedDataType<DripVaults> TYPE = new SavedDataType<>(
             NullExpansion.id("drip_vaults"),
             () -> new DripVaults(List.of()),
-            DripVault.CODEC.listOf().fieldOf("vaults").codec().xmap(DripVaults::new, data -> List.copyOf(data.vaults.values()))
+            DripVault.CODEC.listOf().fieldOf("vaults").codec().xmap(DripVaults::new, data -> List.copyOf(data.vaults.values())),
+            null
     );
 
     private final Map<UUID, DripVault> vaults = new HashMap<>();

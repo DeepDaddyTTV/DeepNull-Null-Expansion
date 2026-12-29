@@ -12,7 +12,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.client.network.ClientPacketDistributor;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -232,14 +232,14 @@ abstract class ShelfScreen<T extends ShelfMenu> extends NullScreen<T> {
             } else if (view.count() == 0) {
                 lines.add(1, Component.translatable("nullexpansion.drink.brew.faded").withColor(0xAAAAAA));
             }
-            graphics.setTooltipForNextFrame(font, lines, view.item().getTooltipImage(), view.item(), mouseX, mouseY);
+            graphics.setTooltipForNextFrame(font, lines, view.item().getTooltipImage(), mouseX, mouseY);
         }
     }
 
     // ---- input ----
 
     protected void send(@Nullable ShelfView view, ShelfMenu.Click click) {
-        ClientPacketDistributor.sendToServer(new ModPayloads.ClickShelf(menu.containerId, view == null ? -1 : view.id(), click));
+        ClientPlayNetworking.send(new ModPayloads.ClickShelf(menu.containerId, view == null ? -1 : view.id(), click));
     }
 
     protected boolean press(int button) {

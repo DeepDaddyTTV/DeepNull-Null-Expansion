@@ -20,7 +20,7 @@ import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
-import net.neoforged.neoforge.transfer.item.ItemResource;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
 
 import java.util.function.Consumer;
 import java.util.List;
@@ -39,17 +39,17 @@ public class DepotNullItem extends ShelfNullItem {
     }
 
     @Override
-    public boolean accepts(ShelfVault vault, ItemResource item) {
+    public boolean accepts(ShelfVault vault, ItemVariant item) {
         return DepotRules.accepts(vault, item.toStack(1));
     }
 
     @Override
-    public boolean destroys(ShelfVault vault, ItemResource item) {
+    public boolean destroys(ShelfVault vault, ItemVariant item) {
         return DepotRules.destroys(vault, item.toStack(1));
     }
 
     @Override
-    public int room(ShelfVault vault, ItemResource item) {
+    public int room(ShelfVault vault, ItemVariant item) {
         return Math.max(0, NullExpansionConfig.DEPOT_CAPACITY.of(tier()) - vault.shelf().total());
     }
 

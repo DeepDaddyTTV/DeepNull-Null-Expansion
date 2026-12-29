@@ -27,7 +27,7 @@ Right-click with the DrainNull to open it. **Store** moves levels from you into 
 
 Both are tick boxes in the screen, and you can turn them off.
 
-An enchantment or repair costs what it would cost at the level it asks for. Having far more XP stored doesn't make it dearer. With Apothic Enchanting installed, its own table counts and spends the stored XP too, at the prices it sets.
+An enchantment or repair costs what it would cost at the level it asks for. Having far more XP stored doesn't make it dearer.
 
 ## Liquid XP
 

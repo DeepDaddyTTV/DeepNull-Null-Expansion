@@ -30,8 +30,8 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.function.Consumer;
@@ -70,16 +70,15 @@ public class DexNullItem extends Item implements DockableNull, StyleableNull, Up
      * Right-clicking a mob catches it. This comes before the mob's own reaction, so a villager is caught rather than
      * traded with and a horse is caught rather than ridden.
      */
-    public static void onEntityInteract(PlayerInteractEvent.EntityInteract event) {
-        ItemStack stack = event.getItemStack();
-        if (!(stack.getItem() instanceof DexNullItem item) || !(event.getTarget() instanceof Mob mob)) {
-            return;
+    public static InteractionResult onEntityInteract(Player user, Level level, InteractionHand hand, Entity target, @Nullable EntityHitResult hit) {
+        ItemStack stack = user.getItemInHand(hand);
+        if (!(stack.getItem() instanceof DexNullItem item) || !(target instanceof Mob mob)) {
+            return InteractionResult.PASS;
         }
-        event.setCanceled(true);
-        event.setCancellationResult(event.getLevel().isClientSide() ? InteractionResult.SUCCESS : InteractionResult.SUCCESS_SERVER);
-        if (event.getEntity() instanceof ServerPlayer player && !player.isSpectator()) {
+        if (user instanceof ServerPlayer player && !player.isSpectator()) {
             item.catchByHand(player, stack, mob);
         }
+        return level.isClientSide() ? InteractionResult.SUCCESS : InteractionResult.SUCCESS_SERVER;
     }
 
     private void catchByHand(ServerPlayer player, ItemStack stack, Mob mob) {
@@ -266,8 +265,8 @@ public class DexNullItem extends Item implements DockableNull, StyleableNull, Up
 
     /** The link's tooltip facts change while it is held; that should not replay the equip animation. */
     @Override
-    public boolean shouldCauseReequipAnimation(ItemStack oldStack, ItemStack newStack, boolean slotChanged) {
-        return slotChanged || !ItemStack.isSameItem(oldStack, newStack);
+    public boolean allowComponentsUpdateAnimation(Player player, InteractionHand hand, ItemStack oldStack, ItemStack newStack) {
+        return !ItemStack.isSameItem(oldStack, newStack);
     }
 
     @Override

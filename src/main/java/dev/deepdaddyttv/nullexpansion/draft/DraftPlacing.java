@@ -5,11 +5,12 @@ import dev.deepdaddyttv.nullexpansion.dex.NearbyNulls;
 import it.unimi.dsi.fastutil.ints.IntArrayFIFOQueue;
 import it.unimi.dsi.fastutil.longs.LongArrayFIFOQueue;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerLevel;
+import dev.deepdaddyttv.nullexpansion.dex.Claims;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -23,11 +24,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.shapes.CollisionContext;
-import net.neoforged.neoforge.common.util.BlockSnapshot;
-import net.neoforged.neoforge.event.EventHooks;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.event.server.ServerStoppedEvent;
-import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.HashMap;
@@ -98,21 +94,21 @@ public final class DraftPlacing {
         return RUNNING.containsKey(player.getUUID());
     }
 
-    public static void onServerTick(ServerTickEvent.Post event) {
+    public static void onServerTick(MinecraftServer server) {
         if (!RUNNING.isEmpty()) {
             RUNNING.values().removeIf(DraftPlacing::tick);
         }
     }
 
     /** A player who leaves stops placing; what stands gets its last updates now. */
-    public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
-        DraftPlacing placing = RUNNING.remove(event.getEntity().getUUID());
+    public static void onLogout(ServerPlayer player) {
+        DraftPlacing placing = RUNNING.remove(player.getUUID());
         if (placing != null) {
             placing.settle(Integer.MAX_VALUE);
         }
     }
 
-    public static void onServerStopped(ServerStoppedEvent event) {
+    public static void onServerStopped(MinecraftServer server) {
         RUNNING.clear();
     }
 
@@ -152,7 +148,7 @@ public final class DraftPlacing {
             left--;
         }
         if (sound != null) {
-            SoundType type = level.getBlockState(sound).getSoundType(level, sound, user);
+            SoundType type = level.getBlockState(sound).getSoundType();
             level.playSound(null, sound, type.getPlaceSound(), SoundSource.BLOCKS, (type.getVolume() + 1.0F) / 2.0F, type.getPitch() * 0.8F);
         }
         if (next < build.volume() || !waiting.isEmpty() && sinceLastPlaced <= waiting.size() || !settle(left)) {
@@ -213,13 +209,7 @@ public final class DraftPlacing {
         if (state.hasProperty(BlockStateProperties.WATERLOGGED)) {
             state = state.setValue(BlockStateProperties.WATERLOGGED, level.getFluidState(pos).is(Fluids.WATER));
         }
-        List<BlockSnapshot> before = other == null ? List.of(BlockSnapshot.create(level.dimension(), level, pos))
-                : List.of(BlockSnapshot.create(level.dimension(), level, pos), BlockSnapshot.create(level.dimension(), level, other));
-        if (!level.setBlock(pos, state, WITHOUT_NEIGHBOURS)) {
-            return Result.FORBIDDEN;
-        }
-        if (other == null ? EventHooks.onBlockPlace(user, before.getFirst(), Direction.UP) : EventHooks.onMultiBlockPlace(user, before, Direction.UP)) {
-            before.forEach(snapshot -> snapshot.restore(WITHOUT_NEIGHBOURS));
+        if (!Claims.mayPlace(user, pos, state) || other != null && !Claims.mayPlace(user, other, state) || !level.setBlock(pos, state, WITHOUT_NEIGHBOURS)) {
             return Result.FORBIDDEN;
         }
         for (ItemStack needed : cost) {
@@ -238,7 +228,7 @@ public final class DraftPlacing {
 
     /** Items with a name or something inside are never used up. */
     public static boolean isPlain(ItemStack stack, Item item) {
-        return stack.is(item) && stack.isComponentsPatchEmpty();
+        return stack.is(item) && stack.getComponentsPatch().isEmpty();
     }
 
     /** Whether other blocks are where this one should go. */

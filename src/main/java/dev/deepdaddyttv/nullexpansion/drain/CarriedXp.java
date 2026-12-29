@@ -4,8 +4,6 @@ import dev.deepdaddyttv.nullexpansion.drip.DripMending;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.event.entity.player.PlayerXpEvent;
-import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -15,9 +13,6 @@ import java.util.UUID;
 
 /** The XP in the DrainNulls a player carries, spent before the player's own. */
 public final class CarriedXp {
-    private static @Nullable Player pickingUp;
-    private static long pickupTime;
-
     private CarriedXp() {
     }
 
@@ -117,22 +112,8 @@ public final class CarriedXp {
         }
     }
 
-    /** Remembers that the next XP this player gets comes from an orb, not from a command or a reward. */
-    public static void onOrbPickup(PlayerXpEvent.PickupXp event) {
-        pickingUp = event.getEntity();
-        pickupTime = event.getEntity().level().getGameTime();
-    }
-
-    /** Mending on worn gear has had its share by now. The gear in DripNulls comes next, then DrainNulls, then the player. */
-    public static void onXpGain(PlayerXpEvent.XpChange event) {
-        Player player = event.getEntity();
-        boolean fromOrb = player == pickingUp && player.level().getGameTime() == pickupTime;
-        if (!(player instanceof ServerPlayer serverPlayer) || !fromOrb) {
-            return;
-        }
-        pickingUp = null;
-        if (event.getAmount() > 0) {
-            event.setAmount(collect(serverPlayer, DripMending.repairStored(serverPlayer, event.getAmount())));
-        }
+    /** Mending on worn gear has had its share of an orb by now. The gear in DripNulls comes next, then DrainNulls, then the player. */
+    public static int onOrbPickup(ServerPlayer player, int amount) {
+        return amount <= 0 ? amount : collect(player, DripMending.repairStored(player, amount));
     }
 }

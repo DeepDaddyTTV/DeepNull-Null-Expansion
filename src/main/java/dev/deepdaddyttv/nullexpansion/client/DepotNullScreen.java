@@ -17,7 +17,7 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.common.Tags;
+import net.fabricmc.fabric.api.tag.convention.v2.ConventionalItemTags;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Comparator;
@@ -43,11 +43,11 @@ public class DepotNullScreen extends ShelfScreen<DepotMenu> {
             if (equippable != null && (equippable.slot().isArmor() || equippable.slot() == EquipmentSlot.BODY)) {
                 return ARMOR;
             }
-            if (stack.is(ItemTags.SWORDS) || stack.is(Tags.Items.RANGED_WEAPON_TOOLS) || stack.is(Tags.Items.MELEE_WEAPON_TOOLS) && !stack.is(ItemTags.AXES)
+            if (stack.is(ItemTags.SWORDS) || stack.is(ConventionalItemTags.RANGED_WEAPON_TOOLS) || stack.is(ConventionalItemTags.MELEE_WEAPON_TOOLS) && !stack.is(ItemTags.AXES)
                     || stack.is(Items.TRIDENT) || stack.is(Items.MACE)) {
                 return WEAPONS;
             }
-            return stack.has(DataComponents.TOOL) || stack.is(Tags.Items.TOOLS) || stack.isDamageableItem() && equippable == null ? TOOLS : OTHER;
+            return stack.has(DataComponents.TOOL) || stack.is(ConventionalItemTags.TOOLS) || stack.isDamageableItem() && equippable == null ? TOOLS : OTHER;
         }
 
         private Component label() {

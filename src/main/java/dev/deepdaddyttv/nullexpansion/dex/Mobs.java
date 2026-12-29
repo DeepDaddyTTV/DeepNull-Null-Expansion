@@ -68,7 +68,7 @@ public final class Mobs {
 
     /** Data that doesn't change a mob's picture. */
     private static final Set<String> NOT_VISIBLE = Set.of("attributes", "active_effects", "Offers", "Gossips", "Inventory", "Items",
-            "NeoForgeData", "neoforge:attachments", "data", "drop_chances", "DeathLootTable", "Tags");
+            "fabric:attachments", "data", "drop_chances", "DeathLootTable", "Tags");
 
     private Mobs() {
     }

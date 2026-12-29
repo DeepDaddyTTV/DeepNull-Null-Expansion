@@ -21,7 +21,7 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Rotation;
-import net.neoforged.neoforge.client.network.ClientPacketDistributor;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -246,8 +246,8 @@ public class DraftNullScreen extends DraftScreen {
             row(graphics, row, i == 0, index == menu.selectedIndex(), row.contains(mouseX, mouseY));
             BuildMesh mesh = BuildMesh.get(build.id(), Rotation.NONE, false);
             if (mesh != null) {
-                graphics.submitPictureInPictureRenderState(BuildPicture.fitting(mesh, BuildPicture.TURN, BuildPicture.TILT,
-                        row.x() + 2, row.y() + 1, row.x() + 24, row.y() + 22));
+                BuildPicture.fitting(mesh, BuildPicture.TURN, BuildPicture.TILT,
+                        row.x() + 2, row.y() + 1, row.x() + 24, row.y() + 22).draw(graphics);
             }
             if (renamed != index) {
                 fitted(graphics, Component.literal(build.name()), row.x() + 28, row.y() + 2, 72, false, listTextColor());
@@ -404,7 +404,7 @@ public class DraftNullScreen extends DraftScreen {
             } else {
                 String name = StringUtil.filterText(read.name()).strip();
                 String sent = name.length() > BuildRef.MAX_NAME ? name.substring(0, BuildRef.MAX_NAME) : name;
-                BuildParts.split(read.build()).forEach(part -> ClientPacketDistributor.sendToServer(new ModPayloads.SendBuild(menu.containerId, sent, part)));
+                BuildParts.split(read.build()).forEach(part -> ClientPlayNetworking.send(new ModPayloads.SendBuild(menu.containerId, sent, part)));
             }
         } catch (BuildCodes.BadCode bad) {
             say(bad.size != null ? DraftNullItem.tooLarge(bad.size, menu.largest()) : Component.translatable("nullexpansion.draft.notice.no_code"));
@@ -447,7 +447,7 @@ public class DraftNullScreen extends DraftScreen {
         }
         String name = nameBox.getValue().strip();
         if (!name.isEmpty() && renamed < menu.builds().size() && !name.equals(menu.builds().get(renamed).name())) {
-            ClientPacketDistributor.sendToServer(new ModPayloads.RenameBuild(menu.containerId, menu.subject(), renamed, name));
+            ClientPlayNetworking.send(new ModPayloads.RenameBuild(menu.containerId, menu.subject(), renamed, name));
         }
         removeWidget(nameBox);
         nameBox = null;

@@ -15,8 +15,8 @@ import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.ShapedRecipe;
 import net.minecraft.world.item.crafting.ShapedRecipePattern;
-import net.neoforged.neoforge.registries.DeferredHolder;
-import net.neoforged.neoforge.registries.DeferredRegister;
+import dev.deepdaddyttv.nullexpansion.compat.DeferredHolder;
+import dev.deepdaddyttv.nullexpansion.compat.DeferredRegister;
 
 /** A shaped recipe whose result keeps the contents and name of the Null in the grid. */
 public class NullUpgradeRecipe extends ShapedRecipe {
@@ -25,22 +25,24 @@ public class NullUpgradeRecipe extends ShapedRecipe {
     private static final MapCodec<NullUpgradeRecipe> MAP_CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
             Recipe.CommonInfo.MAP_CODEC.forGetter(recipe -> recipe.commonInfo),
             CraftingRecipe.CraftingBookInfo.MAP_CODEC.forGetter(recipe -> recipe.bookInfo),
-            ShapedRecipePattern.MAP_CODEC.forGetter(recipe -> recipe.pattern),
+            ShapedRecipePattern.MAP_CODEC.forGetter(recipe -> recipe.shape),
             ItemStackTemplate.CODEC.fieldOf("result").forGetter(recipe -> recipe.upgraded)
     ).apply(instance, NullUpgradeRecipe::new));
     private static final StreamCodec<RegistryFriendlyByteBuf, NullUpgradeRecipe> STREAM_CODEC = StreamCodec.composite(
             Recipe.CommonInfo.STREAM_CODEC, recipe -> recipe.commonInfo,
             CraftingRecipe.CraftingBookInfo.STREAM_CODEC, recipe -> recipe.bookInfo,
-            ShapedRecipePattern.STREAM_CODEC, recipe -> recipe.pattern,
+            ShapedRecipePattern.STREAM_CODEC, recipe -> recipe.shape,
             ItemStackTemplate.STREAM_CODEC, recipe -> recipe.upgraded,
             NullUpgradeRecipe::new);
     private static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<NullUpgradeRecipe>> SERIALIZER =
             SERIALIZERS.register("null_upgrade", () -> new RecipeSerializer<>(MAP_CODEC, STREAM_CODEC));
 
+    private final ShapedRecipePattern shape;
     private final ItemStackTemplate upgraded;
 
     public NullUpgradeRecipe(Recipe.CommonInfo commonInfo, CraftingRecipe.CraftingBookInfo bookInfo, ShapedRecipePattern pattern, ItemStackTemplate result) {
         super(commonInfo, bookInfo, pattern, result);
+        this.shape = pattern;
         this.upgraded = result;
     }
 

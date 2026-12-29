@@ -9,6 +9,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -17,8 +18,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.gamerules.GameRules;
-import net.neoforged.neoforge.common.util.FakePlayer;
-import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
+import net.fabricmc.fabric.api.entity.FakePlayer;
 import org.jetbrains.annotations.Nullable;
 
 import java.nio.charset.StandardCharsets;
@@ -48,7 +48,7 @@ public final class MobLoot {
     }
 
     static ServerPlayer farmer(ServerLevel level) {
-        ServerPlayer farmer = new FakePlayer(level, FARMER);
+        ServerPlayer farmer = FakePlayer.get(level, FARMER);
         farmer.setPos(Mobs.OUT_OF_SIGHT);
         return farmer;
     }
@@ -79,19 +79,24 @@ public final class MobLoot {
         DamageSource source = level.damageSources().playerAttack(farmer);
         mob.skipDropExperience();
         mob.setLastHurtByPlayer(farmer, 100);
-        DROPS.clear();
-        farmed = mob;
-        try {
-            ((LivingEntityAccessor) mob).nullexpansion$dropAllDeathLoot(level, source);
-        } finally {
-            farmed = null;
-        }
-        List<ItemStack> drops = new ArrayList<>(DROPS);
-        DROPS.clear();
+        List<ItemStack> drops = dropped(mob, () -> ((LivingEntityAccessor) mob).nullexpansion$dropAllDeathLoot(level, source));
         if (beheading) {
             behead(level, mob, source, drops);
         }
         return drops;
+    }
+
+    /** What a mob that isn't in the world drops while something is done to it. */
+    static List<ItemStack> dropped(Mob mob, Runnable action) {
+        DROPS.clear();
+        farmed = mob;
+        try {
+            action.run();
+            return new ArrayList<>(DROPS);
+        } finally {
+            farmed = null;
+            DROPS.clear();
+        }
     }
 
     /**
@@ -114,11 +119,12 @@ public final class MobLoot {
     }
 
     /** Takes a farmed mob's drops, with what other mods added or removed, before they appear in the world. */
-    public static void onDrops(LivingDropsEvent event) {
-        if (event.getEntity() == farmed) {
-            event.getDrops().forEach(drop -> DROPS.add(drop.getItem()));
-            event.setCanceled(true);
+    public static boolean onDrop(Entity entity, ItemStack drop) {
+        if (entity != farmed || drop.isEmpty()) {
+            return false;
         }
+        DROPS.add(drop.copy());
+        return true;
     }
 
     /** A plain mob of the same looks, without a name, gear or anything it carries, so that no item is ever doubled. */

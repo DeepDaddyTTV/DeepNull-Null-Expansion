@@ -2,12 +2,15 @@ package dev.deepdaddyttv.nullexpansion.dex;
 
 import dev.deepdaddyttv.deepnullreforged.inventory.DeepNullTier;
 import dev.deepdaddyttv.deepnullreforged.menu.NullLayout;
+import dev.deepdaddyttv.nullexpansion.menu.MenuOpening;
 import dev.deepdaddyttv.nullexpansion.menu.NullMenu;
 import dev.deepdaddyttv.nullexpansion.menu.NullPlace;
 import dev.deepdaddyttv.nullexpansion.network.ModPayloads;
 import dev.deepdaddyttv.nullexpansion.NullExpansionConfig;
 import dev.deepdaddyttv.nullexpansion.registry.ModComponents;
 import dev.deepdaddyttv.nullexpansion.registry.ModMenus;
+import net.fabricmc.fabric.api.entity.FakePlayer;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
@@ -16,7 +19,6 @@ import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.inventory.SimpleContainerData;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.SimpleMenuProvider;
-import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
@@ -57,7 +59,7 @@ public class DexMenu extends NullMenu {
         }
         place.changed();
         DeepNullTier tier = ((DexNullItem) stack.getItem()).tier();
-        player.openMenu(new SimpleMenuProvider((containerId, inventory, ignored) ->
+        MenuOpening.open(player, new SimpleMenuProvider((containerId, inventory, ignored) ->
                 new DexMenu(containerId, inventory, tier, place.lockedSlot(), place, vault, NullLayout.LEGACY), stack.getHoverName()), buffer -> {
             buffer.writeVarInt(tier.ordinalId());
             buffer.writeVarInt(place.lockedSlot());
@@ -118,8 +120,8 @@ public class DexMenu extends NullMenu {
             StoredMob current = vault.selected();
             mobs = views;
             selected = current == null ? -1 : current.id();
-            if (serverPlayer.connection != null && !serverPlayer.isFakePlayer()) {
-                PacketDistributor.sendToPlayer(serverPlayer, new ModPayloads.MobList(containerId, selected, views));
+            if (serverPlayer.connection != null && !(serverPlayer instanceof FakePlayer)) {
+                ServerPlayNetworking.send(serverPlayer, new ModPayloads.MobList(containerId, selected, views));
             }
         }
     }

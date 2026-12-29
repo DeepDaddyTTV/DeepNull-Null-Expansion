@@ -1,13 +1,14 @@
 package dev.deepdaddyttv.nullexpansion;
 
 import com.mojang.logging.LogUtils;
+import dev.deepdaddyttv.nullexpansion.compat.PayloadRegistrar;
 import dev.deepdaddyttv.nullexpansion.dex.DexNullItem;
-import dev.deepdaddyttv.nullexpansion.dex.MobLoot;
+import dev.deepdaddyttv.nullexpansion.dex.Milk;
 import dev.deepdaddyttv.nullexpansion.disc.DiscPlayback;
 import dev.deepdaddyttv.nullexpansion.diy.DiyForms;
+import dev.deepdaddyttv.nullexpansion.draft.BlueprintItem;
+import dev.deepdaddyttv.nullexpansion.draft.DraftNullItem;
 import dev.deepdaddyttv.nullexpansion.draft.DraftPlacing;
-import dev.deepdaddyttv.nullexpansion.drain.CarriedXp;
-import dev.deepdaddyttv.nullexpansion.drain.LiquidXp;
 import dev.deepdaddyttv.nullexpansion.drip.DripTimer;
 import dev.deepdaddyttv.nullexpansion.gametest.ModGameTests;
 import dev.deepdaddyttv.nullexpansion.network.ModPayloads;
@@ -15,58 +16,82 @@ import dev.deepdaddyttv.nullexpansion.recipe.NullUpgradeRecipe;
 import dev.deepdaddyttv.nullexpansion.registry.ModComponents;
 import dev.deepdaddyttv.nullexpansion.registry.ModItems;
 import dev.deepdaddyttv.nullexpansion.registry.ModMenus;
-import dev.deepdaddyttv.nullexpansion.shelf.ShelfHandler;
 import dev.deepdaddyttv.nullexpansion.upgrade.Ender;
 import dev.deepdaddyttv.nullexpansion.upgrade.NullEnergy;
+import fuzs.forgeconfigapiport.fabric.api.v5.ConfigRegistry;
+import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
+import net.fabricmc.fabric.api.event.Event;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.event.player.UseBlockCallback;
+import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.minecraft.resources.Identifier;
-import net.neoforged.bus.api.EventPriority;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.fml.common.Mod;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.BlockHitResult;
 import net.neoforged.fml.config.ModConfig;
-import net.neoforged.fml.ModContainer;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.common.NeoForgeMod;
 import org.slf4j.Logger;
 
-@Mod(NullExpansion.MODID)
-public final class NullExpansion {
+/** The other half of the events is in the mixins, where Fabric has none. */
+public final class NullExpansion implements ModInitializer {
     public static final String MODID = "nullexpansion";
     public static final Logger LOGGER = LogUtils.getLogger();
+    /** Clicks that must be seen before other mods use them up, DeepNull's dock included. */
+    private static final Identifier EARLY = id("early");
+    private static final Identifier LATE = id("late");
+    public static final PayloadRegistrar PAYLOADS = new PayloadRegistrar();
 
-    public NullExpansion(IEventBus modEventBus, ModContainer container) {
-        container.registerConfig(ModConfig.Type.COMMON, NullExpansionConfig.SPEC);
-        ModComponents.COMPONENTS.register(modEventBus);
-        ModItems.ITEMS.register(modEventBus);
-        ModItems.TABS.register(modEventBus);
-        ModMenus.MENUS.register(modEventBus);
-        NullUpgradeRecipe.SERIALIZERS.register(modEventBus);
-        ModGameTests.register(modEventBus);
-        modEventBus.addListener(ModPayloads::register);
-        modEventBus.addListener(EventPriority.HIGHEST, ShelfHandler::register);
-        modEventBus.addListener(EventPriority.HIGHEST, LiquidXp::register);
-        modEventBus.addListener(EventPriority.HIGHEST, NullEnergy::register);
+    @Override
+    public void onInitialize() {
+        ConfigRegistry.INSTANCE.register(MODID, ModConfig.Type.COMMON, NullExpansionConfig.SPEC);
+        ModComponents.COMPONENTS.register();
+        ModItems.ITEMS.register();
+        ModItems.TABS.register();
+        ModMenus.MENUS.register();
+        NullUpgradeRecipe.SERIALIZERS.register();
+        Milk.register();
+        ModPayloads.register(PAYLOADS);
+        NullEnergy.register();
+        if (System.getProperty("fabric-api.gametest") != null) {
+            ModGameTests.register();
+        }
 
-        // The Milk Upgrade puts milk in DampNulls, and NeoForge only has milk as a fluid when a mod asks for it.
-        NeoForgeMod.enableMilkFluid();
+        UseBlockCallback.EVENT.addPhaseOrdering(EARLY, Event.DEFAULT_PHASE);
+        UseBlockCallback.EVENT.register(EARLY, (player, level, hand, hit) -> {
+            if (level instanceof ServerLevel serverLevel && !player.isSpectator()) {
+                DiyForms.onRightClickBlock(serverLevel, player.getItemInHand(hand), hit.getBlockPos());
+            }
+            InteractionResult result = player.isSpectator() ? InteractionResult.PASS : Ender.onRightClickBlock(player, level, hand, hit);
+            return result != InteractionResult.PASS || player.isSpectator() ? result : useFirst(player, hand, hit);
+        });
+        // After claims mods had their say.
+        UseEntityCallback.EVENT.addPhaseOrdering(Event.DEFAULT_PHASE, LATE);
+        UseEntityCallback.EVENT.register(LATE, DexNullItem::onEntityInteract);
+        ServerTickEvents.START_SERVER_TICK.register(DiyForms::onServerTick);
+        ServerTickEvents.END_SERVER_TICK.register(DiscPlayback::onServerTick);
+        ServerTickEvents.END_SERVER_TICK.register(DraftPlacing::onServerTick);
+        ServerEntityEvents.ENTITY_LOAD.register(DiyForms::onItemEntity);
+        ServerPlayerEvents.LEAVE.register(player -> {
+            DiyForms.onLogout(player);
+            DripTimer.onLogout(player);
+            DraftPlacing.onLogout(player);
+        });
+        ServerLifecycleEvents.SERVER_STOPPED.register(DiscPlayback::onServerStopped);
+        ServerLifecycleEvents.SERVER_STOPPED.register(DraftPlacing::onServerStopped);
+    }
 
-        NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, Ender::onRightClickBlock);
-        NeoForge.EVENT_BUS.addListener(DexNullItem::onEntityInteract);
-        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, MobLoot::onDrops);
-        NeoForge.EVENT_BUS.addListener(DiyForms::onPlayerTick);
-        NeoForge.EVENT_BUS.addListener(DiyForms::onServerTick);
-        NeoForge.EVENT_BUS.addListener(DiyForms::onRightClickBlock);
-        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, DiyForms::onBurnTime);
-        NeoForge.EVENT_BUS.addListener(DiyForms::onLogout);
-        NeoForge.EVENT_BUS.addListener(DiyForms::onItemEntity);
-        NeoForge.EVENT_BUS.addListener(DripTimer::onPlayerTick);
-        NeoForge.EVENT_BUS.addListener(DripTimer::onLogout);
-        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, CarriedXp::onOrbPickup);
-        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, CarriedXp::onXpGain);
-        NeoForge.EVENT_BUS.addListener(DiscPlayback::onServerTick);
-        NeoForge.EVENT_BUS.addListener(DiscPlayback::onServerStopped);
-        NeoForge.EVENT_BUS.addListener(DraftPlacing::onServerTick);
-        NeoForge.EVENT_BUS.addListener(DraftPlacing::onLogout);
-        NeoForge.EVENT_BUS.addListener(DraftPlacing::onServerStopped);
+    /** What some items do before the block's own right-click. */
+    private static InteractionResult useFirst(Player player, InteractionHand hand, BlockHitResult hit) {
+        ItemStack stack = player.getItemInHand(hand);
+        UseOnContext context = new UseOnContext(player, hand, hit);
+        return stack.getItem() instanceof DraftNullItem draftNull ? draftNull.onItemUseFirst(stack, context)
+                : stack.getItem() instanceof BlueprintItem blueprint ? blueprint.onItemUseFirst(stack, context) : InteractionResult.PASS;
     }
 
     public static Identifier id(String path) {

@@ -41,7 +41,6 @@ import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -159,9 +158,8 @@ final class DraftNullGameTests {
         helper.setBlock(corner.offset(1, 0, 0), Blocks.WATER);
         ServerPlayer player = holding(helper, new ItemStack(ModItems.BLUEPRINT.get(), 3));
         for (BlockPos pos : new BlockPos[]{corner.offset(2, 1, 1), corner}) {
-            ItemStack stack = player.getMainHandItem();
-            stack.getItem().onItemUseFirst(stack, new UseOnContext(helper.getLevel(), player, InteractionHand.MAIN_HAND, stack,
-                    BlockHitResult.miss(helper.absolutePos(pos).getCenter(), Direction.UP, helper.absolutePos(pos))));
+            player.gameMode.useItemOn(player, helper.getLevel(), player.getMainHandItem(), InteractionHand.MAIN_HAND,
+                    new BlockHitResult(helper.absolutePos(pos).getCenter(), Direction.UP, helper.absolutePos(pos), false));
         }
         helper.assertTrue(player.containerMenu == player.inventoryMenu, "The chest stays closed");
         ItemStack filled = player.getInventory().getNonEquipmentItems().stream().filter(stack -> stack.has(ModComponents.BLUEPRINT.get())).findFirst().orElse(ItemStack.EMPTY);
@@ -762,7 +760,7 @@ final class DraftNullGameTests {
         ItemStack stack = draft(DeepNullTier.IRON);
         BuildRef ref = store(helper, stack, "Hut", hut(helper));
         var ops = helper.getLevel().registryAccess().createSerializationContext(JsonOps.INSTANCE);
-        var codec = DraftVaults.TYPE.codecFactory().create(helper.getLevel());
+        var codec = DraftVaults.TYPE.codec();
         var vaults = helper.getLevel().getServer().overworld().getDataStorage().get(DraftVaults.TYPE);
         var saved = codec.encodeStart(ops, vaults).getOrThrow();
         helper.assertTrue(codec.parse(ops, saved).isSuccess() && saved.toString().contains(ref.id().toString()), "The list is saved with the world");

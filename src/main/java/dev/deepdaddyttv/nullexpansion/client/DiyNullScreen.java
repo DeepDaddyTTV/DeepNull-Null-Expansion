@@ -11,7 +11,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.fml.ModList;
+import net.fabricmc.loader.api.FabricLoader;
 
 import java.util.List;
 
@@ -94,7 +94,7 @@ public class DiyNullScreen extends NullScreen<DiyMenu> {
 
     private static Component modName(ItemStack tool) {
         String mod = BuiltInRegistries.ITEM.getKey(tool.getItem()).getNamespace();
-        return Component.literal(ModList.get().getModContainerById(mod).map(container -> container.getModInfo().getDisplayName()).orElse(mod));
+        return Component.literal(FabricLoader.getInstance().getModContainer(mod).map(container -> container.getMetadata().getName()).orElse(mod));
     }
 
     @Override

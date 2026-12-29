@@ -1,5 +1,6 @@
 package dev.deepdaddyttv.nullexpansion.shelf;
 
+import net.fabricmc.fabric.api.entity.FakePlayer;
 import dev.deepdaddyttv.deepnullreforged.inventory.DeepNullTier;
 import dev.deepdaddyttv.deepnullreforged.menu.NullLayout;
 import dev.deepdaddyttv.nullexpansion.menu.NullMenu;
@@ -11,7 +12,7 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.network.PacketDistributor;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -152,8 +153,8 @@ public abstract class ShelfMenu extends NullMenu {
             var message = new ModPayloads.ShelfList(containerId, first && from == 0, selectedId,
                     changes.subList(from, Math.min(changes.size(), from + VIEWS_PER_MESSAGE)));
             receive(message.first(), message.selected(), message.changes());
-            if (serverPlayer.connection != null && !serverPlayer.isFakePlayer()) {
-                PacketDistributor.sendToPlayer(serverPlayer, message);
+            if (serverPlayer.connection != null && !(serverPlayer instanceof FakePlayer)) {
+                ServerPlayNetworking.send(serverPlayer, message);
             }
         }
     }
@@ -178,7 +179,7 @@ public abstract class ShelfMenu extends NullMenu {
                 setCarried(carried.isEmpty() ? ItemStack.EMPTY : carried);
             }
         } else if (entry != null) {
-            int stack = Math.min(entry.count(), entry.item().getMaxStackSize());
+            int stack = Math.min(entry.count(), entry.item().toStack().getMaxStackSize());
             int taken = vault.shelf().remove(entry.item(), click == Click.PICKUP ? stack : (stack + 1) / 2);
             setCarried(entry.item().toStack(taken));
         }
@@ -187,7 +188,7 @@ public abstract class ShelfMenu extends NullMenu {
 
     /** Moves as much of a stack as fits to the player's inventory. */
     protected void quickTake(Shelf.Entry entry) {
-        int wanted = Math.min(entry.count(), entry.item().getMaxStackSize());
+        int wanted = Math.min(entry.count(), entry.item().toStack().getMaxStackSize());
         ItemStack stack = entry.item().toStack(wanted);
         moveItemStackTo(stack, playerSlotsStart(), slots.size(), true);
         vault.shelf().remove(entry.item(), wanted - stack.getCount());

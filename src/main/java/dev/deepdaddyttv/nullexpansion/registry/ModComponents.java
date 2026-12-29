@@ -13,8 +13,8 @@ import dev.deepdaddyttv.nullexpansion.upgrade.Ender;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.registries.Registries;
-import net.neoforged.neoforge.registries.DeferredHolder;
-import net.neoforged.neoforge.registries.DeferredRegister;
+import dev.deepdaddyttv.nullexpansion.compat.DeferredHolder;
+import dev.deepdaddyttv.nullexpansion.compat.DeferredRegister;
 
 public final class ModComponents {
     public static final DeferredRegister<DataComponentType<?>> COMPONENTS =

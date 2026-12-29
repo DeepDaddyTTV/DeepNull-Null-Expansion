@@ -18,7 +18,8 @@ public final class DraftVaults extends SavedData {
     public static final SavedDataType<DraftVaults> TYPE = new SavedDataType<>(
             NullExpansion.id("draft_vaults"),
             () -> new DraftVaults(List.of()),
-            DraftVault.CODEC.listOf().fieldOf("vaults").codec().xmap(DraftVaults::new, data -> List.copyOf(data.vaults.values()))
+            DraftVault.CODEC.listOf().fieldOf("vaults").codec().xmap(DraftVaults::new, data -> List.copyOf(data.vaults.values())),
+            null
     );
 
     private final Map<UUID, DraftVault> vaults = new HashMap<>();

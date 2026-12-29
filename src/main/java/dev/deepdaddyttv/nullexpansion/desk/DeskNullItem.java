@@ -27,8 +27,8 @@ import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
-import net.neoforged.neoforge.transfer.item.ItemResource;
-import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
+import net.fabricmc.fabric.api.transfer.v1.storage.SlottedStorage;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.function.Consumer;
@@ -52,14 +52,14 @@ public class DeskNullItem extends ShelfNullItem {
     }
 
     @Override
-    public boolean accepts(ShelfVault vault, ItemResource item) {
+    public boolean accepts(ShelfVault vault, ItemVariant item) {
         ItemStack stack = item.toStack(1);
         return Books.isEnchantedBook(stack) || makesBooks(tier()) && Books.isPlainBook(stack);
     }
 
     /** Enchanted books always fit in a DeskNull that makes books. When its plain books are full, the menu hands the emptied book back. */
     @Override
-    public int room(ShelfVault vault, ItemResource item) {
+    public int room(ShelfVault vault, ItemVariant item) {
         if (!makesBooks(tier())) {
             return Math.max(0, NullExpansionConfig.DESK_CAPACITY.of(tier()) - vault.shelf().total());
         }
@@ -76,7 +76,7 @@ public class DeskNullItem extends ShelfNullItem {
         if (!makesBooks(tier())) {
             return super.store(vault, stack, amount);
         }
-        ItemResource item = ItemResource.of(stack);
+        ItemVariant item = ItemVariant.of(stack);
         int stored = stack.isEmpty() || !accepts(vault, item) ? 0 : Math.min(Math.min(amount, stack.getCount()), room(vault, item));
         if (stored <= 0) {
             return false;
@@ -91,7 +91,7 @@ public class DeskNullItem extends ShelfNullItem {
 
     private static void takeApart(ShelfVault vault, ItemStack books, int count) {
         Books.enchantments(books).entrySet().forEach(entry -> {
-            ItemResource key = Books.key(entry.getKey());
+            ItemVariant key = Books.key(entry.getKey());
             long added = (long) count * Books.worth(entry.getIntValue());
             vault.shelf().add(key, (int) Math.min(added, Books.MAX_COUNT - vault.shelf().count(key)));
         });
@@ -138,7 +138,7 @@ public class DeskNullItem extends ShelfNullItem {
     }
 
     @Override
-    public @Nullable ResourceHandler<ItemResource> dockHandler(DeepNullDockBlockEntity dock, ServerLevel level, ItemStack docked, ShelfVault vault, @Nullable Direction side) {
+    public @Nullable SlottedStorage<ItemVariant> dockHandler(DeepNullDockBlockEntity dock, ServerLevel level, ItemStack docked, ShelfVault vault, @Nullable Direction side) {
         return makesBooks(tier()) ? new DeskHandler(dock, level.getServer(), docked, this, vault, side) : super.dockHandler(dock, level, docked, vault, side);
     }
 

@@ -7,26 +7,27 @@ import dev.deepdaddyttv.deepnullreforged.registry.ModBlocks;
 import dev.deepdaddyttv.nullexpansion.disc.DiscMenu;
 import dev.deepdaddyttv.nullexpansion.disc.DiscNullItem;
 import dev.deepdaddyttv.nullexpansion.disc.DiscPlayback;
-import dev.deepdaddyttv.nullexpansion.disc.DiscSettings;
 import dev.deepdaddyttv.nullexpansion.disc.Discs;
+import dev.deepdaddyttv.nullexpansion.disc.DiscSettings;
 import dev.deepdaddyttv.nullexpansion.registry.ModComponents;
 import dev.deepdaddyttv.nullexpansion.registry.ModItems;
 import dev.deepdaddyttv.nullexpansion.shelf.ShelfNullItem;
 import dev.deepdaddyttv.nullexpansion.shelf.ShelfVault;
 import dev.deepdaddyttv.nullexpansion.shelf.ShelfVaults;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
+import net.fabricmc.fabric.api.transfer.v1.storage.SlottedStorage;
+import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.JukeboxSong;
-import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.transfer.item.ItemResource;
-import net.neoforged.neoforge.transfer.transaction.Transaction;
 
 import java.util.HashSet;
 import java.util.Set;
@@ -52,9 +53,9 @@ final class DiscNullGameTests {
         player.setItemInHand(InteractionHand.MAIN_HAND, stack);
         ShelfVault vault = vault(helper, stack);
         for (Item disc : DISCS) {
-            vault.shelf().add(ItemResource.of(disc), 1);
+            vault.shelf().add(ItemVariant.of(disc), 1);
         }
-        vault.select(vault.shelf().entry(ItemResource.of(DISCS[0])).id());
+        vault.select(vault.shelf().entry(ItemVariant.of(DISCS[0])).id());
         return player;
     }
 
@@ -63,7 +64,7 @@ final class DiscNullGameTests {
     }
 
     private static boolean plays(ShelfVault vault, Item disc) {
-        return DiscPlayback.isPlaying(vault, vault.shelf().entry(ItemResource.of(disc)));
+        return DiscPlayback.isPlaying(vault, vault.shelf().entry(ItemVariant.of(disc)));
     }
 
     /** Lets the playing disc run to its end. */
@@ -79,24 +80,24 @@ final class DiscNullGameTests {
         ShelfVault vault = vault(helper, stack);
         ShelfNullItem item = (ShelfNullItem) stack.getItem();
         for (Item disc : DISCS) {
-            helper.assertTrue(item.accepts(vault, ItemResource.of(disc)), "It takes " + disc);
+            helper.assertTrue(item.accepts(vault, ItemVariant.of(disc)), "It takes " + disc);
         }
         for (Item other : new Item[]{Items.DISC_FRAGMENT_5, Items.JUKEBOX, Items.GOAT_HORN, Items.IRON_SWORD}) {
-            helper.assertFalse(item.accepts(vault, ItemResource.of(other)), "It leaves out " + other);
+            helper.assertFalse(item.accepts(vault, ItemVariant.of(other)), "It leaves out " + other);
         }
         // Any item that plays in a jukebox is a disc, whichever mod it is from.
         ItemStack modded = new ItemStack(Items.PAPER);
         modded.set(DataComponents.JUKEBOX_PLAYABLE, new ItemStack(Items.MUSIC_DISC_CAT).get(DataComponents.JUKEBOX_PLAYABLE));
-        helper.assertTrue(item.accepts(vault, ItemResource.of(modded)), "It takes other mods' discs");
-        vault.shelf().add(ItemResource.of(DISCS[0]), 64);
-        helper.assertTrue(item.room(vault, ItemResource.of(DISCS[0])) == 0 && item.room(vault, ItemResource.of(DISCS[1])) == 64, "Each disc has its own room");
+        helper.assertTrue(item.accepts(vault, ItemVariant.of(modded)), "It takes other mods' discs");
+        vault.shelf().add(ItemVariant.of(DISCS[0]), 64);
+        helper.assertTrue(item.room(vault, ItemVariant.of(DISCS[0])) == 0 && item.room(vault, ItemVariant.of(DISCS[1])) == 64, "Each disc has its own room");
         helper.succeed();
     }
 
     static void discsAreCalledByTheirSong(GameTestHelper helper) {
         ItemStack stack = disc(DeepNullTier.IRON);
         ShelfVault vault = vault(helper, stack);
-        vault.shelf().add(ItemResource.of(Items.MUSIC_DISC_PIGSTEP), 1);
+        vault.shelf().add(ItemVariant.of(Items.MUSIC_DISC_PIGSTEP), 1);
         ShelfVaults.save(helper.getLevel().getServer(), stack, vault);
         helper.assertTrue(stack.get(ModComponents.SHELF_LINK.get()).selected().getContents()
                 .equals(Discs.song(new ItemStack(Items.MUSIC_DISC_PIGSTEP)).getContents()), "The tooltip names the song");
@@ -173,7 +174,7 @@ final class DiscNullGameTests {
         ServerPlayer player = holding(helper, stack);
         ShelfVault vault = vault(helper, stack);
         rightClick(helper, player);
-        vault.shelf().remove(ItemResource.of(DISCS[0]), 1);
+        vault.shelf().remove(ItemVariant.of(DISCS[0]), 1);
         DiscPlayback.of(vault).advance(vault, DiscPlayback.Source.carried(player));
         helper.assertTrue(DiscPlayback.of(vault) == null, "No disc, no music");
         helper.succeed();
@@ -261,12 +262,12 @@ final class DiscNullGameTests {
         helper.setBlock(DOCK, ModBlocks.DEEP_NULL_DOCK.get());
         var dock = (DeepNullDockBlockEntity) helper.getLevel().getBlockEntity(helper.absolutePos(DOCK));
         dock.setStoredDeepNull(stack);
-        var handler = helper.getLevel().getCapability(Capabilities.Item.BLOCK, helper.absolutePos(DOCK), Direction.UP);
+        var handler = (SlottedStorage<ItemVariant>) ItemStorage.SIDED.find(helper.getLevel(), helper.absolutePos(DOCK), Direction.UP);
         helper.assertTrue(handler != null, "The dock has storage");
-        try (var transaction = Transaction.openRoot()) {
-            helper.assertValueEqual(handler.insert(ItemResource.of(DISCS[2]), 2, transaction), 2, "Discs go in");
-            helper.assertValueEqual(handler.insert(ItemResource.of(Items.DIRT), 1, transaction), 0, "Dirt doesn't");
-            helper.assertValueEqual(handler.extract(ItemResource.of(DISCS[2]), 1, transaction), 1, "And come out");
+        try (var transaction = Transaction.openOuter()) {
+            helper.assertValueEqual(handler.insert(ItemVariant.of(DISCS[2]), 2, transaction), 2L, "Discs go in");
+            helper.assertValueEqual(handler.insert(ItemVariant.of(Items.DIRT), 1, transaction), 0L, "Dirt doesn't");
+            helper.assertValueEqual(handler.extract(ItemVariant.of(DISCS[2]), 1, transaction), 1L, "And come out");
             transaction.commit();
         }
         helper.assertValueEqual(vault(helper, dock.getStoredDeepNull()).shelf().total(), 1, "One stays");

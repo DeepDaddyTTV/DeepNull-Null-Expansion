@@ -20,7 +20,7 @@ import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.common.Tags;
+import net.fabricmc.fabric.api.tag.convention.v2.ConventionalEntityTypeTags;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.function.BooleanSupplier;
@@ -36,11 +36,11 @@ public final class MobTransfer {
         if (!mob.isAlive() || mob.isRemoved()) {
             return message("not_catchable", mob.getName());
         }
-        if (mob.is(Tags.EntityTypes.BOSSES)) {
+        if (mob.is(ConventionalEntityTypeTags.BOSSES)) {
             return message("boss", mob.getName());
         }
         boolean creative = player != null && player.hasInfiniteMaterials();
-        if (mob.is(Tags.EntityTypes.CAPTURING_NOT_SUPPORTED) || !type.canSerialize() || mob.isInvulnerable() && !creative) {
+        if (mob.is(ConventionalEntityTypeTags.CAPTURING_NOT_SUPPORTED) || !type.canSerialize() || mob.isInvulnerable() && !creative) {
             return message("not_catchable", mob.getName());
         }
         if (mob instanceof OwnableEntity ownable && ownable.getOwnerReference() != null

@@ -25,7 +25,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Inventory;
-import net.neoforged.neoforge.client.network.ClientPacketDistributor;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -267,7 +267,7 @@ abstract class NullScreen<T extends NullMenu> extends AbstractContainerScreen<T>
     /** Asks the server for something every Null can do. */
     protected void act(NullMenu.Action action, int value) {
         clickSound();
-        ClientPacketDistributor.sendToServer(new ModPayloads.UseNull(menu.containerId, action, value));
+        ClientPlayNetworking.send(new ModPayloads.UseNull(menu.containerId, action, value));
     }
 
     // ---- input ----
