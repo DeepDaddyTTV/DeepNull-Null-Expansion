@@ -48,7 +48,7 @@ abstract class DraftScreen extends NullScreen<DraftMenu> {
         }
 
         int first() {
-            return first = Mth.clamp(first, 0, most());
+            return first = Math.clamp(first, 0, most());
         }
 
         private int most() {
@@ -57,7 +57,7 @@ abstract class DraftScreen extends NullScreen<DraftMenu> {
 
         /** Scrolls no further than it takes to see a row. */
         void show(int row) {
-            first = Mth.clamp(first, row - visible + 1, row);
+            first = Math.clamp(first, row - visible + 1, row);
         }
 
         private int thumb() {
@@ -66,7 +66,7 @@ abstract class DraftScreen extends NullScreen<DraftMenu> {
 
         private void dragTo(double mouseY) {
             double part = (mouseY - bar.y() - 1 - thumb() / 2.0D) / Math.max(1, bar.height() - 2 - thumb());
-            first = Mth.clamp((int) Math.round(part * most()), 0, most());
+            first = Math.clamp((int) Math.round(part * most()), 0, most());
         }
 
         private void draw(GuiGraphicsExtractor graphics) {
@@ -245,7 +245,7 @@ abstract class DraftScreen extends NullScreen<DraftMenu> {
     }
 
     @Override
-    protected void extractLabels(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+    protected void extractLabels(GuiGraphicsExtractor graphics) {
         graphics.text(font, shownTitle(), titleLabelX, titleLabelY, theme.titleColor(), false);
         int left = titleLabelX + font.width(shownTitle()) + 8;
         fitted(graphics, headerRight(), left, titleLabelY, imageWidth - 9 - left, true, theme.titleColor());
@@ -310,7 +310,7 @@ abstract class DraftScreen extends NullScreen<DraftMenu> {
             dragged.dragTo(event.y());
         } else if (turning) {
             turn = Mth.wrapDegrees(turn + (float) dragX * 2.0F);
-            tilt = Mth.clamp(tilt + (float) dragY * 2.0F, -90.0F, 90.0F);
+            tilt = Math.clamp(tilt + (float) dragY * 2.0F, -90.0F, 90.0F);
         } else if (!swallowRelease) {
             return super.mouseDragged(event, dragX, dragY);
         }
@@ -332,7 +332,7 @@ abstract class DraftScreen extends NullScreen<DraftMenu> {
     public boolean mouseScrolled(double x, double y, double scrollX, double scrollY) {
         for (ScrollList list : lists) {
             if (list.area.contains(x, y) || list.bar.contains(x, y)) {
-                list.first = Mth.clamp(list.first - (int) Math.signum(scrollY), 0, list.most());
+                list.first = Math.clamp(list.first - (int) Math.signum(scrollY), 0, list.most());
                 return true;
             }
         }

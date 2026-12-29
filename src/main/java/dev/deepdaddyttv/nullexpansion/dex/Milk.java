@@ -11,11 +11,11 @@ import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariantAttributeHandler;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariantAttributes;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.Registry;
 import net.minecraft.network.chat.Component;
+import net.minecraft.references.ItemIds;
 import net.minecraft.tags.TagKey;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -37,6 +37,7 @@ public final class Milk extends Fluid {
     public static final Milk FLUID = new Milk();
 
     private Milk() {
+        super(Properties.of().bucketItem(ItemIds.MILK_BUCKET).explosionResistance(0.0F));
     }
 
     public static void register() {
@@ -54,12 +55,7 @@ public final class Milk extends Fluid {
     }
 
     @Override
-    public Item getBucket() {
-        return Items.MILK_BUCKET;
-    }
-
-    @Override
-    protected boolean canBeReplacedWith(FluidState state, BlockGetter level, BlockPos pos, Fluid other, Direction direction) {
+    protected boolean canBeReplacedWith(FluidState state, BlockGetter level, BlockPos pos, FluidState other, Direction direction) {
         return true;
     }
 
@@ -71,11 +67,6 @@ public final class Milk extends Fluid {
     @Override
     public int getTickDelay(LevelReader level) {
         return 0;
-    }
-
-    @Override
-    protected float getExplosionResistance() {
-        return 0.0F;
     }
 
     @Override
@@ -96,6 +87,11 @@ public final class Milk extends Fluid {
     @Override
     public boolean isSource(FluidState state) {
         return true;
+    }
+
+    @Override
+    public boolean isFalling(FluidState state) {
+        return false;
     }
 
     @Override

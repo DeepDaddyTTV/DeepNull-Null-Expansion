@@ -161,7 +161,9 @@ public class DraftSwapScreen extends DraftScreen {
     // ---- drawing ----
 
     @Override
-    public void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractContents(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
         drawShared(graphics);
         button(graphics, back(), Component.translatable("nullexpansion.draft.back"), mouseX, mouseY, true);
         drawTextField(graphics, at(238 + shift(), 20, 88, 15));
@@ -209,7 +211,7 @@ public class DraftSwapScreen extends DraftScreen {
         Used kind = find(from);
         button(graphics, swap(), canSwapNow() ? Component.translatable("nullexpansion.draft.swap.do", blocks(kind.count), to.getName())
                 : Component.translatable("nullexpansion.draft.swap.pick"), mouseX, mouseY, canSwapNow());
-        super.extractContents(graphics, mouseX, mouseY, partialTick);
+        super.extractContents(graphics);
     }
 
     private static ItemStack icon(Block block) {

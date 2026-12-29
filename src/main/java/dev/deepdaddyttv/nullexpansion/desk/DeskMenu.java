@@ -305,7 +305,7 @@ public class DeskMenu extends ShelfMenu {
 
     private final class PlainSlot extends Slot {
         private PlainSlot(Container container, int x, int y) {
-            super(container, PLAIN, x, y);
+            super(container, PLAIN, x, y, Section.INPUT);
         }
 
         @Override
@@ -332,7 +332,7 @@ public class DeskMenu extends ShelfMenu {
 
     private static final class FinishedSlot extends Slot {
         private FinishedSlot(Container container, int x, int y) {
-            super(container, FINISHED, x, y);
+            super(container, FINISHED, x, y, Section.RESULT);
         }
 
         @Override

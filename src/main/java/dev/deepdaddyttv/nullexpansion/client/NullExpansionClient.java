@@ -2,6 +2,7 @@ package dev.deepdaddyttv.nullexpansion.client;
 
 import com.google.common.collect.Multimaps;
 import dev.deepdaddyttv.deepnullreforged.DeepNullConfig;
+import dev.deepdaddyttv.nullexpansion.compat.DeferredHolder;
 import dev.deepdaddyttv.nullexpansion.compat.PayloadRegistrar;
 import dev.deepdaddyttv.nullexpansion.desk.DeskMenu;
 import dev.deepdaddyttv.nullexpansion.dex.DexNullItem;
@@ -25,15 +26,21 @@ import net.fabricmc.fabric.api.client.recipe.v1.sync.ClientRecipeSynchronizedEve
 import net.fabricmc.fabric.api.client.render.fluid.v1.FluidRenderingRegistry;
 import net.fabricmc.fabric.api.event.Event;
 import net.minecraft.ChatFormatting;
+import net.minecraft.client.core.registries.BuiltInClientRegistries;
+import net.minecraft.client.gui.screens.inventory.MenuAccess;
 import net.minecraft.client.gui.screens.MenuScreens;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.block.FluidModel;
 import net.minecraft.client.resources.model.sprite.Material;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.Registry;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.crafting.RecipeMap;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -48,16 +55,16 @@ public final class NullExpansionClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         NullExpansion.PAYLOADS.toClient().forEach(NullExpansionClient::listen);
-        MenuScreens.register(ModMenus.DRIP_NULL.get(), DripNullScreen::new);
-        MenuScreens.register(ModMenus.UPGRADES.get(), UpgradeScreen::new);
-        MenuScreens.register(ModMenus.DEX_NULL.get(), DexNullScreen::new);
-        MenuScreens.register(ModMenus.DIY_NULL.get(), DiyNullScreen::new);
-        MenuScreens.register(ModMenus.DEPOT_NULL.get(), DepotNullScreen::new);
-        MenuScreens.register(ModMenus.DRINK_NULL.get(), DrinkNullScreen::new);
-        MenuScreens.register(ModMenus.DRAIN_NULL.get(), DrainNullScreen::new);
-        MenuScreens.register(ModMenus.DISC_NULL.get(), DiscNullScreen::new);
-        MenuScreens.<DraftMenu, DraftScreen>register(ModMenus.DRAFT_NULL.get(), DraftNullScreen::create);
-        MenuScreens.<DeskMenu, DeskScreen>register(ModMenus.DESK_NULL.get(), (menu, inventory, title) ->
+        screen(ModMenus.DRIP_NULL, DripNullScreen::new);
+        screen(ModMenus.UPGRADES, UpgradeScreen::new);
+        screen(ModMenus.DEX_NULL, DexNullScreen::new);
+        screen(ModMenus.DIY_NULL, DiyNullScreen::new);
+        screen(ModMenus.DEPOT_NULL, DepotNullScreen::new);
+        screen(ModMenus.DRINK_NULL, DrinkNullScreen::new);
+        screen(ModMenus.DRAIN_NULL, DrainNullScreen::new);
+        screen(ModMenus.DISC_NULL, DiscNullScreen::new);
+        NullExpansionClient.<DraftMenu, DraftScreen>screen(ModMenus.DRAFT_NULL, DraftNullScreen::create);
+        NullExpansionClient.<DeskMenu, DeskScreen>screen(ModMenus.DESK_NULL, (menu, inventory, title) ->
                 menu.makesBooks() ? new DeskMakingScreen(menu, inventory, title) : new DeskStorageScreen(menu, inventory, title));
         DraftMenu.setClientWidth(DraftScreen::fittingWidth);
         FluidRenderingRegistry.register(Milk.FLUID, new FluidModel.Unbaked(new Material(NullExpansion.id("block/milk_still")),
@@ -75,6 +82,10 @@ public final class NullExpansionClient implements ClientModInitializer {
         }));
         ClientRecipeSynchronizedEvent.EVENT.register((minecraft, received) -> recipes = RecipeMapInvoker.nullexpansion$create(
                 Multimaps.index(received.recipes(), holder -> holder.value().getType()), Map.of()));
+    }
+
+    private static <M extends AbstractContainerMenu, S extends Screen & MenuAccess<M>> void screen(DeferredHolder<MenuType<?>, MenuType<M>> menu, MenuScreens.ScreenConstructor<M, S> screen) {
+        Registry.register(BuiltInClientRegistries.MENU_SCREEN, menu.getId(), screen);
     }
 
     /** The recipes that mods asked the server for, the brewing ones among them. */

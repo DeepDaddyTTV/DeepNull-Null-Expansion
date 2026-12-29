@@ -1,17 +1,16 @@
 package dev.deepdaddyttv.nullexpansion.client;
 
 import dev.deepdaddyttv.deepnullreforged.inventory.DeepNullTier;
-import dev.deepdaddyttv.nullexpansion.NullExpansion;
 import dev.deepdaddyttv.nullexpansion.diy.DiyForms;
 import dev.deepdaddyttv.nullexpansion.diy.DiyNullItem;
 import dev.deepdaddyttv.nullexpansion.diy.ToolForm;
 import dev.deepdaddyttv.nullexpansion.network.ModPayloads;
+import dev.deepdaddyttv.nullexpansion.NullExpansion;
 import dev.deepdaddyttv.nullexpansion.registry.ModComponents;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.DeltaTracker;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Util;
 import net.minecraft.world.item.ItemStack;
@@ -67,7 +66,7 @@ public final class DiyNullClient {
         stripUntil = Util.getMillis() + STRIP_MILLIS;
     }
 
-    private static void drawStrip(GuiGraphicsExtractor graphics, DeltaTracker delta) {
+    private static void drawStrip(GuiGraphicsExtractor graphics) {
         Minecraft minecraft = Minecraft.getInstance();
         if (stripTools.isEmpty() || Util.getMillis() > stripUntil || minecraft.player == null || minecraft.gui.hud.isHidden()
                 || !(minecraft.player.getMainHandItem().getItem() instanceof DiyNullItem diyNull)) {

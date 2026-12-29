@@ -61,7 +61,9 @@ public class UpgradeScreen extends NullScreen<UpgradeMenu> {
     }
 
     @Override
-    public void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractContents(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
         drawFrame(graphics, true);
         menu.slots.forEach(slot -> drawSlot(graphics, slot.x, slot.y));
         button(graphics, back(), Component.translatable("dn.back.desc"), mouseX, mouseY, true);
@@ -69,27 +71,27 @@ public class UpgradeScreen extends NullScreen<UpgradeMenu> {
             button(graphics, setting(), listsItems() ? Component.translatable("dn.configure_filter.desc")
                     : Component.translatable("nullexpansion.dex.net", menu.netMode().label()), mouseX, mouseY, true);
         }
-        super.extractContents(graphics, mouseX, mouseY, partialTick);
+        super.extractContents(graphics);
     }
 
     @Override
-    protected void extractLabels(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+    protected void extractLabels(GuiGraphicsExtractor graphics) {
         graphics.text(font, shownTitle(), titleLabelX, titleLabelY, theme.titleColor(), false);
         graphics.text(font, playerInventoryTitle, inventoryLabelX, inventoryLabelY, theme.titleColor(), false);
     }
 
     /** An empty slot shows, faded, the upgrade that goes in it. */
     @Override
-    protected void extractSlots(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
-        super.extractSlots(graphics, mouseX, mouseY);
+    protected void extractSlots(GuiGraphicsExtractor graphics) {
+        super.extractSlots(graphics);
         List<Slot> empty = menu.slots.stream().filter(slot -> slot instanceof UpgradeMenu.UpgradeSlot && !slot.hasItem()).toList();
         for (Slot slot : empty) {
-            graphics.fakeItem(icon(((UpgradeMenu.UpgradeSlot) slot).upgrade()), slot.x, slot.y);
+            graphics.fakeItem(icon(((UpgradeMenu.UpgradeSlot) slot).upgrade()), leftPos + slot.x, topPos + slot.y);
         }
         // Items are drawn over anything else on their layer, so the fade needs the next one.
         graphics.nextStratum();
         for (Slot slot : empty) {
-            graphics.fill(slot.x, slot.y, slot.x + 16, slot.y + 16, theme.panelFillColor() & 0xFFFFFF | 0xB0000000);
+            graphics.fill(leftPos + slot.x, topPos + slot.y, leftPos + slot.x + 16, topPos + slot.y + 16, theme.panelFillColor() & 0xFFFFFF | 0xB0000000);
         }
     }
 
@@ -109,7 +111,7 @@ public class UpgradeScreen extends NullScreen<UpgradeMenu> {
         if (hasSetting() && !listsItems() && setting().contains(mouseX, mouseY)) {
             return List.of(Component.translatable("nullexpansion.dex.net." + menu.netMode().getSerializedName() + ".tooltip"));
         }
-        if (hoveredSlot instanceof UpgradeMenu.UpgradeSlot slot && !slot.hasItem() && menu.getCarried().isEmpty()) {
+        if (hovered() instanceof UpgradeMenu.UpgradeSlot slot && !slot.hasItem() && menu.getCarried().isEmpty()) {
             return List.of(icon(slot.upgrade()).getHoverName(), Component.translatable(slot.upgrade().descriptionKey()).withColor(0xAAAAAA));
         }
         return List.of();
@@ -148,7 +150,7 @@ public class UpgradeScreen extends NullScreen<UpgradeMenu> {
     }
 
     @Override
-    protected boolean hasClickedOutside(double mouseX, double mouseY, int left, int top) {
-        return super.hasClickedOutside(mouseX, mouseY, left, top) && !back().contains(mouseX, mouseY);
+    protected boolean hasClickedOutside(double mouseX, double mouseY) {
+        return super.hasClickedOutside(mouseX, mouseY) && !back().contains(mouseX, mouseY);
     }
 }

@@ -8,7 +8,6 @@ import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
@@ -50,7 +49,9 @@ public class DiyNullScreen extends NullScreen<DiyMenu> {
     // ---- drawing ----
 
     @Override
-    public void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractContents(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
         drawFrame(graphics, true);
         for (Slot slot : menu.slots) {
             if (slot.isActive()) {
@@ -59,7 +60,7 @@ public class DiyNullScreen extends NullScreen<DiyMenu> {
         }
         button(graphics, transform(), Component.translatable("nullexpansion.diy.transform"), mouseX, mouseY, menu.canTransform());
         drawDetails(graphics);
-        super.extractContents(graphics, mouseX, mouseY, partialTick);
+        super.extractContents(graphics);
     }
 
     private void drawDetails(GuiGraphicsExtractor graphics) {
@@ -85,7 +86,7 @@ public class DiyNullScreen extends NullScreen<DiyMenu> {
 
     /** Text that shrinks, then is cut, to stay within the details. */
     private void fitted(GuiGraphicsExtractor graphics, Component text, int y, int color) {
-        float scale = Mth.clamp(detailWidth() / (float) Math.max(1, font.width(text)), 0.6F, 1.0F);
+        float scale = Math.clamp(detailWidth() / (float) Math.max(1, font.width(text)), 0.6F, 1.0F);
         graphics.pose().pushMatrix();
         graphics.pose().translate(detailX(), y + font.lineHeight * (1.0F - scale) / 2.0F);
         graphics.pose().scale(scale, scale);
@@ -104,19 +105,19 @@ public class DiyNullScreen extends NullScreen<DiyMenu> {
     }
 
     @Override
-    protected void extractLabels(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+    protected void extractLabels(GuiGraphicsExtractor graphics) {
         graphics.text(font, title, titleLabelX, titleLabelY, theme.titleColor(), false);
         graphics.text(font, playerInventoryTitle, inventoryLabelX, inventoryLabelY, theme.titleColor(), false);
     }
 
     @Override
-    protected void extractSlots(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
-        super.extractSlots(graphics, mouseX, mouseY);
+    protected void extractSlots(GuiGraphicsExtractor graphics) {
+        super.extractSlots(graphics);
         if (!menu.selectedTool().isEmpty()) {
             Slot selected = menu.getSlot(menu.selected());
             int edge = legacyLayout ? 2 : 1;
             graphics.nextStratum();
-            graphics.outline(selected.x - edge, selected.y - edge, 16 + 2 * edge, 16 + 2 * edge, 0xFFFFFFFF);
+            graphics.outline(leftPos + selected.x - edge, topPos + selected.y - edge, 16 + 2 * edge, 16 + 2 * edge, 0xFFFFFFFF);
         }
     }
 
@@ -144,7 +145,7 @@ public class DiyNullScreen extends NullScreen<DiyMenu> {
         if (!menu.selectedTool().isEmpty() && ownMod().contains(mouseX, mouseY)) {
             return List.of(Component.translatable(ToolMatch.hasOwnMod(menu.selectedTool()) ? "nullexpansion.diy.own_mod.tooltip" : "nullexpansion.diy.own_mod.vanilla"));
         }
-        if (hoveredSlot instanceof DiyMenu.BlockSlot && !hoveredSlot.hasItem()) {
+        if (hovered() instanceof DiyMenu.BlockSlot && !hovered().hasItem()) {
             return List.of(Component.translatable("nullexpansion.diy.blocks.tooltip"));
         }
         return List.of();

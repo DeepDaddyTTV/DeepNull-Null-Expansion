@@ -1,5 +1,6 @@
 package dev.deepdaddyttv.nullexpansion.client;
 
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
@@ -9,7 +10,9 @@ import com.mojang.renderpearl.api.commands.RenderPass;
 import dev.deepdaddyttv.nullexpansion.mixin.PictureTextures;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.render.pip.PictureInPictureRenderer;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.pipeline.RenderPipelines;
+import net.minecraft.client.renderer.pipeline.variant.BlockRenderPipelineVariant;
+import net.minecraft.client.renderer.RenderPassLayouts;
 import net.minecraft.client.renderer.state.gui.pip.PictureInPictureRenderState;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.core.Vec3i;
@@ -19,8 +22,6 @@ import org.joml.Vector3f;
 import org.joml.Vector4f;
 
 import java.util.function.Consumer;
-import java.util.Optional;
-import java.util.OptionalDouble;
 
 /**
  * A build drawn in a screen from above one of its corners.
@@ -76,13 +77,17 @@ record BuildPicture(BuildMesh mesh, float turn, float tilt, int x0, int y0, int 
             pose.rotate(Axis.XP.rotationDegrees(picture.tilt));
             pose.rotate(Axis.YP.rotationDegrees(picture.turn));
             pose.translate(-size.getX() / 2.0F, -size.getY() / 2.0F, -size.getZ() / 2.0F);
-            Consumer<RenderPass> build = picture.mesh.prepare(RenderPipelines.CUTOUT_BLOCK, RenderPipelines.TRANSLUCENT_BLOCK,
+            Consumer<RenderPass> build = picture.mesh.prepare(pipeline(BlockRenderPipelineVariant.CUTOUT), pipeline(BlockRenderPipelineVariant.TRANSLUCENT),
                     RenderSystem.getModelViewMatrixCopy().mul(pose.last().pose()), new Vector4f(1.0F));
             PictureTextures textures = (PictureTextures) (Object) this;
             try (RenderPass pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> "DraftNull build",
-                    textures.nullexpansion$color(), Optional.empty(), textures.nullexpansion$depth(), OptionalDouble.empty())) {
+                    RenderPassLayouts.COLOR_DEPTH, textures.nullexpansion$color(), textures.nullexpansion$depth())) {
                 build.accept(pass);
             }
+        }
+
+        private static RenderPipeline pipeline(BlockRenderPipelineVariant variant) {
+            return RenderPipelines.block(new RenderPipelines.BlockParameters(variant, null));
         }
 
         /** Nothing moves in a build, so a picture stays until something else is shown. */

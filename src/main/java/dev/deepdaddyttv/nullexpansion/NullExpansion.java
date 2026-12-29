@@ -18,7 +18,7 @@ import dev.deepdaddyttv.nullexpansion.registry.ModItems;
 import dev.deepdaddyttv.nullexpansion.registry.ModMenus;
 import dev.deepdaddyttv.nullexpansion.upgrade.Ender;
 import dev.deepdaddyttv.nullexpansion.upgrade.NullEnergy;
-import fuzs.forgeconfigapiport.fabric.api.v5.ConfigRegistry;
+import fuzs.forgeconfigapiport.fabric.api.v6.ConfigRegistry;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.Event;
@@ -37,7 +37,7 @@ import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.item.crafting.BrewingRecipe;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.BlockHitResult;
-import net.neoforged.fml.config.ModConfig;
+import fuzs.forgeconfigapiport.fabric.fml.config.ModConfig;
 import org.slf4j.Logger;
 
 /** The other half of the events is in the mixins, where Fabric has none. */
@@ -51,7 +51,7 @@ public final class NullExpansion implements ModInitializer {
 
     @Override
     public void onInitialize() {
-        ConfigRegistry.INSTANCE.register(MODID, ModConfig.Type.COMMON, NullExpansionConfig.SPEC);
+        ConfigRegistry.INSTANCE.register(MODID, ModConfig.Type.LOCAL, NullExpansionConfig.SPEC, MODID + "-common.toml");
         // For the DrinkNull's Auto-Brew screen.
         RecipeSynchronization.synchronizeRecipeSerializer(BrewingRecipe.SERIALIZER);
         ModComponents.COMPONENTS.register();

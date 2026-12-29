@@ -488,7 +488,7 @@ public class DraftMenu extends NullMenu {
 
     private final class PortSlot extends Slot {
         private PortSlot(Container container, int index, int x, int y) {
-            super(container, index, x, y);
+            super(container, index, x, y, index == IN ? Section.INPUT : Section.RESULT);
         }
 
         @Override

@@ -13,7 +13,7 @@
 </p>
 
 > [!NOTE]
-> Null Expansion is in development for Minecraft 26.3 on Fabric. Nothing is released yet.
+> Null Expansion is in development for Minecraft 26.4 on Fabric. Nothing is released yet.
 
 ## The Nulls
 
@@ -61,7 +61,7 @@
 
 ## Requirements
 
-- Minecraft 26.3
+- Minecraft 26.4
 - Fabric Loader 0.20.1 or newer, and Fabric API
 - DeepNull Reforged 5.0.0 or newer, which isn't released yet either
 

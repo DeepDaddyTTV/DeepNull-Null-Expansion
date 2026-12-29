@@ -1,23 +1,27 @@
 package dev.deepdaddyttv.nullexpansion.client;
 
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.renderpearl.api.commands.RenderPass;
-import com.mojang.renderpearl.api.GpuFormat;
 import com.mojang.renderpearl.api.pipeline.BlendFunction;
 import com.mojang.renderpearl.api.pipeline.ColorTargetState;
 import com.mojang.renderpearl.api.pipeline.CompareOp;
 import com.mojang.renderpearl.api.pipeline.DepthStencilState;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import com.mojang.renderpearl.api.pipeline.ShaderType;
 import dev.deepdaddyttv.nullexpansion.draft.DraftLink;
 import dev.deepdaddyttv.nullexpansion.draft.DraftNullItem;
 import dev.deepdaddyttv.nullexpansion.NullExpansion;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.feature.FeatureRenderDispatcher;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.pipeline.RenderPipelines;
+import net.minecraft.client.renderer.pipeline.variant.BlockRenderPipelineVariant;
+import net.minecraft.client.renderer.pipeline.variant.DebugPrimitiveRenderPipelineVariant;
+import net.minecraft.client.renderer.pipeline.variant.LineRenderPipelineVariant;
+import net.minecraft.client.renderer.RenderPassLayouts;
 import net.minecraft.client.renderer.rendertype.LayeringTransform;
 import net.minecraft.client.renderer.rendertype.PreparedRenderType;
 import net.minecraft.client.renderer.rendertype.RenderSetup;
@@ -43,7 +47,6 @@ import java.util.function.Consumer;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
-import java.util.OptionalDouble;
 
 /** Draws the build a DraftNull is about to place: see-through, with a box around it, arrows for its axes, and red where something is in the way. */
 public final class DraftPreview {
@@ -55,23 +58,35 @@ public final class DraftPreview {
     private static final Vector4f GHOST = new Vector4f(0.9F, 0.97F, 1.0F, 0.72F);
 
     /** Only marks how near the ghost's nearest faces are, so that the ones behind them don't shine through. */
-    private static final RenderPipeline GHOST_DEPTH = RenderPipeline.builder(RenderPipelines.BLOCK_SNIPPET)
+    private static final RenderPipeline GHOST_DEPTH = like(RenderPipelines.block(new RenderPipelines.BlockParameters(BlockRenderPipelineVariant.SOLID, null)))
             .withLocation(NullExpansion.id("pipeline/draft_ghost_depth")).withShaderDefine("ALPHA_CUTOUT", 0.1F)
-            .withColorTargetState(new ColorTargetState(Optional.empty(), GpuFormat.RGBA8_UNORM, ColorTargetState.WRITE_NONE)).build();
-    private static final RenderPipeline GHOST_COLOR = RenderPipeline.builder(RenderPipelines.BLOCK_SNIPPET)
+            .withColorTargetState(new ColorTargetState(Optional.empty(), ColorTargetState.WRITE_NONE)).build();
+    private static final RenderPipeline GHOST_COLOR = like(RenderPipelines.block(new RenderPipelines.BlockParameters(BlockRenderPipelineVariant.SOLID, null)))
             .withLocation(NullExpansion.id("pipeline/draft_ghost")).withShaderDefine("ALPHA_CUTOUT", 0.05F)
             .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
             .withDepthStencilState(new DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, false)).build();
     /** The arrows are drawn over everything. */
-    private static final RenderPipeline ARROWS = RenderPipeline.builder(RenderPipelines.DEBUG_FILLED_SNIPPET)
-            .withLocation(NullExpansion.id("pipeline/draft_arrows")).withCull(false)
+    private static final RenderPipeline ARROWS = like(RenderPipelines.debugPrimitive(new RenderPipelines.DebugPrimitiveParameters(DebugPrimitiveRenderPipelineVariant.QUADS, null)))
+            .withLocation(NullExpansion.id("pipeline/draft_arrows"))
             .withDepthStencilState(new DepthStencilState(CompareOp.ALWAYS_PASS, false)).build();
 
+    /** Everything a pipeline of the game has but its name. */
+    private static RenderPipeline.Builder like(RenderPipeline original) {
+        RenderPipeline.Builder builder = RenderPipeline.builder().withVertexShader(original.getShaders().get(ShaderType.VERTEX))
+                .withFragmentShader(original.getShaders().get(ShaderType.FRAGMENT)).withPrimitiveTopology(original.getPrimitiveTopology())
+                .withCull(original.isCull()).withVertexBinding(0, original.getVertexFormatBinding(0))
+                .withDepthStencilState(Optional.ofNullable(original.getDepthStencilState())).withColorTargetState(original.getColorTargetStates().getFirst());
+        original.getBindGroupLayouts().forEach(builder::withBindGroupLayout);
+        return builder;
+    }
+
     private static final RenderType LINE_TYPE = RenderType.create("nullexpansion_draft_lines",
-            RenderSetup.builder(RenderPipelines.LINES).setLayeringTransform(LayeringTransform.VIEW_OFFSET_Z_LAYERING).createRenderSetup());
+            RenderSetup.nonOitBuilder(RenderPipelines.lines(new RenderPipelines.LinesParameters(LineRenderPipelineVariant.SOLID, null)))
+                    .setLayeringTransform(LayeringTransform.VIEW_OFFSET_Z_LAYERING).createRenderSetup());
     private static final RenderType FILL_TYPE = RenderType.create("nullexpansion_draft_boxes",
-            RenderSetup.builder(RenderPipelines.DEBUG_FILLED_BOX).setLayeringTransform(LayeringTransform.VIEW_OFFSET_Z_LAYERING).createRenderSetup());
-    private static final RenderType ARROW_TYPE = RenderType.create("nullexpansion_draft_arrows", RenderSetup.builder(ARROWS).createRenderSetup());
+            RenderSetup.nonOitBuilder(RenderPipelines.debugPrimitive(new RenderPipelines.DebugPrimitiveParameters(DebugPrimitiveRenderPipelineVariant.QUADS, null)))
+                    .setLayeringTransform(LayeringTransform.VIEW_OFFSET_Z_LAYERING).createRenderSetup());
+    private static final RenderType ARROW_TYPE = RenderType.create("nullexpansion_draft_arrows", RenderSetup.nonOitBuilder(ARROWS).createRenderSetup());
 
     private static final int[] AXIS_COLORS = {0xFF4646, 0x69EB46, 0x4B87FF};
     private static final int SIDES = 16;
@@ -115,7 +130,7 @@ public final class DraftPreview {
             RenderTarget target = minecraft.gameRenderer.mainRenderTarget();
             try (FeatureRenderDispatcher.PreparedFrame text = minecraft.gameRenderer.featureRenderDispatcher().prepareFrame(letters);
                  RenderPass pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> "DraftNull preview",
-                         target.getColorTextureView(), Optional.empty(), target.getDepthTextureView(), OptionalDouble.empty())) {
+                         RenderPassLayouts.COLOR_DEPTH, target.getColorTextureView(), target.getDepthTextureView())) {
                 parts.forEach(part -> part.accept(pass));
                 RenderSystem.bindDefaultUniforms(pass);
                 FeatureRenderDispatcher.renderAllFeatures(pass, text);
@@ -216,7 +231,7 @@ public final class DraftPreview {
             float[] normal = new float[3];
             normal[(axis + 1) % 3] = Mth.cos(angle);
             normal[(axis + 2) % 3] = Mth.sin(angle);
-            float light = Mth.clamp(0.72F + 0.28F * (normal[0] * 0.55F + normal[1] * 0.75F - normal[2] * 0.35F), 0.45F, 1.0F);
+            float light = Math.clamp(0.72F + 0.28F * (normal[0] * 0.55F + normal[1] * 0.75F - normal[2] * 0.35F), 0.45F, 1.0F);
             int color = AXIS_COLORS[axis];
             int shaded = 0xFF000000 | (int) ((color >> 16 & 255) * light) << 16 | (int) ((color >> 8 & 255) * light) << 8 | (int) ((color & 255) * light);
             faces.add(face(new Vector3f[]{point(centre, scale, axis, from, fromRadius, side), point(centre, scale, axis, from, fromRadius, side + 1),

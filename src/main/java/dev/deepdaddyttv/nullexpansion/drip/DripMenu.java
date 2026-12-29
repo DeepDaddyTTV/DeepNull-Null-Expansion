@@ -110,7 +110,7 @@ public class DripMenu extends NullMenu {
             case RETURNED -> {
                 Container container = vault == null ? new SimpleContainer(DripVault.RETURNED_SLOTS) : new ReturnedContainer();
                 for (int i = 0; i < DripVault.RETURNED_SLOTS; i++) {
-                    addSlot(new Slot(container, i, x + i % 9 * pitch, storageY() + i / 9 * pitch) {
+                    addSlot(new Slot(container, i, x + i % 9 * pitch, storageY() + i / 9 * pitch, Slot.Section.CONTAINER) {
                         @Override
                         public boolean mayPlace(ItemStack stack) {
                             return false;
@@ -408,7 +408,7 @@ public class DripMenu extends NullMenu {
         private final int inventorySlot;
 
         private LoadoutSlot(Container container, int index, int x, int y) {
-            super(container, index, x, y);
+            super(container, index, x, y, Section.CONTAINER);
             this.inventorySlot = inventorySlot(index);
         }
 

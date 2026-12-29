@@ -174,7 +174,7 @@ public class DepotMenu extends ShelfMenu {
 
     public static final class ListSlot extends Slot {
         private ListSlot(Container container, int slot, int x, int y) {
-            super(container, slot, x, y);
+            super(container, slot, x, y, Section.CONTAINER);
         }
 
         /** 0 is allowed, 1 blocked and 2 destroyed. */

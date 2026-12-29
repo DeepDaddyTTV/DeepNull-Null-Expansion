@@ -182,7 +182,7 @@ public class DexNullScreen extends NullScreen<DexMenu> {
         Box bar = scrollBar();
         int thumb = thumbHeight(bar);
         double part = (mouseY - bar.y() - 1 - thumb / 2.0D) / Math.max(1, bar.height() - 2 - thumb);
-        scrollRow = Mth.clamp((int) Math.round(part * maxScroll()), 0, maxScroll());
+        scrollRow = Math.clamp((int) Math.round(part * maxScroll()), 0, maxScroll());
     }
 
     private int thumbHeight(Box bar) {
@@ -192,11 +192,13 @@ public class DexNullScreen extends NullScreen<DexMenu> {
     // ---- drawing ----
 
     @Override
-    public void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractContents(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
         drawFrame(graphics, true);
         drawList(graphics, mouseX, mouseY);
         drawDetails(graphics, mouseX, mouseY);
-        super.extractContents(graphics, mouseX, mouseY, partialTick);
+        super.extractContents(graphics);
     }
 
     private void drawList(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
@@ -324,7 +326,7 @@ public class DexNullScreen extends NullScreen<DexMenu> {
 
     /** As in the inventory, but always turned the same way instead of to the mouse. */
     private void drawTurned(GuiGraphicsExtractor graphics, Box box, int size, LivingEntity mob) {
-        EntityRenderState state = minecraft.getEntityRenderDispatcher().getRenderer(mob).createRenderState(mob, 1.0F);
+        EntityRenderState state = minecraft.getEntityRenderDispatcher().extractEntity(mob, 1.0F);
         state.shadowPieces.clear();
         state.outlineColor = 0;
         if (state instanceof LivingEntityRenderState living) {
@@ -346,7 +348,7 @@ public class DexNullScreen extends NullScreen<DexMenu> {
     }
 
     @Override
-    protected void extractLabels(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+    protected void extractLabels(GuiGraphicsExtractor graphics) {
         graphics.text(font, shownTitle(), titleLabelX, titleLabelY, theme.titleColor(), false);
     }
 
@@ -479,7 +481,7 @@ public class DexNullScreen extends NullScreen<DexMenu> {
     @Override
     public boolean mouseScrolled(double x, double y, double scrollX, double scrollY) {
         if (maxScroll() > 0 && x < detailX()) {
-            scrollRow = Mth.clamp(scrollRow - (int) Math.signum(scrollY), 0, maxScroll());
+            scrollRow = Math.clamp(scrollRow - (int) Math.signum(scrollY), 0, maxScroll());
             return true;
         }
         return super.mouseScrolled(x, y, scrollX, scrollY);
@@ -497,8 +499,7 @@ public class DexNullScreen extends NullScreen<DexMenu> {
             return true;
         }
         if (minecraft.options.keyDrop.matches(event)) {
-            double scale = minecraft.getWindow().getGuiScale();
-            MobView mob = mobAt(minecraft.mouseHandler.xpos() / scale, minecraft.mouseHandler.ypos() / scale);
+            MobView mob = mobAt(minecraft.mouseHandler.getScaledXPos(minecraft.getWindow()), minecraft.mouseHandler.getScaledYPos(minecraft.getWindow()));
             if (mob != null) {
                 letOut(mob);
             }

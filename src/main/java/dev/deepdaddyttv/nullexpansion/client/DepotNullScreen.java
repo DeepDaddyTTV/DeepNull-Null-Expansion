@@ -15,6 +15,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.ItemStack;
@@ -153,7 +154,9 @@ public class DepotNullScreen extends ShelfScreen<DepotMenu> {
     // ---- drawing ----
 
     @Override
-    public void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractContents(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
         if (listView()) {
             drawTabs(graphics);
         }
@@ -165,7 +168,7 @@ public class DepotNullScreen extends ShelfScreen<DepotMenu> {
             button(graphics, back(), Component.translatable("dn.back.desc"), mouseX, mouseY, true);
         }
         menu.slots.forEach(slot -> drawSlot(graphics, slot.x, slot.y));
-        super.extractContents(graphics, mouseX, mouseY, partialTick);
+        super.extractContents(graphics);
     }
 
     private void drawTabs(GuiGraphicsExtractor graphics) {
@@ -190,7 +193,7 @@ public class DepotNullScreen extends ShelfScreen<DepotMenu> {
     }
 
     @Override
-    protected void extractLabels(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+    protected void extractLabels(GuiGraphicsExtractor graphics) {
         graphics.text(font, playerInventoryTitle, inventoryLabelX, inventoryLabelY, theme.titleColor(), false);
         if (listView()) {
             String amount = DeepNullCountFormatter.formatExact(menu.total()) + " / " + DeepNullCountFormatter.formatExact(menu.capacity());
@@ -233,25 +236,19 @@ public class DepotNullScreen extends ShelfScreen<DepotMenu> {
         if (tab != null) {
             return List.of(tab.label());
         }
-        if (hoveredSlot != null && !hoveredSlot.hasItem() && menu.getCarried().isEmpty()) {
-            if (hoveredSlot instanceof DepotMenu.ListSlot slot) {
-                return List.of(Component.translatable("dn.filter_slot.add"), Component.translatable(switch (slot.list()) {
-                    case 0 -> "nullexpansion.depot.allowed.tooltip";
-                    case 1 -> "nullexpansion.depot.blocked.tooltip";
-                    default -> "nullexpansion.depot.destroyed.tooltip";
-                }).withColor(0xAAAAAA));
-            }
+        if (hovered() instanceof DepotMenu.ListSlot slot && !slot.hasItem() && menu.getCarried().isEmpty()) {
+            return List.of(Component.translatable("dn.filter_slot.add"), Component.translatable(switch (slot.list()) {
+                case 0 -> "nullexpansion.depot.allowed.tooltip";
+                case 1 -> "nullexpansion.depot.blocked.tooltip";
+                default -> "nullexpansion.depot.destroyed.tooltip";
+            }).withColor(0xAAAAAA));
         }
         return List.of();
     }
 
     @Override
-    protected List<Component> getTooltipFromContainerItem(ItemStack stack) {
-        List<Component> lines = super.getTooltipFromContainerItem(stack);
-        if (hoveredSlot instanceof DepotMenu.ListSlot) {
-            return List.of(stack.getHoverName(), Component.translatable("dn.filter_slot.remove").withColor(0xAAAAAA));
-        }
-        return lines;
+    protected @Nullable List<Component> slotTooltip(Slot slot, ItemStack stack) {
+        return slot instanceof DepotMenu.ListSlot ? List.of(stack.getHoverName(), Component.translatable("dn.filter_slot.remove").withColor(0xAAAAAA)) : null;
     }
 
     // ---- input ----
@@ -298,7 +295,7 @@ public class DepotNullScreen extends ShelfScreen<DepotMenu> {
     }
 
     @Override
-    protected boolean hasClickedOutside(double mouseX, double mouseY, int left, int top) {
-        return tabAt(mouseX, mouseY) == null && !(!listView() && back().contains(mouseX, mouseY)) && super.hasClickedOutside(mouseX, mouseY, left, top);
+    protected boolean hasClickedOutside(double mouseX, double mouseY) {
+        return tabAt(mouseX, mouseY) == null && !(!listView() && back().contains(mouseX, mouseY)) && super.hasClickedOutside(mouseX, mouseY);
     }
 }

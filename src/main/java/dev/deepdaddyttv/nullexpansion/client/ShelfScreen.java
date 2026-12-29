@@ -147,7 +147,7 @@ abstract class ShelfScreen<T extends ShelfMenu> extends NullScreen<T> {
         Box bar = scrollBar();
         int thumb = thumbHeight(bar);
         double part = (mouseY - bar.y() - 1 - thumb / 2.0D) / Math.max(1, bar.height() - 2 - thumb);
-        scrollRow = Mth.clamp((int) Math.round(part * maxScroll()), 0, maxScroll());
+        scrollRow = Math.clamp((int) Math.round(part * maxScroll()), 0, maxScroll());
     }
 
     protected @Nullable ShelfView entryAt(double x, double y) {
@@ -297,7 +297,7 @@ abstract class ShelfScreen<T extends ShelfMenu> extends NullScreen<T> {
     @Override
     public boolean mouseScrolled(double x, double y, double scrollX, double scrollY) {
         if (listView() && maxScroll() > 0 && (grid().contains(x, y) || scrollBar().contains(x, y))) {
-            scrollRow = Mth.clamp(scrollRow - (int) Math.signum(scrollY), 0, maxScroll());
+            scrollRow = Math.clamp(scrollRow - (int) Math.signum(scrollY), 0, maxScroll());
             return true;
         }
         return super.mouseScrolled(x, y, scrollX, scrollY);

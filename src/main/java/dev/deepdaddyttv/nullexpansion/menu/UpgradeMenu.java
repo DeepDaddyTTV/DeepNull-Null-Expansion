@@ -171,7 +171,7 @@ public class UpgradeMenu extends NullMenu {
 
     public final class UpgradeSlot extends Slot {
         private UpgradeSlot(Container container, int slot, int x, int y) {
-            super(container, slot, x, y);
+            super(container, slot, x, y, Section.CONTAINER);
         }
 
         public NullUpgrade upgrade() {

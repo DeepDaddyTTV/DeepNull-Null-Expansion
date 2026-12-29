@@ -4,7 +4,6 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.deepdaddyttv.nullexpansion.shelf.LenientItems;
 import net.minecraft.core.UUIDUtil;
-import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
@@ -59,7 +58,7 @@ public final class DraftVault {
     }
 
     public void select(int index) {
-        selected = Mth.clamp(index, 0, Math.max(0, builds.size() - 1));
+        selected = Math.clamp(index, 0, Math.max(0, builds.size() - 1));
         revision++;
     }
 

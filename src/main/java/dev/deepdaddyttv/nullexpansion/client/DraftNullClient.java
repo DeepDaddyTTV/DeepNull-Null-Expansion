@@ -10,7 +10,6 @@ import dev.deepdaddyttv.nullexpansion.draft.DraftPlacing;
 import dev.deepdaddyttv.nullexpansion.network.ModPayloads;
 import dev.deepdaddyttv.nullexpansion.NullExpansion;
 import dev.deepdaddyttv.nullexpansion.registry.ModComponents;
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -211,7 +210,7 @@ final class DraftNullClient {
 
     // ---- the text above the hotbar ----
 
-    private static void drawTag(GuiGraphicsExtractor graphics, DeltaTracker delta) {
+    private static void drawTag(GuiGraphicsExtractor graphics) {
         Minecraft minecraft = Minecraft.getInstance();
         DraftLink link = placing();
         if (link == null || minecraft.gui.hud.isHidden() || minecraft.gui.screen() instanceof DraftHoldScreen) {

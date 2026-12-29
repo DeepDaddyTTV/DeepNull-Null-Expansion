@@ -259,7 +259,7 @@ public class DiyMenu extends NullMenu {
 
     public final class ToolSlot extends Slot {
         private ToolSlot(Container container, int index, int x, int y) {
-            super(container, index, x, y);
+            super(container, index, x, y, Section.CONTAINER);
         }
 
         @Override
@@ -275,7 +275,7 @@ public class DiyMenu extends NullMenu {
 
     public final class BlockSlot extends Slot {
         private BlockSlot(Container container, int index, int x, int y) {
-            super(container, index, x, y);
+            super(container, index, x, y, Section.CONTAINER);
         }
 
         @Override
