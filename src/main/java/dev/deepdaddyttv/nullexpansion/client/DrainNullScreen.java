@@ -126,7 +126,9 @@ public class DrainNullScreen extends NullScreen<DrainMenu> {
             return;
         }
         int inside = tank.height() - 2;
-        int filled = (int) Math.clamp(inside * points / Math.max(1, menu.capacity()), 1, inside);
+        // Legacy's glass hides the lowest row.
+        int least = theme.isLegacy() ? 2 : 1;
+        int filled = (int) Math.clamp(inside * points / Math.max(1, menu.capacity()), least, inside);
         int left = tank.x() + 1;
         int right = tank.x() + tank.width() - 1;
         int bottom = tank.y() + tank.height() - 1;
