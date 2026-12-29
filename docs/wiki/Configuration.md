@@ -48,7 +48,7 @@ Both take item IDs and tags, such as `"minecraft:ender_pearl"` or `"#minecraft:b
 
 ## DrainNull
 
-`liquid_xp` lists the fluids it takes as XP. The default, `"#c:experience"`, is the tag that mods share for them.
+`liquid_xp` lists the fluids it takes as XP. The default, `"#c:experience"`, is the tag that mods share for them, 20 mB for each point. Its own [Liquid XP](Liquid-XP) always goes in.
 
 ## DraftNull
 
