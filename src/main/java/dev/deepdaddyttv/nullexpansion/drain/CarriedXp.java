@@ -82,6 +82,11 @@ public final class CarriedXp {
         return !(player instanceof ServerPlayer payer) || spend(payer, PlayerXp.pointsForLevel(from) - PlayerXp.pointsForLevel(from - levels));
     }
 
+    /** Pays points with stored XP first. Returns false when nothing is stored, and the player pays as usual. */
+    public static boolean payPoints(Player player, int points) {
+        return stored(player) > 0 && player instanceof ServerPlayer payer && spend(payer, points);
+    }
+
     /** Puts XP in the carried DrainNulls that pick up orbs, and returns what is left. */
     static int collect(ServerPlayer player, int points) {
         int left = points;

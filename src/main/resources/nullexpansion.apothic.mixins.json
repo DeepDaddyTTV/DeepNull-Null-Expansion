@@ -1,0 +1,15 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "dev.deepdaddyttv.nullexpansion.mixin.apothic",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "ApothEnchantmentMenuMixin"
+  ],
+  "client": [
+    "ApothEnchantmentScreenMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

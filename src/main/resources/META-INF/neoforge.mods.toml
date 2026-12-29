@@ -15,6 +15,10 @@ An add-on for DeepNull Reforged with more Nulls.
 [[mixins]]
 config="nullexpansion.mixins.json"
 
+[[mixins]]
+config="nullexpansion.apothic.mixins.json"
+requiredMods=["apothic_enchanting"]
+
 [[dependencies.${mod_id}]]
 modId="neoforge"
 type="required"

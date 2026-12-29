@@ -227,6 +227,11 @@ final class DrainNullGameTests {
         helper.assertTrue(points(drain) == 40 && points(other) == 30 && PlayerXp.points(player) == 50, "Then nothing is taken");
         helper.assertTrue(CarriedXp.spend(player, 100) && points(drain) == 0 && points(other) == 0 && PlayerXp.points(player) == 20, "DrainNulls first, then the player");
         helper.assertFalse(CarriedXp.payLevels(player, 1, 1), "Empty ones leave paying to vanilla");
+        helper.assertFalse(CarriedXp.payPoints(player, 5), "And to tables that take points");
+        ItemStack filled = drain(DeepNullTier.REDSTONE, 30);
+        player.getInventory().setItem(21, filled);
+        helper.assertTrue(CarriedXp.payPoints(player, 25) && points(filled) == 5 && PlayerXp.points(player) == 20, "Points are paid from a DrainNull first");
+        player.getInventory().setItem(21, ItemStack.EMPTY);
         player.setGameMode(GameType.CREATIVE);
         helper.assertTrue(CarriedXp.spend(player, 1_000_000) && PlayerXp.points(player) == 20, "Creative players pay nothing");
         helper.succeed();
