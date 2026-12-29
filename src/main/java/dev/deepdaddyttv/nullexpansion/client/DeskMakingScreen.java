@@ -1,5 +1,6 @@
 package dev.deepdaddyttv.nullexpansion.client;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import dev.deepdaddyttv.deepnullreforged.client.DeepNullCountFormatter;
 import dev.deepdaddyttv.nullexpansion.desk.Books;
 import dev.deepdaddyttv.nullexpansion.desk.DeskMenu;
@@ -13,9 +14,9 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -266,8 +267,8 @@ public class DeskMakingScreen extends DeskScreen {
     @Override
     protected void clickEntry(@Nullable ShelfView view, int button, boolean shift) {
         if (!menu.getCarried().isEmpty()) {
-            send(view, button == 0 ? ShelfMenu.Click.PICKUP : ShelfMenu.Click.PICKUP_HALF);
-        } else if (view != null && button == 0) {
+            send(view, button == InputConstants.MOUSE_BUTTON_LEFT ? ShelfMenu.Click.PICKUP : ShelfMenu.Click.PICKUP_HALF);
+        } else if (view != null && button == InputConstants.MOUSE_BUTTON_LEFT) {
             clickSound();
             send(view, ShelfMenu.Click.SELECT);
             choiceScroll = Integer.MAX_VALUE;

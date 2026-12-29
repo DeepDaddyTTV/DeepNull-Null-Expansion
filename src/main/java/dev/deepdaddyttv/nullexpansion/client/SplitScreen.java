@@ -1,5 +1,6 @@
 package dev.deepdaddyttv.nullexpansion.client;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import dev.deepdaddyttv.nullexpansion.shelf.ShelfMenu;
 import dev.deepdaddyttv.nullexpansion.shelf.ShelfView;
 import dev.deepdaddyttv.nullexpansion.shelf.SplitMenu;
@@ -98,12 +99,12 @@ abstract class SplitScreen<T extends SplitMenu> extends ShelfScreen<T> {
     @Override
     protected void clickEntry(@Nullable ShelfView view, int button, boolean shift) {
         if (!menu.getCarried().isEmpty()) {
-            send(view, button == 0 ? ShelfMenu.Click.PICKUP : ShelfMenu.Click.PICKUP_HALF);
+            send(view, button == InputConstants.MOUSE_BUTTON_LEFT ? ShelfMenu.Click.PICKUP : ShelfMenu.Click.PICKUP_HALF);
         } else if (view != null) {
-            if (!shift && button == 0) {
+            if (!shift && button == InputConstants.MOUSE_BUTTON_LEFT) {
                 clickSound();
             }
-            send(view, shift ? ShelfMenu.Click.QUICK_MOVE : button == 0 ? ShelfMenu.Click.SELECT : ShelfMenu.Click.PICKUP);
+            send(view, shift ? ShelfMenu.Click.QUICK_MOVE : button == InputConstants.MOUSE_BUTTON_LEFT ? ShelfMenu.Click.SELECT : ShelfMenu.Click.PICKUP);
         }
     }
 }

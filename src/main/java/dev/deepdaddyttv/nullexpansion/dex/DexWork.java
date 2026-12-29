@@ -14,9 +14,9 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.animal.Animal;
-import net.minecraft.world.entity.Bucketable;
 import net.minecraft.world.entity.animal.cow.MushroomCow;
 import net.minecraft.world.entity.animal.sheep.Sheep;
+import net.minecraft.world.entity.Bucketable;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.npc.villager.AbstractVillager;
 import net.minecraft.world.entity.OwnableEntity;
@@ -30,7 +30,7 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.living.BabyEntitySpawnEvent;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.FluidType;
-import net.neoforged.neoforge.fluids.FluidUtil;
+import net.neoforged.neoforge.transfer.fluid.FluidUtil;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -220,8 +220,8 @@ public final class DexWork {
                 ServerPlayer farmer = MobLoot.farmer(level);
                 farmer.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.BUCKET));
                 farmer.interactOn(animal, InteractionHand.MAIN_HAND, Vec3.ZERO);
-                fluid = FluidUtil.getFluidContained(farmer.getMainHandItem()).filter(found -> found.getAmount() >= FluidType.BUCKET_VOLUME)
-                        .map(found -> found.copyWithAmount(FluidType.BUCKET_VOLUME)).orElse(FluidStack.EMPTY);
+                FluidStack found = FluidUtil.getFirstStackContained(farmer.getMainHandItem());
+                fluid = found.getAmount() >= FluidType.BUCKET_VOLUME ? found.copyWithAmount(FluidType.BUCKET_VOLUME) : FluidStack.EMPTY;
             }
             stored.setMilkedFluid(fluid);
         }

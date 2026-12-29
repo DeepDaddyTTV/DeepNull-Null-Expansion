@@ -1,7 +1,6 @@
 package dev.deepdaddyttv.nullexpansion.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
-import dev.deepdaddyttv.nullexpansion.NullExpansion;
 import dev.deepdaddyttv.nullexpansion.draft.Build;
 import dev.deepdaddyttv.nullexpansion.draft.BuildBlock;
 import dev.deepdaddyttv.nullexpansion.draft.BuildRef;
@@ -9,11 +8,12 @@ import dev.deepdaddyttv.nullexpansion.draft.DraftLink;
 import dev.deepdaddyttv.nullexpansion.draft.DraftNullItem;
 import dev.deepdaddyttv.nullexpansion.draft.DraftPlacing;
 import dev.deepdaddyttv.nullexpansion.network.ModPayloads;
+import dev.deepdaddyttv.nullexpansion.NullExpansion;
 import dev.deepdaddyttv.nullexpansion.registry.ModComponents;
 import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Vec3i;
@@ -55,7 +55,7 @@ final class DraftNullClient {
         }
     };
     private static final KeyMapping.Category CATEGORY = new KeyMapping.Category(NullExpansion.id("general"));
-    static final KeyMapping MENU_KEY = new KeyMapping("key.nullexpansion.draft_menu", HOLDING, InputConstants.Type.KEYSYM, InputConstants.KEY_G, CATEGORY);
+    static final KeyMapping MENU_KEY = new KeyMapping("key.nullexpansion.draft_menu", HOLDING, InputConstants.Type.KEYBOARD, InputConstants.KEY_G, CATEGORY);
 
     // The previewed build the way it is turned, kept until another one is shown
     private static @Nullable UUID turnedId;

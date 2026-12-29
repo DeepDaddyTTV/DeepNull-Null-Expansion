@@ -13,7 +13,7 @@
 </p>
 
 > [!NOTE]
-> Null Expansion is in development for Minecraft 26.2 on NeoForge. Nothing is released yet.
+> Null Expansion is in development for Minecraft 26.3 on NeoForge. Nothing is released yet.
 
 ## The Nulls
 
@@ -61,8 +61,8 @@
 
 ## Requirements
 
-- Minecraft 26.2
-- NeoForge 26.2.0.95 or newer
+- Minecraft 26.3
+- NeoForge 26.3.0.119 or newer
 - DeepNull Reforged 5.0.0 or newer, which isn't released yet either
 
 ## Building

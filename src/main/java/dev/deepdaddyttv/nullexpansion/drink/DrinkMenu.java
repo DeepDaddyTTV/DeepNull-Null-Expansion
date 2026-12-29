@@ -17,7 +17,7 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.alchemy.PotionBrewing;
+import net.minecraft.world.item.crafting.RecipeMap;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.SimpleMenuProvider;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -118,7 +118,7 @@ public class DrinkMenu extends SplitMenu {
         if (vault == null || user.isSpectator() || !(place.stack().getItem() instanceof DrinkNullItem item) || !Brewing.canBrew(item, vault)) {
             return;
         }
-        PotionBrewing brewing = user.level().potionBrewing();
+        RecipeMap brewing = user.level().recipeAccess().recipeMap();
         if (confirmed && amount <= 0) {
             vault.brew().setRunning(false);
             save();
@@ -151,7 +151,7 @@ public class DrinkMenu extends SplitMenu {
         }
         Brew now = vault.brew();
         ModPayloads.BrewState state = !now.running() || !Brewing.canBrew(item, vault) ? new ModPayloads.BrewState(containerId, ItemStack.EMPTY, now.amount(), 0, ModPayloads.BrewStatus.DONE)
-                : new ModPayloads.BrewState(containerId, now.potion(), now.amount(), Brewing.percent(user.level().potionBrewing(), tier(), now), Brewing.status(item, vault, dock()));
+                : new ModPayloads.BrewState(containerId, now.potion(), now.amount(), Brewing.percent(user.level().recipeAccess().recipeMap(), tier(), now), Brewing.status(item, vault, dock()));
         if (brew == null || !ItemStack.matches(brew.potion(), state.potion()) || brew.amount() != state.amount() || brew.percent() != state.percent() || brew.status() != state.status()) {
             brew = state;
             send(user, state);

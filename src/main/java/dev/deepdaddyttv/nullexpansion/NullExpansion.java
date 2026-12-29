@@ -19,6 +19,7 @@ import dev.deepdaddyttv.nullexpansion.shelf.ShelfHandler;
 import dev.deepdaddyttv.nullexpansion.upgrade.Ender;
 import dev.deepdaddyttv.nullexpansion.upgrade.NullEnergy;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.crafting.RecipeType;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
@@ -26,6 +27,7 @@ import net.neoforged.fml.config.ModConfig;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.NeoForgeMod;
+import net.neoforged.neoforge.event.OnDatapackSyncEvent;
 import org.slf4j.Logger;
 
 @Mod(NullExpansion.MODID)
@@ -34,7 +36,7 @@ public final class NullExpansion {
     public static final Logger LOGGER = LogUtils.getLogger();
 
     public NullExpansion(IEventBus modEventBus, ModContainer container) {
-        container.registerConfig(ModConfig.Type.COMMON, NullExpansionConfig.SPEC);
+        container.registerConfig(ModConfig.Type.LOCAL, NullExpansionConfig.SPEC, MODID + "-common.toml");
         ModComponents.COMPONENTS.register(modEventBus);
         ModItems.ITEMS.register(modEventBus);
         ModItems.TABS.register(modEventBus);
@@ -55,9 +57,10 @@ public final class NullExpansion {
         NeoForge.EVENT_BUS.addListener(DiyForms::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(DiyForms::onServerTick);
         NeoForge.EVENT_BUS.addListener(DiyForms::onRightClickBlock);
-        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, DiyForms::onBurnTime);
         NeoForge.EVENT_BUS.addListener(DiyForms::onLogout);
         NeoForge.EVENT_BUS.addListener(DiyForms::onItemEntity);
+        // The DrinkNull's screen shows what can be brewed, and clients only get the recipes that are asked for.
+        NeoForge.EVENT_BUS.addListener((OnDatapackSyncEvent event) -> event.sendRecipes(RecipeType.BREWING));
         NeoForge.EVENT_BUS.addListener(DripTimer::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(DripTimer::onLogout);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, CarriedXp::onOrbPickup);

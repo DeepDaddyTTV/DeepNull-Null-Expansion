@@ -1,5 +1,6 @@
 package dev.deepdaddyttv.nullexpansion.client;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import dev.deepdaddyttv.deepnullreforged.client.DeepNullCountFormatter;
 import dev.deepdaddyttv.nullexpansion.network.ModPayloads;
 import dev.deepdaddyttv.nullexpansion.shelf.ShelfMenu;
@@ -256,17 +257,17 @@ abstract class ShelfScreen<T extends ShelfMenu> extends NullScreen<T> {
         if (searchBox != null && searchBox.isFocused() && !searchField().contains(event.x(), event.y())) {
             setFocused(null);
         }
-        if (event.button() == 0 && clickPart(event.x(), event.y())) {
+        if (event.button() == InputConstants.MOUSE_BUTTON_LEFT && clickPart(event.x(), event.y())) {
             swallowRelease = true;
             return true;
         }
-        if (listView() && event.button() == 0 && scrollBar().contains(event.x(), event.y())) {
+        if (listView() && event.button() == InputConstants.MOUSE_BUTTON_LEFT && scrollBar().contains(event.x(), event.y())) {
             swallowRelease = true;
             draggingBar = maxScroll() > 0;
             scrollTo(event.y());
             return true;
         }
-        if (listView() && event.button() <= 1 && grid().contains(event.x(), event.y())) {
+        if (listView() && (event.button() == InputConstants.MOUSE_BUTTON_LEFT || event.button() == InputConstants.MOUSE_BUTTON_RIGHT) && grid().contains(event.x(), event.y())) {
             swallowRelease = true;
             clickEntry(entryAt(event.x(), event.y()), event.button(), event.hasShiftDown());
             return true;

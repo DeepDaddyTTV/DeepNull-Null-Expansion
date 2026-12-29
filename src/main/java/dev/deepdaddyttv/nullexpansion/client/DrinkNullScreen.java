@@ -1,5 +1,6 @@
 package dev.deepdaddyttv.nullexpansion.client;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import dev.deepdaddyttv.deepnullreforged.client.DeepNullCountFormatter;
 import dev.deepdaddyttv.nullexpansion.drink.Brewing;
 import dev.deepdaddyttv.nullexpansion.drink.DrinkMenu;
@@ -103,7 +104,7 @@ public class DrinkNullScreen extends SplitScreen<DrinkMenu> {
         List<ShelfView> all = new ArrayList<>(menu.views());
         Set<ItemResource> stored = all.stream().map(view -> ItemResource.of(view.item())).collect(Collectors.toSet());
         int id = -2;
-        for (ItemResource potion : Brewing.brewable(minecraft.level.potionBrewing())) {
+        for (ItemResource potion : Brewing.brewable(NullExpansionClient.recipes())) {
             if (!stored.contains(potion)) {
                 all.add(new ShelfView(id, potion.toStack(1), 0, 0));
             }
@@ -127,7 +128,7 @@ public class DrinkNullScreen extends SplitScreen<DrinkMenu> {
             wanted = view.item();
             return;
         }
-        if (view != null && menu.getCarried().isEmpty() && button == 0 && !shift) {
+        if (view != null && menu.getCarried().isEmpty() && button == InputConstants.MOUSE_BUTTON_LEFT && !shift) {
             wanted = null;
         }
         super.clickEntry(view != null && view.count() == 0 ? null : view, button, shift);
@@ -392,7 +393,7 @@ public class DrinkNullScreen extends SplitScreen<DrinkMenu> {
     }
 
     private boolean canBrew(@Nullable ShelfView selected) {
-        return selected != null && minecraft.level != null && Brewing.brewable(minecraft.level.potionBrewing()).contains(ItemResource.of(selected.item()));
+        return selected != null && minecraft.level != null && Brewing.brewable(NullExpansionClient.recipes()).contains(ItemResource.of(selected.item()));
     }
 
     private static PotionContents contents(ItemStack potion) {

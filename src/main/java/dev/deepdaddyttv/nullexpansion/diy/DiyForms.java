@@ -2,12 +2,14 @@ package dev.deepdaddyttv.nullexpansion.diy;
 
 import dev.deepdaddyttv.nullexpansion.registry.ModComponents;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ServerboundPickItemFromBlockPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.util.Prediction;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.LivingEntity;
@@ -15,6 +17,7 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.component.CookingFuel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.level.block.Block;
@@ -23,7 +26,6 @@ import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
-import net.neoforged.neoforge.event.furnace.FurnaceFuelBurnTimeEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.server.ServerLifecycleHooks;
@@ -36,6 +38,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.WeakHashMap;
@@ -70,7 +73,8 @@ public final class DiyForms {
             return null;
         }
         ItemStack tool = vault.takeOut(slot, token);
-        tool.set(ModComponents.TOOL_FORM.get(), new ToolForm(vault.id(), token, ItemStackTemplate.fromNonEmptyStack(diyNull)));
+        Optional<CookingFuel> fuel = Optional.ofNullable(tool.remove(DataComponents.COOKING_FUEL));
+        tool.set(ModComponents.TOOL_FORM.get(), new ToolForm(vault.id(), token, ItemStackTemplate.fromNonEmptyStack(diyNull), fuel));
         DiyVaults.get(server).setDirty();
         return tool;
     }
@@ -83,6 +87,7 @@ public final class DiyForms {
         }
         ItemStack tool = stack.copy();
         tool.remove(ModComponents.TOOL_FORM.get());
+        form.fuel().ifPresent(fuel -> tool.set(DataComponents.COOKING_FUEL, fuel));
         DiyVault vault = DiyVaults.byId(server, form.vault());
         if (vault != null && !vault.isOut(form.token())) {
             return tool;
@@ -268,13 +273,6 @@ public final class DiyForms {
         }
     }
 
-    /** A wooden tool is fuel, but the DIYNull behind it is not. This also covers fuel burners that take it from the hand or a pipe. */
-    public static void onBurnTime(FurnaceFuelBurnTimeEvent event) {
-        if (isForm(event.getItemStack())) {
-            event.setBurnTime(0);
-        }
-    }
-
     public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
             giveBroken(player);
@@ -290,7 +288,7 @@ public final class DiyForms {
             if (player.isAlive() && player.getMainHandItem().isEmpty()) {
                 player.setItemInHand(InteractionHand.MAIN_HAND, diyNull);
             } else if (!player.isAlive() || !player.getInventory().add(diyNull)) {
-                player.drop(diyNull, false);
+                player.drop(diyNull, false, Prediction.SERVER_ONLY);
             }
             player.sendOverlayMessage(Component.translatable("nullexpansion.diy.message.broke"));
         }

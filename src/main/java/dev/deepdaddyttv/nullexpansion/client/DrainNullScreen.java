@@ -1,5 +1,6 @@
 package dev.deepdaddyttv.nullexpansion.client;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import dev.deepdaddyttv.deepnullreforged.DeepNullReforged;
 import dev.deepdaddyttv.nullexpansion.drain.DrainMenu;
 import dev.deepdaddyttv.nullexpansion.drain.PlayerXp;
@@ -202,7 +203,7 @@ public class DrainNullScreen extends NullScreen<DrainMenu> {
     protected boolean click(MouseButtonEvent event, boolean doubleClick) {
         double x = event.x();
         double y = event.y();
-        if (event.button() == 0) {
+        if (event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
             RailTab rail = railAt(x, y);
             if (rail == RailTab.THEME) {
                 nextTheme();

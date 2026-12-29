@@ -709,7 +709,7 @@ final class UpgradeGameTests {
     }
 
     static void minecraftsPotionsCanBeBrewed(GameTestHelper helper) {
-        var brewing = helper.getLevel().potionBrewing();
+        var brewing = helper.getLevel().recipeAccess().recipeMap();
         for (Item bottle : new Item[]{Items.POTION, Items.SPLASH_POTION, Items.LINGERING_POTION}) {
             for (var potion : java.util.List.of(Potions.HEALING, Potions.STRONG_HARMING, Potions.LONG_NIGHT_VISION, Potions.TURTLE_MASTER, Potions.WEAKNESS)) {
                 helper.assertFalse(Brewing.stepsTo(brewing, potion(bottle, potion)).isEmpty(), bottle + " of " + potion.getRegisteredName());
@@ -730,7 +730,7 @@ final class UpgradeGameTests {
         ServerPlayer player = SharedGameTests.player(helper, "Thrower");
         player.setItemInHand(InteractionHand.MAIN_HAND, drink);
         player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
-        player.setInvulnerable(false);
+        player.setPermanentlyInvulnerable(false);
         player.setPos(helper.absoluteVec(new Vec3(1.5D, 1.0D, 1.5D)));
         ShelfVault vault = ShelfVaults.open(server(helper), drink);
         ItemResource slowness = ItemResource.of(potion(Items.SPLASH_POTION, Potions.SLOWNESS));

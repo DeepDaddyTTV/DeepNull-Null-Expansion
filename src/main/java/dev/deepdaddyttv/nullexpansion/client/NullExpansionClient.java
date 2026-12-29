@@ -17,6 +17,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.crafting.RecipeMap;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.api.distmarker.Dist;
@@ -25,6 +26,7 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.InputEvent;
+import net.neoforged.neoforge.client.event.RecipesReceivedEvent;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import net.neoforged.neoforge.common.NeoForge;
@@ -34,6 +36,8 @@ import java.util.List;
 
 @Mod(value = NullExpansion.MODID, dist = Dist.CLIENT)
 public final class NullExpansionClient {
+    private static RecipeMap recipes = RecipeMap.EMPTY;
+
     public NullExpansionClient(IEventBus modEventBus) {
         modEventBus.addListener((RegisterMenuScreensEvent event) -> {
             event.register(ModMenus.DRIP_NULL.get(), DripNullScreen::new);
@@ -59,7 +63,14 @@ public final class NullExpansionClient {
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> {
             DiscSounds.clear();
             DraftNullClient.clear();
+            recipes = RecipeMap.EMPTY;
         });
+        NeoForge.EVENT_BUS.addListener((RecipesReceivedEvent event) -> recipes = event.getRecipeMap());
+    }
+
+    /** The recipes that mods asked the server for, the brewing ones among them. */
+    static RecipeMap recipes() {
+        return recipes;
     }
 
     private static void onScroll(InputEvent.MouseScrollingEvent event) {

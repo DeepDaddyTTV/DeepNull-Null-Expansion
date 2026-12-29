@@ -16,7 +16,8 @@
   ],
   "client": [
     "EnchantmentScreenMixin",
-    "MinecraftMixin"
+    "MinecraftMixin",
+    "PictureTextures"
   ],
   "injectors": {
     "defaultRequire": 1

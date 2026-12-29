@@ -10,6 +10,7 @@ import net.minecraft.gametest.framework.TestEnvironmentDefinition;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.Level;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.RegisterGameTestsEvent;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -219,7 +220,7 @@ public final class ModGameTests {
         for (Identifier id : TESTS) {
             boolean room = id.getPath().startsWith("dex_null/") || id.getPath().startsWith("diy_null/") || id.getPath().startsWith("upgrades/");
             TestData<Holder<TestEnvironmentDefinition<?>>> data = new TestData<>(
-                    environment, room ? ROOM_STRUCTURE : EMPTY_STRUCTURE, MAX_TICKS, 0, true, Rotation.NONE, false, 1, 1, false, room ? ROOM_PADDING : 0);
+                    environment, Level.OVERWORLD, room ? ROOM_STRUCTURE : EMPTY_STRUCTURE, MAX_TICKS, 0, true, Rotation.NONE, false, 1, 1, false, room ? ROOM_PADDING : 0);
             event.registerTest(id, testData ->
                     new FunctionGameTestInstance(ResourceKey.create(Registries.TEST_FUNCTION, id), testData), data);
         }

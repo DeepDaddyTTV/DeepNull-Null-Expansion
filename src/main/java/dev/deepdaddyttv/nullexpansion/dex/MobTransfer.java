@@ -41,7 +41,7 @@ public final class MobTransfer {
             return message("boss", mob.getName());
         }
         boolean creative = player != null && player.hasInfiniteMaterials();
-        if (mob.is(Tags.EntityTypes.CAPTURING_NOT_SUPPORTED) || !type.canSerialize() || mob.isInvulnerable() && !creative) {
+        if (mob.is(Tags.EntityTypes.CAPTURING_NOT_SUPPORTED) || !type.canSerialize() || mob.isPermanentlyInvulnerable() && !creative) {
             return message("not_catchable", mob.getName());
         }
         if (mob instanceof OwnableEntity ownable && ownable.getOwnerReference() != null

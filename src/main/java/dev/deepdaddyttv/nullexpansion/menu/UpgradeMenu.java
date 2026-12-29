@@ -13,6 +13,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.util.Prediction;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -219,7 +220,7 @@ public class UpgradeMenu extends NullMenu {
         public void setItem(int slot, ItemStack stack) {
             if (!isSameNull()) {
                 // The Null is gone, so a card that was on its way in goes back to the player.
-                player.getInventory().placeItemBackInInventory(stack.copy());
+                player.getInventory().placeItemBackInInventory(stack.copy(), Prediction.SERVER_ONLY);
                 return;
             }
             ((UpgradableNull) item).setUpgrade(server(), place.stack(), upgrades.get(slot), stack);

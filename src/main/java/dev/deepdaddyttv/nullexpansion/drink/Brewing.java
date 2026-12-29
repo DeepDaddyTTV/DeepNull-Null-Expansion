@@ -8,10 +8,15 @@ import dev.deepdaddyttv.nullexpansion.NullExpansionConfig;
 import dev.deepdaddyttv.nullexpansion.shelf.ShelfVault;
 import dev.deepdaddyttv.nullexpansion.upgrade.NullUpgrade;
 import net.minecraft.core.GlobalPos;
+import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.item.alchemy.PotionBrewing;
 import net.minecraft.world.item.alchemy.PotionContents;
+import net.minecraft.world.item.crafting.BrewingInput;
+import net.minecraft.world.item.crafting.BrewingRecipe;
+import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.RecipeMap;
+import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.ItemStack;
@@ -23,9 +28,12 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.WeakHashMap;
 
 /** The Auto-Brew Upgrade: brews one potion in a dock, from the ingredients in the Nulls around it. */
 public final class Brewing {
@@ -40,38 +48,37 @@ public final class Brewing {
     public record Step(ItemStack ingredient, ItemStack result) {
     }
 
-    /** How to brew everything that starts with a Water Bottle. Worked out once for each set of brewing recipes. */
-    private static final class Book {
-        private final PotionBrewing brewing;
-        /** For each potion, the potion before it and the ingredient, by the shortest way. */
-        private final Map<ItemResource, Map.Entry<ItemResource, ItemStack>> steps = new LinkedHashMap<>();
+    /**
+     * How to brew everything that starts with a Water Bottle. In singleplayer the game and the screen each have their own
+     * recipes, so there is one of these for each, for as long as the recipes are in use.
+     */
+    private static final Map<RecipeMap, Book> BOOKS = Collections.synchronizedMap(new WeakHashMap<>());
 
-        private Book(PotionBrewing brewing) {
-            this.brewing = brewing;
-            List<ItemStack> ingredients = new ArrayList<>();
-            for (Item item : BuiltInRegistries.ITEM) {
-                ItemStack stack = new ItemStack(item);
-                if (!stack.isEmpty() && brewing.isIngredient(stack)) {
-                    ingredients.add(stack);
-                }
-            }
+    /** @param steps for each potion, the potion before it and the ingredient, by the shortest way */
+    private record Book(Map<ItemResource, Map.Entry<ItemResource, ItemStack>> steps) {
+        private static Book of(RecipeMap brewing) {
+            List<BrewingRecipe> recipes = brewing.byType(RecipeType.BREWING).stream().map(RecipeHolder::value).toList();
+            List<ItemStack> ingredients = recipes.stream().flatMap(recipe -> recipe.getReagent().ingredient().items()).map(Holder::value).distinct()
+                    .sorted(Comparator.comparingInt(BuiltInRegistries.ITEM::getId)).map(ItemStack::new).toList();
+            Map<ItemResource, Map.Entry<ItemResource, ItemStack>> steps = new LinkedHashMap<>();
             ItemResource water = ItemResource.of(water());
             ArrayDeque<ItemResource> open = new ArrayDeque<>(List.of(water));
             while (!open.isEmpty() && steps.size() < MAX_POTIONS) {
                 ItemResource from = open.poll();
+                ItemStack source = from.toStack(1);
+                List<BrewingRecipe> fitting = recipes.stream().filter(recipe -> recipe.getInput().test(source)).toList();
                 for (ItemStack ingredient : ingredients) {
-                    ItemStack source = from.toStack(1);
-                    ItemStack made = brewing.hasMix(source, ingredient) ? brewing.mix(ingredient.copy(), source) : ItemStack.EMPTY;
+                    BrewingInput input = new BrewingInput(source, ingredient);
+                    ItemStack made = fitting.stream().filter(recipe -> recipe.matches(input)).findFirst().map(recipe -> recipe.assemble(input)).orElse(ItemStack.EMPTY);
                     ItemResource result = ItemResource.of(made);
                     if (!made.isEmpty() && !result.equals(water) && Potions.isPotion(made) && steps.putIfAbsent(result, Map.entry(from, ingredient)) == null) {
                         open.add(result);
                     }
                 }
             }
+            return new Book(steps);
         }
     }
-
-    private static @Nullable Book book;
 
     private Brewing() {
     }
@@ -80,20 +87,17 @@ public final class Brewing {
         return PotionContents.createItemStack(Items.POTION, net.minecraft.world.item.alchemy.Potions.WATER);
     }
 
-    private static Book book(PotionBrewing brewing) {
-        if (book == null || book.brewing != brewing) {
-            book = new Book(brewing);
-        }
-        return book;
+    private static Book book(RecipeMap brewing) {
+        return BOOKS.computeIfAbsent(brewing, Book::of);
     }
 
     /** Every potion that can be brewed from a Water Bottle, simple ones first. */
-    public static Collection<ItemResource> brewable(PotionBrewing brewing) {
+    public static Collection<ItemResource> brewable(RecipeMap brewing) {
         return book(brewing).steps.keySet();
     }
 
     /** The steps from a Water Bottle to a potion, or none when it can't be brewed. */
-    public static List<Step> stepsTo(PotionBrewing brewing, ItemStack potion) {
+    public static List<Step> stepsTo(RecipeMap brewing, ItemStack potion) {
         Book book = book(brewing);
         List<Step> steps = new ArrayList<>();
         ItemResource at = ItemResource.of(potion);
@@ -132,7 +136,7 @@ public final class Brewing {
             brew.work(here, level.getGameTime());
             return false;
         }
-        List<Step> steps = stepsTo(level.potionBrewing(), brew.potion());
+        List<Step> steps = stepsTo(level.recipeAccess().recipeMap(), brew.potion());
         int next = nextStep(steps, brew.batch());
         if (next < 0) {
             // The batch belongs to a potion chosen earlier.
@@ -204,7 +208,7 @@ public final class Brewing {
     }
 
     /** What the next three bottles take, for the screen. */
-    static List<ModPayloads.BrewNeeds.Need> needs(PotionBrewing brewing, ItemStack potion, ShelfVault vault, @Nullable NearbyNulls nulls) {
+    static List<ModPayloads.BrewNeeds.Need> needs(RecipeMap brewing, ItemStack potion, ShelfVault vault, @Nullable NearbyNulls nulls) {
         List<ModPayloads.BrewNeeds.Need> needs = new ArrayList<>();
         int water = vault.shelf().count(ItemResource.of(water()));
         if (water >= BATCH) {
@@ -231,7 +235,7 @@ public final class Brewing {
     }
 
     /** How far the three bottles are, all their steps together. */
-    static int percent(PotionBrewing brewing, DeepNullTier tier, Brew brew) {
+    static int percent(RecipeMap brewing, DeepNullTier tier, Brew brew) {
         int steps = stepsTo(brewing, brew.potion()).size();
         int done = nextStep(stepsTo(brewing, brew.potion()), brew.batch());
         return steps == 0 || done < 0 ? 0 : (int) (100L * (done * ticksPerStep(tier) + brew.progress()) / ((long) steps * ticksPerStep(tier)));

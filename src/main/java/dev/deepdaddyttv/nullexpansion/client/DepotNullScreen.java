@@ -1,5 +1,6 @@
 package dev.deepdaddyttv.nullexpansion.client;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import dev.deepdaddyttv.deepnullreforged.client.DeepNullCountFormatter;
 import dev.deepdaddyttv.deepnullreforged.inventory.FilterList;
 import dev.deepdaddyttv.nullexpansion.depot.DepotMenu;
@@ -258,7 +259,7 @@ public class DepotNullScreen extends ShelfScreen<DepotMenu> {
     @Override
     protected void clickEntry(@Nullable ShelfView view, int button, boolean shift) {
         if (view != null || !menu.getCarried().isEmpty()) {
-            send(view, shift && menu.getCarried().isEmpty() ? ShelfMenu.Click.QUICK_MOVE : button == 0 ? ShelfMenu.Click.PICKUP : ShelfMenu.Click.PICKUP_HALF);
+            send(view, shift && menu.getCarried().isEmpty() ? ShelfMenu.Click.QUICK_MOVE : button == InputConstants.MOUSE_BUTTON_LEFT ? ShelfMenu.Click.PICKUP : ShelfMenu.Click.PICKUP_HALF);
         }
     }
 

@@ -1,5 +1,6 @@
 package dev.deepdaddyttv.nullexpansion.client;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import dev.deepdaddyttv.nullexpansion.draft.BuildRef;
 import dev.deepdaddyttv.nullexpansion.draft.DraftMenu;
 import net.minecraft.client.gui.components.EditBox;
@@ -280,7 +281,7 @@ abstract class DraftScreen extends NullScreen<DraftMenu> {
         if (getFocused() instanceof EditBox box && !box.isMouseOver(x, y)) {
             leaveTextBox(box);
         }
-        if (event.button() != 0) {
+        if (event.button() != InputConstants.MOUSE_BUTTON_LEFT) {
             return super.click(event, doubleClick);
         }
         RailTab rail = railAt(x, y);
