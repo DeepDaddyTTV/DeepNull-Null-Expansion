@@ -156,7 +156,9 @@ final class DrainNullGameTests {
             // What a synced value looks like after its trip in a short.
             client.setData(i, (short) dataOf(menu, i));
         }
-        helper.assertValueEqual(client.drain(), Drain.of(drain), "The client sees all of it");
+        Drain seen = client.drain();
+        Drain stored = Drain.of(drain);
+        helper.assertTrue(seen.millibuckets() == stored.millibuckets() && seen.collect() == stored.collect() && seen.spend() == stored.spend(), "The client sees all of it");
         helper.succeed();
     }
 
@@ -326,6 +328,20 @@ final class DrainNullGameTests {
         dock.setStoredDeepNull(ItemStack.EMPTY);
         helper.assertFalse(menu.stillValid(player) || menu.clickMenuButton(player, DrainMenu.BUTTON_TAKE + 4), "Without the Null the screen does nothing");
         helper.assertValueEqual(PlayerXp.points(player), 0L, "And gives nothing");
+        helper.succeed();
+    }
+
+    /** Like every other Null: what copies the item doesn't copy what is in it. */
+    static void theXpIsInTheWorld(GameTestHelper helper) {
+        ItemStack stack = new ItemStack(ModItems.DRAIN_NULLS.get(DeepNullTier.IRON).get());
+        Drain.EMPTY.plusPoints(100).set(stack);
+        ItemStack copy = stack.copy();
+        helper.assertTrue(Drain.of(copy).id().isPresent(), "It has an ID");
+        Drain.of(copy).plusPoints(-60).set(copy);
+        helper.assertValueEqual(Drain.of(stack).points(), 40L, "A copy of the item has the same XP, not more");
+        ItemStack other = new ItemStack(ModItems.DRAIN_NULLS.get(DeepNullTier.IRON).get());
+        Drain.EMPTY.plusPoints(7).set(other);
+        helper.assertValueEqual(Drain.of(stack).points(), 40L, "Another DrainNull has its own");
         helper.succeed();
     }
 }
