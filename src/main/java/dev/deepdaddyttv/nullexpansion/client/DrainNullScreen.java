@@ -19,7 +19,7 @@ import java.util.Locale;
 /** The DrainNull's tank, with buttons to move levels in and out. */
 public class DrainNullScreen extends NullScreen<DrainMenu> {
     private static final Identifier LIQUID = NullExpansion.id("liquid_xp");
-    private static final int LIQUID_SIZE = 32;
+    private static final int LIQUID_SIZE = 16;
     private static final int TANK_SPRITE = 18;
     /** The first tank on DeepNull's sheets for the Legacy theme, with the dark brackets around it. */
     private static final int SHEET_X = 7;
