@@ -51,7 +51,7 @@ public final class LiquidXpClient {
         return ModFluids.LIQUID_XP.get().isSame(state.getType()) && camera.getPosition().y < pos.getY() + state.getHeight(level, pos);
     }
 
-    /** Blocks next to each other sparkle at different times: never the same texture for two that touch. */
+    /** Blocks next to each other sparkle at different times: never the same texture for two that touch, in the order in which their undertones run on. */
     private static final class Handler extends SimpleFluidRenderHandler {
         private final TextureAtlasSprite[][] looks = new TextureAtlasSprite[LOOKS][];
 

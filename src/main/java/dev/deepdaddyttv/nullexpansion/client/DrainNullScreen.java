@@ -23,6 +23,8 @@ import net.neoforged.neoforge.fluids.FluidStack;
 public class DrainNullScreen extends NullScreen<DrainMenu> {
     private static final ResourceLocation LIQUID = NullExpansion.id("liquid_xp");
     private static final int LIQUID_SIZE = 16;
+    /** The tank's own Liquid XP is a larger picture, so that its undertones don't repeat. */
+    private static final int XP_SIZE = 64;
     private static final int TANK_SPRITE = 18;
     /** How many stars can glow in a full tank at once, and how many milliseconds pass from one to the next in the same turn. */
     private static final int SPARKLES = 4;
@@ -146,7 +148,8 @@ public class DrainNullScreen extends NullScreen<DrainMenu> {
         int tiles = Mth.positiveCeilDiv(filled, LIQUID_SIZE) * LIQUID_SIZE;
         graphics.enableScissor(left, bottom - filled, right, bottom);
         if (menu.fluid() == ModFluids.LIQUID_XP.get()) {
-            graphics.blitSprite(RenderPipelines.GUI_TEXTURED, LIQUID, left, bottom - tiles, right - left, tiles);
+            int height = Mth.positiveCeilDiv(filled, XP_SIZE) * XP_SIZE;
+            graphics.blitSprite(RenderPipelines.GUI_TEXTURED, LIQUID, left, bottom - height, right - left, height);
             drawSparkles(graphics, left, bottom, right - left, inside, filled);
             graphics.disableScissor();
             graphics.fill(left, bottom - filled, right, bottom - filled + 1, 0xA0E4FF9C);
