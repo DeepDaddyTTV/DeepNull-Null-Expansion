@@ -26,9 +26,14 @@ public class DrainNullScreen extends NullScreen<DrainMenu> {
     private static final Identifier LIQUID = NullExpansion.id("liquid_xp");
     private static final int LIQUID_SIZE = 16;
     private static final int TANK_SPRITE = 18;
-    /** How many XP orbs can glow in a full tank at once, and how many milliseconds pass from one to the next in the same turn. */
+    /** How many stars can glow in a full tank at once, and how many milliseconds pass from one to the next in the same turn. */
     private static final int SPARKLES = 4;
     private static final int SPARKLE_TIME = 3600;
+    /** The tiny dots that twinkle between the stars. */
+    private static final int DOTS = 12;
+    private static final int DOT_TIME = 2600;
+    private static final int STAR_EDGE = 0xC4F454;
+    private static final int STAR_MIDDLE = 0xF6FFBE;
     /** The first tank on DeepNull's sheets for the Legacy theme, with the dark brackets around it. */
     private static final int SHEET_X = 7;
     private static final int SHEET_Y = 17;
@@ -158,9 +163,19 @@ public class DrainNullScreen extends NullScreen<DrainMenu> {
         graphics.disableScissor();
     }
 
-    /** Small XP orbs that glow up and fade out, each time in another place in the liquid. */
+    /** Stars and dots that glow up and fade out, each time in another place in the liquid. */
     private static void drawSparkles(GuiGraphicsExtractor graphics, int left, int bottom, int width, int height, int filled) {
         long time = System.nanoTime() / 1_000_000L;
+        for (int i = 0; i < DOTS; i++) {
+            long now = time + (long) i * 733;
+            float age = now % DOT_TIME / (DOT_TIME * 0.5F);
+            RandomSource random = RandomSource.create((now / DOT_TIME * DOTS + i) * 341873128712L);
+            int x = left + random.nextInt(width);
+            int up = random.nextInt(height);
+            if (age < 1.0F && up < filled) {
+                graphics.fill(x, bottom - 1 - up, x + 1, bottom - up, (int) (Mth.sin(age * Mth.PI) * 190) << 24 | STAR_EDGE);
+            }
+        }
         for (int i = 0; i < SPARKLES; i++) {
             long now = time + (long) i * SPARKLE_TIME / SPARKLES;
             // The last quarter of the time there is none.
@@ -174,12 +189,17 @@ public class DrainNullScreen extends NullScreen<DrainMenu> {
             }
             float glow = Mth.sin(age * Mth.PI);
             int y = bottom - 1 - up;
-            int edge = (int) (Math.max(0.0F, glow * 1.5F - 0.5F) * 255) << 24 | 0xB0E842;
+            int edge = (int) (Math.max(0.0F, glow * 1.5F - 0.5F) * 255) << 24 | STAR_EDGE;
+            int tip = (int) (Math.max(0.0F, glow * 2.0F - 1.3F) * 200) << 24 | STAR_EDGE;
+            graphics.fill(x - 2, y, x - 1, y + 1, tip);
+            graphics.fill(x + 2, y, x + 3, y + 1, tip);
+            graphics.fill(x, y - 2, x + 1, y - 1, tip);
+            graphics.fill(x, y + 2, x + 1, y + 3, tip);
             graphics.fill(x - 1, y, x, y + 1, edge);
             graphics.fill(x + 1, y, x + 2, y + 1, edge);
             graphics.fill(x, y - 1, x + 1, y, edge);
             graphics.fill(x, y + 1, x + 1, y + 2, edge);
-            graphics.fill(x, y, x + 1, y + 1, (int) (glow * 255) << 24 | 0xEEFC96);
+            graphics.fill(x, y, x + 1, y + 1, (int) (glow * 255) << 24 | STAR_MIDDLE);
         }
     }
 
