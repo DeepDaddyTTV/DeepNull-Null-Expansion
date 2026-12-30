@@ -70,7 +70,7 @@ final class LiquidXpClient {
         }, ModFluids.LIQUID_XP_TYPE));
     }
 
-    /** Blocks next to each other sparkle at different times: never the same texture for two that touch. */
+    /** Blocks next to each other sparkle at different times: never the same texture for two that touch, in the order in which their undertones run on. */
     private static ResourceLocation look(ResourceLocation first, BlockPos pos) {
         int number = Math.floorMod(pos.getX() + 2 * pos.getZ() + 3 * pos.getY(), LOOKS);
         return number == 0 ? first : first.withSuffix("_" + number);
