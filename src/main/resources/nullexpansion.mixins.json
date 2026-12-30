@@ -18,7 +18,8 @@
     "EnchantmentScreenMixin",
     "FluidRendererMixin",
     "KeyMappingMixin",
-    "MinecraftMixin"
+    "MinecraftMixin",
+    "SodiumFluidRendererMixin"
   ],
   "injectors": {
     "defaultRequire": 1
