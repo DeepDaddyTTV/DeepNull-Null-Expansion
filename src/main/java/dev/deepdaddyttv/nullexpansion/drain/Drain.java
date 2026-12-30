@@ -21,7 +21,7 @@ import net.minecraft.world.item.ItemStack;
  * @param id where it is in the world's save, or empty until something changes for the first time
  */
 public record Drain(long millibuckets, boolean collect, boolean spend, boolean mend, Optional<UUID> id) {
-    /** NeoForge's rate for {@code c:experience} fluids. */
+    /** The same on NeoForge and Fabric. Fabric's own rate for {@code c:experience} fluids is half of it, see {@link LiquidXpRate}. */
     public static final int MILLIBUCKETS_PER_POINT = 20;
     public static final Drain EMPTY = new Drain(0, true, true, false, Optional.empty());
 

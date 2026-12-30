@@ -25,6 +25,9 @@ import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.SimpleContainer;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.LinkedHashSet;
+import java.util.Set;
+
 /** Moves liquid XP, this mod's own and that of others, between DrainNulls, containers and pipes. */
 public final class LiquidXp {
     private static final long PER_SIDE = DeepNullDockBlockEntity.FLUID_PER_SIDE * (FluidConstants.BUCKET / 1000);
@@ -109,9 +112,33 @@ public final class LiquidXp {
                     StorageUtil.move(neighbour, tank, LiquidXp::is, PER_SIDE, null);
                 }
                 if (tank != null && mode.pushes()) {
-                    StorageUtil.move(tank, neighbour, LiquidXp::is, PER_SIDE, null);
+                    push(dock, tank, neighbour);
                 }
             }
         }
+    }
+
+    /** Some tanks only take the liquid XP of their own mod. They get that one, at its own rate, so the XP stays the same. */
+    private static void push(DeepNullDockBlockEntity dock, DrainTank tank, Storage<FluidVariant> neighbour) {
+        if (!neighbour.supportsInsertion() || tank.isEmpty() || StorageUtil.move(tank, neighbour, LiquidXp::is, PER_SIDE, null) > 0) {
+            return;
+        }
+        for (Fluid fluid : others()) {
+            DrainTank other = DrainTank.of(dock, null, FluidVariant.of(fluid));
+            if (other != null && StorageUtil.move(other, neighbour, LiquidXp::is, PER_SIDE, null) > 0) {
+                return;
+            }
+        }
+    }
+
+    /** All liquid XP a DrainNull takes but doesn't give out by itself. */
+    private static Set<Fluid> others() {
+        Set<Fluid> fluids = new LinkedHashSet<>();
+        fluids.add(ModFluids.LIQUID_XP.get());
+        for (String entry : NullExpansionConfig.LIQUID_XP.get()) {
+            fluids.addAll(LiquidXpRate.fluids(entry));
+        }
+        fluids.remove(output());
+        return fluids;
     }
 }

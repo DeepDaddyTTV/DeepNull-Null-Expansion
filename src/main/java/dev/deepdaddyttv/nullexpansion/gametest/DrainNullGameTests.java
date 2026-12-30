@@ -16,14 +16,20 @@ import dev.deepdaddyttv.nullexpansion.menu.NullMenu;
 import dev.deepdaddyttv.nullexpansion.registry.ModFluids;
 import dev.deepdaddyttv.nullexpansion.registry.ModItems;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
 import net.fabricmc.fabric.api.tag.convention.v2.ConventionalFluidTags;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidConstants;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorage;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariantAttributes;
+import net.fabricmc.fabric.api.transfer.v1.storage.base.SingleSlotStorage;
 import net.fabricmc.fabric.api.transfer.v1.storage.SlottedStorage;
+import net.fabricmc.fabric.api.transfer.v1.storage.StorageUtil;
+import net.fabricmc.fabric.api.transfer.v1.transaction.base.SnapshotParticipant;
 import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
+import net.fabricmc.fabric.api.transfer.v1.transaction.TransactionContext;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
@@ -380,7 +386,7 @@ final class DrainNullGameTests {
         var dock = dock(helper, new BlockPos(1, 1, 1), drain(DeepNullTier.REDSTONE, 60));
         var other = dock(helper, new BlockPos(2, 1, 1), drain(DeepNullTier.IRON, 5));
         FluidVariant xp = FluidVariant.of(ModFluids.LIQUID_XP.get());
-        helper.assertTrue(xp.getFluid().builtInRegistryHolder().is(ConventionalFluidTags.EXPERIENCE), "Other mods know it as theirs");
+        helper.assertFalse(xp.getFluid().builtInRegistryHolder().is(ConventionalFluidTags.EXPERIENCE), "Other mods would count it at 10 mB for a point, and make two of one");
         helper.assertValueEqual(FluidVariantAttributes.getName(xp).getString(), "Liquid XP", "Its name");
         var pipe = (SlottedStorage<FluidVariant>) FluidStorage.SIDED.find(helper.getLevel(), dock.getBlockPos(), Direction.UP);
         helper.assertTrue(pipe.getSlot(0).getResource().equals(xp) && pipe.getSlot(0).getAmount() == 1200 * 81, "Pipes see what is stored");
@@ -401,6 +407,117 @@ final class DrainNullGameTests {
             ((DrainNullItem) dock.getStoredDeepNull().getItem()).dockedTick(helper.getLevel(), dock.getBlockPos(), dock, dock.getStoredDeepNull());
         }
         helper.assertTrue(Drain.of(dock.getStoredDeepNull()).millibuckets() == 0 && Drain.of(other.getStoredDeepNull()).millibuckets() == 1090, "Push sides fill tanks and lose nothing");
+        helper.succeed();
+    }
+
+    /** Counts any liquid XP of its own or in the shared tag at 10 mB for a point and gives it back as its own, here water, like Energized Power's XP Storages. */
+    private static final class OtherStorage extends SnapshotParticipant<Long> implements SingleSlotStorage<FluidVariant> {
+        private static final long EACH = 10 * FluidConstants.BUCKET / 1000;
+        private static final Map<BlockPos, OtherStorage> PLACED = new ConcurrentHashMap<>();
+        private long points;
+
+        static {
+            FluidStorage.SIDED.registerForBlocks((level, pos, state, entity, side) -> PLACED.get(pos), Blocks.CHISELED_BOOKSHELF);
+        }
+
+        static OtherStorage place(GameTestHelper helper, BlockPos pos) {
+            helper.setBlock(pos, Blocks.CHISELED_BOOKSHELF);
+            OtherStorage storage = new OtherStorage();
+            PLACED.put(helper.absolutePos(pos), storage);
+            return storage;
+        }
+
+        private static boolean takes(FluidVariant resource) {
+            return resource.getFluid() == Fluids.WATER || resource.getFluid().builtInRegistryHolder().is(ConventionalFluidTags.EXPERIENCE);
+        }
+
+        @Override
+        public long insert(FluidVariant resource, long amount, TransactionContext transaction) {
+            long taken = takes(resource) ? amount / EACH : 0;
+            updateSnapshots(transaction);
+            points += taken;
+            return taken * EACH;
+        }
+
+        @Override
+        public long extract(FluidVariant resource, long amount, TransactionContext transaction) {
+            long taken = takes(resource) ? Math.min(points, amount / EACH) : 0;
+            updateSnapshots(transaction);
+            points -= taken;
+            return taken * EACH;
+        }
+
+        @Override
+        public boolean isResourceBlank() {
+            return points == 0;
+        }
+
+        @Override
+        public FluidVariant getResource() {
+            return points == 0 ? FluidVariant.blank() : FluidVariant.of(Fluids.WATER);
+        }
+
+        @Override
+        public long getAmount() {
+            return points * EACH;
+        }
+
+        @Override
+        public long getCapacity() {
+            return Long.MAX_VALUE / 2;
+        }
+
+        @Override
+        protected Long createSnapshot() {
+            return points;
+        }
+
+        @Override
+        protected void readSnapshot(Long before) {
+            points = before;
+        }
+    }
+
+    static void otherRatesMakeNoXp(GameTestHelper helper) {
+        var dock = dock(helper, new BlockPos(1, 1, 1), drain(DeepNullTier.REDSTONE, 2_001));
+        OtherStorage storage = OtherStorage.place(helper, new BlockPos(2, 1, 1));
+        Direction side = helper.getTestRotation().rotate(Direction.EAST);
+        FluidVariant own = FluidVariant.of(ModFluids.LIQUID_XP.get());
+        String output = NullExpansionConfig.LIQUID_XP_OUTPUT.get();
+        List<? extends String> rates = NullExpansionConfig.LIQUID_XP_RATES.get();
+        withWaterAsXp(() -> {
+            try {
+                NullExpansionConfig.LIQUID_XP_RATES.set(List.of("minecraft:water=10"));
+                for (String given : List.of(output, "minecraft:water")) {
+                    NullExpansionConfig.LIQUID_XP_OUTPUT.set(given);
+                    for (int round = 0; round < 4; round++) {
+                        for (DockSideMode mode : List.of(DockSideMode.PUSH, DockSideMode.PULL)) {
+                            dock.setAllSideModes(DockSideMode.NEUTRAL);
+                            dock.setSideMode(side, mode);
+                            for (int tick = 0; tick < 200; tick++) {
+                                ((DrainNullItem) dock.getStoredDeepNull().getItem()).dockedTick(helper.getLevel(), dock.getBlockPos(), dock, dock.getStoredDeepNull());
+                                helper.assertValueEqual(points(dock.getStoredDeepNull()) + storage.points, 2_001L, "XP with " + given + " in round " + round);
+                            }
+                            helper.assertValueEqual(storage.points, mode == DockSideMode.PUSH ? 2_001L : 0L, "All of it moves on " + mode);
+                        }
+                    }
+                }
+                // Pipes and buckets carry the liquid itself, so a storage that counts it in another way must refuse it.
+                NullExpansionConfig.LIQUID_XP_OUTPUT.set(output);
+                try (Transaction transaction = Transaction.openOuter()) {
+                    helper.assertValueEqual(storage.insert(own, FluidConstants.BUCKET, transaction), 0L, "It takes none of the DrainNull's own liquid");
+                }
+                NullExpansionConfig.LIQUID_XP_OUTPUT.set("minecraft:water");
+                dock.setAllSideModes(DockSideMode.NEUTRAL);
+                var pipe = (SlottedStorage<FluidVariant>) FluidStorage.SIDED.find(helper.getLevel(), dock.getBlockPos(), Direction.UP);
+                helper.assertValueEqual(StorageUtil.move(pipe, storage, resource -> true, FluidConstants.BUCKET, null), FluidConstants.BUCKET, "A pipe with the storage's own liquid");
+                helper.assertTrue(points(dock.getStoredDeepNull()) == 1_901 && storage.points == 100, "A bucket of it is 100 points on both sides");
+            } finally {
+                NullExpansionConfig.LIQUID_XP_OUTPUT.set(output);
+                NullExpansionConfig.LIQUID_XP_RATES.set(rates);
+                OtherStorage.PLACED.remove(dock.getBlockPos().relative(side));
+            }
+        });
         helper.succeed();
     }
 
@@ -445,7 +562,7 @@ final class DrainNullGameTests {
         }
         helper.runAfterDelay(50, () -> {
             var middle = helper.getBlockState(new BlockPos(2, 1, 1)).getFluidState();
-            helper.assertTrue(middle.is(ConventionalFluidTags.EXPERIENCE) && !middle.isSource(), "It flows, but two sources make no third one");
+            helper.assertTrue(middle.getType() == ModFluids.FLOWING_LIQUID_XP.get() && !middle.isSource(), "It flows, but two sources make no third one");
             var state = helper.getBlockState(new BlockPos(1, 1, 1));
             ItemStack bucket = ((BucketPickup) state.getBlock()).pickupBlock(player, helper.getLevel(), helper.absolutePos(new BlockPos(1, 1, 1)), state);
             helper.assertTrue(bucket.is(ModFluids.LIQUID_XP_BUCKET.get()), "A bucket picks it up again");
