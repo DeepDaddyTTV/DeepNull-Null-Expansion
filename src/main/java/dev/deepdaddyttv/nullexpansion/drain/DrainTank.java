@@ -21,17 +21,28 @@ final class DrainTank extends SlotStorage<FluidVariant, Drain> {
     private final ItemStack stack;
     private final BooleanSupplier valid;
     private final Runnable onChange;
+    /** The liquid XP it gives out. */
+    private final FluidVariant given;
 
     DrainTank(ItemStack stack, BooleanSupplier valid, Runnable onChange) {
+        this(stack, valid, onChange, LiquidXp.given());
+    }
+
+    private DrainTank(ItemStack stack, BooleanSupplier valid, Runnable onChange, FluidVariant given) {
+        this.given = given;
         this.stack = stack;
         this.valid = valid;
         this.onChange = onChange;
     }
 
     static @Nullable DrainTank of(DeepNullDockBlockEntity dock, @Nullable Direction side) {
+        return of(dock, side, LiquidXp.given());
+    }
+
+    static @Nullable DrainTank of(DeepNullDockBlockEntity dock, @Nullable Direction side, FluidVariant given) {
         ItemStack docked = dock.getStoredDeepNull();
         return dock.getLevel() instanceof ServerLevel && docked.getItem() instanceof DrainNullItem && ShelfHandler.stillDocked(dock, docked, side)
-                ? new DrainTank(docked, () -> ShelfHandler.stillDocked(dock, docked, side), dock::markStoredDeepNullChanged) : null;
+                ? new DrainTank(docked, () -> ShelfHandler.stillDocked(dock, docked, side), dock::markStoredDeepNullChanged, given) : null;
     }
 
     private long room() {
@@ -50,17 +61,21 @@ final class DrainTank extends SlotStorage<FluidVariant, Drain> {
 
     @Override
     protected FluidVariant resource(int index) {
-        return amount(index) > 0 ? LiquidXp.given() : FluidVariant.blank();
+        return amount(index) > 0 ? given : FluidVariant.blank();
     }
 
     @Override
     protected long amount(int index) {
-        return LiquidXpRate.of(LiquidXp.output()).toFluid(stored()) * DROPLETS;
+        return LiquidXpRate.of(given.getFluid()).toFluid(stored()) * DROPLETS;
     }
 
     @Override
     protected long capacity(int index) {
-        return LiquidXpRate.of(LiquidXp.output()).toFluid(stored() + room()) * DROPLETS;
+        return LiquidXpRate.of(given.getFluid()).toFluid(stored() + room()) * DROPLETS;
+    }
+
+    boolean isEmpty() {
+        return stored() == 0;
     }
 
     private boolean isValid(int index, FluidVariant resource) {
@@ -82,7 +97,7 @@ final class DrainTank extends SlotStorage<FluidVariant, Drain> {
     @Override
     protected long extract(int index, FluidVariant resource, long amount, TransactionContext transaction) {
         LiquidXpRate rate = LiquidXpRate.of(resource.getFluid());
-        long taken = resource.equals(LiquidXp.given()) ? Math.min(rate.toStored(amount / DROPLETS), stored() / rate.stored() * rate.stored()) : 0;
+        long taken = resource.equals(given) ? Math.min(rate.toStored(amount / DROPLETS), stored() / rate.stored() * rate.stored()) : 0;
         if (taken > 0) {
             updateSnapshots(transaction);
             Drain drain = Drain.of(stack);

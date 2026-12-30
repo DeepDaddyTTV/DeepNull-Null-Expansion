@@ -16,7 +16,8 @@ import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
 
-/** Liquid XP: what a DrainNull gives to pipes and buckets. It is in {@code c:experience}, so other mods take it as theirs. */
+/** Liquid XP: what a DrainNull gives to pipes and buckets. It isn't in {@code c:experience}: on Fabric
+ * a point of those is 10 mB and not 20, so other mods would make two of one. */
 public final class ModFluids {
     private static final int LIGHT = 10;
 

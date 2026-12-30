@@ -1,6 +1,7 @@
 package dev.deepdaddyttv.nullexpansion.drain;
 
 import dev.deepdaddyttv.nullexpansion.NullExpansionConfig;
+import net.fabricmc.fabric.api.tag.convention.v2.ConventionalFluidTags;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
@@ -9,6 +10,8 @@ import net.minecraft.world.level.material.Fluid;
 import org.jetbrains.annotations.Nullable;
 
 import java.math.BigInteger;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * How a fluid's millibuckets turn into those a DrainNull counts in, {@link Drain#MILLIBUCKETS_PER_POINT} for a point.
@@ -19,6 +22,8 @@ import java.math.BigInteger;
  */
 public record LiquidXpRate(int fluid, int stored) {
     private static final LiquidXpRate SAME = new LiquidXpRate(1, 1);
+    /** Fabric's rate for the fluids that mods share, 10 mB for a point. */
+    private static final LiquidXpRate SHARED = new LiquidXpRate(1, Drain.MILLIBUCKETS_PER_POINT / 10);
 
     static LiquidXpRate of(Fluid fluid) {
         for (String entry : NullExpansionConfig.LIQUID_XP_RATES.get()) {
@@ -29,7 +34,7 @@ public record LiquidXpRate(int fluid, int stored) {
                 return new LiquidXpRate(amount / shared, Drain.MILLIBUCKETS_PER_POINT / shared);
             }
         }
-        return SAME;
+        return fluid.builtInRegistryHolder().is(ConventionalFluidTags.EXPERIENCE) ? SHARED : SAME;
     }
 
     /** Whether an entry is this fluid's ID or, with a # in front, a tag it has. */
@@ -38,6 +43,20 @@ public record LiquidXpRate(int fluid, int stored) {
         boolean tag = entry.startsWith("#");
         Identifier id = Identifier.tryParse(tag ? entry.substring(1) : entry);
         return id != null && (tag ? holder.is(TagKey.create(Registries.FLUID, id)) : holder.is(id));
+    }
+
+    /** The fluids an entry stands for, without the flowing ones. */
+    static List<Fluid> fluids(String entry) {
+        boolean tag = entry.startsWith("#");
+        Identifier id = Identifier.tryParse(tag ? entry.substring(1) : entry);
+        List<Fluid> fluids = new ArrayList<>();
+        if (id != null && tag) {
+            BuiltInRegistries.FLUID.getTagOrEmpty(TagKey.create(Registries.FLUID, id)).forEach(fluid -> fluids.add(fluid.value()));
+        } else if (id != null) {
+            BuiltInRegistries.FLUID.getOptional(id).ifPresent(fluids::add);
+        }
+        fluids.removeIf(fluid -> !fluid.isSource(fluid.defaultFluidState()));
+        return fluids;
     }
 
     /** For the config: a fluid or tag, "=" and an amount that makes a bucket hold a whole number of steps. */
