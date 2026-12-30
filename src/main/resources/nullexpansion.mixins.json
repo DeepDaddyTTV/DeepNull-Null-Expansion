@@ -27,7 +27,8 @@
     "GuiGraphicsAccessor",
     "KeyMappingMixin",
     "MinecraftMixin",
-    "MouseHandlerMixin"
+    "MouseHandlerMixin",
+    "SodiumFluidRendererMixin"
   ],
   "injectors": {
     "defaultRequire": 1
