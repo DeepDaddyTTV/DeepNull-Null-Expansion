@@ -59,7 +59,9 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 
 final class DexNullGameTests {
     private static final BlockPos MOB = new BlockPos(3, 1, 3);
@@ -341,6 +343,45 @@ final class DexNullGameTests {
             cows.getFirst().discard();
         }
         helper.succeed();
+    }
+
+    /** The click is on the wall itself, so the mob belongs in the block next to it, where a wide one needs more room. */
+    static void releasesWhenTheWallIsClicked(GameTestHelper helper) {
+        ServerPlayer player = player(helper);
+        ItemStack stack = hold(player, DeepNullTier.REDSTONE);
+        floor(helper);
+        DexVault vault = vault(helper, stack);
+        for (int x = 0; x < 7; x++) {
+            helper.setBlock(new BlockPos(x, 1, 0), Blocks.STONE);
+            helper.setBlock(new BlockPos(x, 2, 0), Blocks.STONE);
+        }
+        for (String kind : List.of("cow", "horse", "spider")) {
+            vault.add(id(kind), new CompoundTag(), 1);
+            clickWall(helper, player, new BlockPos(3, 1, 0));
+            helper.assertTrue(count(vault(helper, stack)) == 0, "The " + kind + " comes out next to the wall");
+            List<Mob> mobs = helper.getLevel().getEntitiesOfClass(Mob.class, new AABB(helper.absolutePos(new BlockPos(3, 1, 1))).inflate(2.0D));
+            helper.assertTrue(mobs.size() == 1, "There is one " + kind + ", not " + mobs.size());
+            helper.assertTrue(helper.getLevel().noCollision(mobs.getFirst()), "The " + kind + " isn't inside a block");
+            mobs.getFirst().discard();
+        }
+        // One block of room between walls: it stays inside, and doesn't end up behind one of them.
+        for (BlockPos wall : List.of(new BlockPos(2, 1, 1), new BlockPos(4, 1, 1), new BlockPos(3, 1, 2))) {
+            helper.setBlock(wall, Blocks.STONE);
+            helper.setBlock(wall.above(), Blocks.STONE);
+        }
+        vault.add(id("horse"), new CompoundTag(), 1);
+        clickWall(helper, player, new BlockPos(3, 1, 0));
+        helper.assertTrue(count(vault(helper, stack)) == 1, "Without room the horse stays stored");
+        helper.succeed();
+    }
+
+    private static void clickWall(GameTestHelper helper, ServerPlayer player, BlockPos wall) {
+        BlockPos at = helper.absolutePos(wall);
+        // Which side of the wall faces the room depends on how the test is turned.
+        BlockPos room = helper.absolutePos(wall.south()).subtract(at);
+        Direction side = Direction.getNearest(room.getX(), room.getY(), room.getZ());
+        BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(at).relative(side, 0.5D), side, at, false);
+        player.gameMode.useItemOn(player, helper.getLevel(), player.getMainHandItem(), InteractionHand.MAIN_HAND, hit);
     }
 
     static void noRoomKeepsTheMobInside(GameTestHelper helper) {
