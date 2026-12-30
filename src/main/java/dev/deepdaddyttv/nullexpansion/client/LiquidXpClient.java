@@ -11,8 +11,11 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.block.FluidModel;
 import net.minecraft.client.renderer.fog.environment.FogEnvironment;
 import net.minecraft.client.renderer.fog.FogData;
+import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.resources.model.sprite.Material;
 import net.minecraft.core.BlockPos;
+import net.minecraft.data.AtlasIds;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.material.FogType;
 import org.jetbrains.annotations.Nullable;
@@ -21,16 +24,22 @@ import java.util.ArrayList;
 import java.util.List;
 
 /** How Liquid XP looks in the world, from outside and from inside. */
-final class LiquidXpClient {
+public final class LiquidXpClient {
     private static final float FOG_END = 6.0F;
     private static final int FOG_COLOR = 0xFF529E14;
+
+    private static final Identifier STILL = NullExpansion.id("block/liquid_xp_still");
+    private static final Identifier FLOWING = NullExpansion.id("block/liquid_xp_flow");
+    /** How many textures there are of each, with the stars at other places and times. */
+    private static final int LOOKS = 4;
+    private static volatile Looks looks = new Looks(null, List.of());
 
     private LiquidXpClient() {
     }
 
     static void register() {
         FluidRenderingRegistry.register(ModFluids.LIQUID_XP.get(), ModFluids.FLOWING_LIQUID_XP.get(),
-                new FluidModel.Unbaked(new Material(NullExpansion.id("block/liquid_xp_still")), new Material(NullExpansion.id("block/liquid_xp_flow")), null, null));
+                new FluidModel.Unbaked(new Material(STILL), new Material(FLOWING), null, null));
         // The last one is the open air. Blindness and the like still come first.
         List<FogEnvironment> fogs = new ArrayList<>(FogRendererAccessor.nullexpansion$environments());
         fogs.add(fogs.size() - 1, new Fog());
@@ -61,5 +70,36 @@ final class LiquidXpClient {
             fog.skyEnd = FOG_END;
             fog.cloudEnd = FOG_END;
         }
+    }
+
+    /** The model for the liquid at this place: one of the looks for Liquid XP, and the same model for any other fluid. */
+    public static FluidModel at(FluidModel model, BlockPos pos) {
+        Looks known = looks;
+        if (known.base != model) {
+            if (!model.stillMaterial().sprite().contents().name().equals(STILL)) {
+                return model;
+            }
+            looks = known = new Looks(model, looksOf(model));
+        }
+        // Never the same for two blocks that touch
+        return known.models.get(Math.floorMod(pos.getX() + 2 * pos.getZ() + 3 * pos.getY(), LOOKS));
+    }
+
+    private static List<FluidModel> looksOf(FluidModel model) {
+        TextureAtlas atlas = Minecraft.getInstance().getAtlasManager().getAtlasOrThrow(AtlasIds.BLOCKS);
+        List<FluidModel> models = new ArrayList<>();
+        models.add(model);
+        for (int i = 1; i < LOOKS; i++) {
+            models.add(new FluidModel(model.layer(), look(atlas, model.stillMaterial(), STILL, i), look(atlas, model.flowingMaterial(), FLOWING, i), null, model.tintSource()));
+        }
+        return List.copyOf(models);
+    }
+
+    private static Material.Baked look(TextureAtlas atlas, Material.Baked first, Identifier name, int number) {
+        return new Material.Baked(atlas.getSprite(name.withSuffix("_" + number)), first.forceTranslucent());
+    }
+
+    /** Made again when the textures are loaded again, as the model is then another one. */
+    private record Looks(@Nullable FluidModel base, List<FluidModel> models) {
     }
 }
