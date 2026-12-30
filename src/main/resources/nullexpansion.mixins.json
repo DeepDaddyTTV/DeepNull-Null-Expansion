@@ -19,7 +19,8 @@
     "FluidRendererMixin",
     "KeyMappingMixin",
     "MinecraftMixin",
-    "PictureTextures"
+    "PictureTextures",
+    "SodiumFluidRendererMixin"
   ],
   "injectors": {
     "defaultRequire": 1
