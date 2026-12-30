@@ -29,7 +29,8 @@
     "KeyMappingMixin",
     "MinecraftMixin",
     "MouseHandlerMixin",
-    "PictureTextures"
+    "PictureTextures",
+    "SodiumFluidRendererMixin"
   ],
   "injectors": {
     "defaultRequire": 1
