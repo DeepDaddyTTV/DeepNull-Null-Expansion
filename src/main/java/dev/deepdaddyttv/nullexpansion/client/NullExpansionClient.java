@@ -20,6 +20,7 @@ import dev.deepdaddyttv.nullexpansion.NullExpansion;
 import dev.deepdaddyttv.nullexpansion.registry.ModMenus;
 import dev.deepdaddyttv.nullexpansion.upgrade.Ender;
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
@@ -72,6 +73,7 @@ public final class NullExpansionClient implements ClientModInitializer {
         DraftMenu.setClientWidth(DraftScreen::fittingWidth);
         FluidRenderingRegistry.register(Milk.FLUID, new FluidModel.Unbaked(new Material(NullExpansion.id("block/milk_still")),
                 new Material(NullExpansion.id("block/milk_still")), null, null));
+        ClientLifecycleEvents.CLIENT_STARTED.register(client -> LiquidXpClient.checkSodium());
         DripNullClient.register();
         LiquidXpClient.register();
         DiyNullClient.register();
