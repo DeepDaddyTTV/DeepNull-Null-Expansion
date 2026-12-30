@@ -64,7 +64,7 @@ public final class LiquidXpClient {
             }
             looks = known = new Looks(model, looksOf(model));
         }
-        // Never the same for two blocks that touch
+        // Never the same for two blocks that touch, and in the order in which the undertones of the textures run on
         return known.models.get(Math.floorMod(pos.getX() + 2 * pos.getZ() + 3 * pos.getY(), LOOKS));
     }
 
