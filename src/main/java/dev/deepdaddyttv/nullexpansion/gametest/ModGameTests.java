@@ -170,6 +170,7 @@ public final class ModGameTests {
         test("drain_null/pull_sides_empty_tanks", DrainNullGameTests::pullSidesEmptyTanks);
         test("drain_null/buckets_are_emptied_into_it", DrainNullGameTests::bucketsAreEmptiedIntoIt);
         test("drain_null/liquid_xp_comes_out", DrainNullGameTests::liquidXpComesOut);
+        test("drain_null/other_rates_make_no_xp", DrainNullGameTests::otherRatesMakeNoXp);
         test("drain_null/buckets_are_filled_from_it", DrainNullGameTests::bucketsAreFilledFromIt);
         test("drain_null/another_fluid_comes_out", DrainNullGameTests::anotherFluidComesOut);
         test("drain_null/liquid_xp_is_placed_in_the_world", DrainNullGameTests::liquidXpIsPlacedInTheWorld);
