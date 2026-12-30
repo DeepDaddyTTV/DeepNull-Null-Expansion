@@ -4,6 +4,7 @@ import dev.deepdaddyttv.nullexpansion.mixin.FogRendererAccessor;
 import dev.deepdaddyttv.nullexpansion.NullExpansion;
 import dev.deepdaddyttv.nullexpansion.registry.ModFluids;
 import net.fabricmc.fabric.api.client.render.fluid.v1.FluidRenderingRegistry;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Camera;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
@@ -20,6 +21,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.material.FogType;
 import org.jetbrains.annotations.Nullable;
 
+import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -101,5 +103,24 @@ public final class LiquidXpClient {
 
     /** Made again when the textures are loaded again, as the model is then another one. */
     private record Looks(@Nullable FluidModel base, List<FluidModel> models) {
+    }
+
+    /** SodiumFluidRendererMixin does nothing when Sodium's code no longer fits, so this says it in the log. */
+    static void checkSodium() {
+        if (!FabricLoader.getInstance().isModLoaded("sodium")) {
+            return;
+        }
+        boolean fits = false;
+        try {
+            for (Method method : Class.forName("net.caffeinemc.mods.sodium.client.render.chunk.compile.pipeline.DefaultFluidRenderer").getDeclaredMethods()) {
+                List<Class<?>> takes = List.of(method.getParameterTypes());
+                fits |= method.getName().equals("render") && takes.contains(FluidModel.class) && takes.contains(BlockPos.class);
+            }
+        } catch (ReflectiveOperationException | LinkageError exception) {
+            NullExpansion.LOGGER.debug("Sodium's fluid renderer", exception);
+        }
+        if (!fits) {
+            NullExpansion.LOGGER.warn("This version of Sodium draws fluids in another way, so the stars in Liquid XP all blink together");
+        }
     }
 }
