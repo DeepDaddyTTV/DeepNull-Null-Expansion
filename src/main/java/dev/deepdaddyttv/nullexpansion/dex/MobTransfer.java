@@ -10,6 +10,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.EntityType;
@@ -20,11 +21,15 @@ import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.fabricmc.fabric.api.tag.convention.v2.ConventionalEntityTypeTags;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.function.BooleanSupplier;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
 
 /** Moves mobs from the world into a DexNull and back out. Each method returns why it couldn't, or null when it did. */
 public final class MobTransfer {
@@ -125,7 +130,7 @@ public final class MobTransfer {
             return message("not_released", name);
         }
         float facing = player.getYRot() + 180.0F;
-        if (!fits(level, mob, position, facing) && !(inFront && fitsCloser(level, mob, player, position, facing))) {
+        if (!fits(level, mob, position, facing) && !(inFront && fitsCloser(level, mob, player, position, facing)) && !fitsBeside(level, mob, position, facing)) {
             return message("no_room", name);
         }
         mob.setYHeadRot(facing);
@@ -165,6 +170,26 @@ public final class MobTransfer {
             }
         }
         return fits(level, mob, player.position(), facing);
+    }
+
+    /** The middle of a block next to a wall is too close to it for a wide mob. It moves over by half its width at most, and never through anything. */
+    private static boolean fitsBeside(ServerLevel level, Mob mob, Vec3 position, float facing) {
+        int most = Mth.ceil(mob.getBbWidth() * 2.0F);
+        List<Vec3> spots = new ArrayList<>();
+        for (int x = -most; x <= most; x++) {
+            for (int z = -most; z <= most; z++) {
+                spots.add(new Vec3(x * 0.25D, 0.0D, z * 0.25D));
+            }
+        }
+        spots.sort(Comparator.comparingDouble(Vec3::lengthSqr));
+        Vec3 middle = position.add(0.0D, 0.5D, 0.0D);
+        for (Vec3 spot : spots) {
+            BlockHitResult between = level.clip(new ClipContext(middle, middle.add(spot), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, mob));
+            if (between.getType() == HitResult.Type.MISS && fits(level, mob, position.add(spot), facing)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Up to 2.5 blocks in front of the player, on this side of any wall. */
