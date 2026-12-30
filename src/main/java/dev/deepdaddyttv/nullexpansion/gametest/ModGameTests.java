@@ -77,6 +77,7 @@ public final class ModGameTests {
         test("dex_null/a_donkeys_chest_is_never_copied", DexNullGameTests::aDonkeysChestIsNeverCopied);
         test("dex_null/slots_and_capacity_are_limits", DexNullGameTests::slotsAndCapacityAreLimits);
         test("dex_null/releases_next_to_a_wall", DexNullGameTests::releasesNextToAWall);
+        test("dex_null/releases_when_the_wall_is_clicked", DexNullGameTests::releasesWhenTheWallIsClicked);
         test("dex_null/no_room_keeps_the_mob_inside", DexNullGameTests::noRoomKeepsTheMobInside);
         test("dex_null/menu_selects_releases_and_takes_upgrades", DexNullGameTests::menuSelectsReleasesAndTakesUpgrades);
         test("dex_null/net_catches_what_it_may_with_bait", DexNullGameTests::netCatchesWhatItMayWithBait);
