@@ -1,5 +1,5 @@
 {
-  "parent": "deepnullreforged:item/deep_null_base_6",
+  "parent": "nullexpansion:item/null_6",
   "textures": {
     "particle": "nullexpansion:item/dex_frame",
     "0": "nullexpansion:item/dex_frame",

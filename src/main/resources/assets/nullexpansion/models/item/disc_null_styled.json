@@ -1,5 +1,5 @@
 {
-  "parent": "deepnullreforged:item/deep_null_styled",
+  "parent": "nullexpansion:item/null_styled",
   "textures": {
     "1": "nullexpansion:item/disc_glass_greyscale"
   }
