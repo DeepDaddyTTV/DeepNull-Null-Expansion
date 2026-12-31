@@ -84,6 +84,8 @@ public final class MobLoot {
         DamageSource source = level.damageSources().playerAttack(farmer);
         mob.skipDropExperience();
         mob.setLastHurtByPlayer(farmer);
+        // Minecraft takes the mob's age for this, which is 0 here, and then it is no player's kill.
+        ((LivingEntityAccessor) mob).nullexpansion$setLastHurtByPlayerTime(100);
         DROPS.clear();
         farmed = mob;
         try {
