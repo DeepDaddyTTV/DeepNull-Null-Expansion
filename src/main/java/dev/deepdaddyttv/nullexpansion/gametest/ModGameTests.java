@@ -32,6 +32,7 @@ public final class ModGameTests {
         test("upgrades/duplicator_copies_hostile_mobs", UpgradeGameTests::duplicatorCopiesHostileMobs);
         test("upgrades/hostile_mobs_need_danger", UpgradeGameTests::hostileMobsNeedDanger);
         test("upgrades/beheading_drops_heads", UpgradeGameTests::beheadingDropsHeads);
+        test("upgrades/farm_counts_as_a_players_kill", UpgradeGameTests::farmCountsAsAPlayersKill);
         test("upgrades/the_dex_screen_sets_amounts", UpgradeGameTests::theDexScreenSetsAmounts);
         test("upgrades/cables_charge_a_docked_null", UpgradeGameTests::cablesChargeADockedNull);
         test("upgrades/deep_energy_needs_emerald", UpgradeGameTests::deepEnergyNeedsEmerald);

@@ -292,6 +292,36 @@ final class UpgradeGameTests {
         helper.succeed();
     }
 
+    static void farmCountsAsAPlayersKill(GameTestHelper helper) {
+        ItemStack dex = of(ModItems.DEX_NULLS, DeepNullTier.EMERALD);
+        install(helper, dex, NullUpgrade.FARM, NullUpgrade.ENERGY, NullUpgrade.BEHEADING);
+        StoredMob blazes = mobs(helper, dex, EntityType.BLAZE, 61);
+        blazes.setFarmAbove(1);
+        var dock = dock(helper, DOCK, dex);
+        var deep = dock(helper, DOCK.east(), deepNull(helper));
+        for (int i = 0; i < 12; i++) {
+            setEnergy(helper, dex, 10_000);
+            run(helper, dock, NullUpgrade.FARM);
+        }
+        helper.assertValueEqual(blazes.count(), 1, "All but one are farmed");
+        helper.assertTrue(stored(deep, Items.BLAZE_ROD) > 10, "About 30 Blaze Rods from 60 Blazes, got " + stored(deep, Items.BLAZE_ROD));
+        StoredMob skeletons = mobs(helper, dex, EntityType.WITHER_SKELETON, 1_001);
+        skeletons.setFarmAbove(1);
+        double again = NullExpansionConfig.DEX_BEHEADING.get();
+        NullExpansionConfig.DEX_BEHEADING.set(1.0D);
+        try {
+            for (int i = 0; i < 200; i++) {
+                setEnergy(helper, dex, 10_000);
+                run(helper, dock, NullUpgrade.FARM);
+            }
+        } finally {
+            NullExpansionConfig.DEX_BEHEADING.set(again);
+        }
+        int skulls = stored(deep, Items.WITHER_SKELETON_SKULL);
+        helper.assertTrue(skeletons.count() == 1 && skulls > 10, "About 50 skulls from 1000, half of them from the second roll, got " + skulls + ", left " + skeletons.count());
+        helper.succeed();
+    }
+
     static void beheadingDropsHeads(GameTestHelper helper) {
         ItemStack dex = of(ModItems.DEX_NULLS, DeepNullTier.EMERALD);
         install(helper, dex, NullUpgrade.FARM, NullUpgrade.ENERGY);
