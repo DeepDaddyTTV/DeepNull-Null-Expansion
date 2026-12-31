@@ -48,7 +48,7 @@ Both take item IDs and tags, such as `"minecraft:ender_pearl"` or `"#minecraft:b
 
 ## DrainNull
 
-`liquid_xp` lists the fluids it takes as XP. The default, `"#c:experience"`, is the tag that mods share for them, 20 mB for each point. Its own [Liquid XP](Liquid-XP) always goes in.
+`liquid_xp` lists the fluids it takes as XP. The default, `"#c:experience"`, is the tag that mods share for them. A point is 20 mB of those on NeoForge and 10 mB on Fabric. Its own [Liquid XP](Liquid-XP) always goes in.
 
 `liquid_xp_output` is the fluid it gives out, into buckets and pipes, and shows in its tank. Set it to another mod's liquid XP to have one kind in a modpack, such as `"othermod:liquid_xp"`. The DrainNull always takes this fluid too. When the game has no fluid with that ID, it gives out its own Liquid XP again, and the stored XP stays as it is.
 
@@ -57,12 +57,13 @@ Both take item IDs and tags, such as `"minecraft:ender_pearl"` or `"#minecraft:b
 - `"othermod:liquid_xp=10"` makes a bucket of that fluid 100 points.
 - `"#othermod:xp=25"` makes a bucket of every fluid with that tag 40 points.
 
-The first entry that fits counts, and every other fluid is 20 mB for each point. The amount has to divide 20,000 evenly, such as 1, 5, 8, 10, 25, 40 or 50, so that a bucket loses nothing.
+The first entry that fits counts. Without one, a fluid is 20 mB for each point, and on Fabric 10 mB when it has the tag `c:experience`. The amount has to divide 20,000 evenly, such as 1, 5, 8, 10, 25, 40 or 50, so that a bucket loses nothing.
+
+Energized Power has the usual rate of each loader. If you change that in its config, add an entry for `energizedpower:liquid_xp` here.
 
 | Default entry | Why |
 | --- | --- |
 | `"cofh_core:experience=25"` on NeoForge | CoFH Core's fluid is 25 mB for each point |
-| `"energizedpower:liquid_xp=10"` on Fabric | Energized Power uses 10 mB for each point there. If you change that in its config, change it here too |
 
 ## DraftNull
 
